@@ -11,6 +11,9 @@ export class ZaloService {
   decodePhoneNumber(phoneToken: string): string | null {
     try {
       const secretKey = this.configService.get<string>('ZALO_APP_SECRET');
+      if (!secretKey) {
+        return null;
+      }
       const key = CryptoJS.enc.Base64.parse(secretKey);
       const bytes = CryptoJS.AES.decrypt(phoneToken, key, {
         mode: CryptoJS.mode.ECB,
