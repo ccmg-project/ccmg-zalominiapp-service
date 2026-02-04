@@ -17,4 +17,4 @@ COPY . .
 EXPOSE 8001
 
 # Start application
-CMD ["nest", "start"]
+CMD ["node", "dist/main.js"]
