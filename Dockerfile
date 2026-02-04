@@ -13,6 +13,10 @@ RUN npm install
 # Copy the rest of the project
 COPY . .
 
+
+# BUILD NESTJS
+RUN npm run build
+
 # Expose port
 EXPOSE 8001
 
