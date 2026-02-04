@@ -12,8 +12,8 @@ export class ReminderService {
     private readonly zaloService: ZaloService,
   ) {}
 
-  //   @Cron('0 9 * * *') // Run daily at 9:00 AM
-  @Cron('*/10 * * * * *') // Run every 10 seconds (for debugging)
+    @Cron('0 9 * * *') // Run daily at 9:00 AM
+  // @Cron('*/10 * * * * *') // Run every 10 seconds (for debugging)
   async handleDailyReminder() {
     this.logger.debug('Starting daily exam reminder...');
     try {
