@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { NotificationGateway } from 'src/notifications/notification.gateway';
 
 @Injectable()
 export class ZaloService {
@@ -11,6 +12,7 @@ export class ZaloService {
   constructor(
     private configService: ConfigService,
     private readonly httpService: HttpService,
+    private readonly notificationGateway: NotificationGateway,
   ) {}
 
   async getPhoneNumber(
@@ -59,46 +61,76 @@ export class ZaloService {
     }
   }
 
-  async sendExamReminder(userId: string, userName: string): Promise<void> {
-    try {
-      const accessToken = this.configService.get<string>(
-        'ZALO_OA_ACCESS_TOKEN',
-      );
+  // async sendExamReminder(userId: string, userName: string): Promise<void> {
+  //   // Gửi thông báo qua WebSocket
+  //   const isSentViaSocket = this.notificationGateway.sendToUser(userId, {
+  //     message: `Chào ${userName}, đến giờ luyện đề rồi!`,
+  //     type: 'EXAM_REMINDER',
+  //   });
 
-      if (!accessToken) {
-        this.logger.error('❌ ZALO_OA_ACCESS_TOKEN is missing!');
-        return;
-      }
+  //   if (isSentViaSocket) {
+  //     this.logger.log(`⚡ Đã gửi thông báo qua WebSocket cho: ${userId}`);
+  //     return;
+  //   } else {
+  //     this.logger.warn(
+  //       `User ${userId} chưa kết nối socket. Không thể gửi thông báo realtime.`,
+  //     );
+  //   }
 
-      const url = 'https://openapi.zalo.me/v3.0/oa/message/transaction';
+  //   // Nếu không gửi qua socket, thì gọi API Zalo
+  //   try {
+  //     const accessToken = this.configService.get<string>(
+  //       'ZALO_OA_ACCESS_TOKEN',
+  //     );
 
-      const payload = {
-        recipient: {
-          user_id: userId,
-        },
-        message: {
-          text: `Chào ${userName}, đừng quên hôm nay bạn có bài thi thử cần hoàn thành nhé! Chúc bạn đạt kết quả cao! 💪`,
-        },
-      };
+  //     if (!accessToken) {
+  //       this.logger.error('❌ ZALO_OA_ACCESS_TOKEN is missing!');
+  //       return;
+  //     }
 
-      await firstValueFrom(
-        this.httpService.post(url, payload, {
-          headers: {
-            access_token: accessToken,
-            'Content-Type': 'application/json',
-          },
-        }),
-      );
+  //     // Sử dụng API v3.0 Transaction để gửi thông báo dạng giao dịch
+  //     const url = 'https://openapi.zalo.me/v3.0/oa/message/transaction';
 
-      this.logger.log(`✅ Đã gửi nhắc nhở cho user: ${userId}`);
-    } catch (error) {
-      this.logger.error(
-        `❌ Lỗi khi gửi tin nhắn cho ${userId}:`,
-        error.message,
-      );
-      if (error.response) {
-        this.logger.error('   Response:', JSON.stringify(error.response.data));
-      }
-    }
-  }
+  //     const payload = {
+  //       recipient: {
+  //         user_id: userId,
+  //       },
+  //       message: {
+  //         text: `Chào ${userName}, đến giờ vào ôn luyện rồi! Chúc bạn có một buổi học hiệu quả nhé. 💪`,
+  //       },
+  //     };
+
+  //     const response = await firstValueFrom(
+  //       this.httpService.post(url, payload, {
+  //         headers: {
+  //           access_token: accessToken,
+  //           'Content-Type': 'application/json',
+  //         },
+  //       }),
+  //     );
+
+  //     this.logger.log(
+  //       'Zalo API Raw Response: ' + JSON.stringify(response.data),
+  //     );
+
+  //     if (response.data.error === 0) {
+  //       this.logger.log(`✅ Gửi tin nhắn thành công cho: ${userId}`);
+  //     } else {
+  //       this.logger.warn(
+  //         `❌ Lỗi từ Zalo: ${response.data.message} (${response.data.error})`,
+  //       );
+
+  //       if (response.data.error === -224) {
+  //         this.logger.warn(
+  //           '👉 Gợi ý: Gói Zalo OA hiện tại (Free) bị giới hạn tính năng gửi tin nhắn chủ động.',
+  //         );
+  //         this.logger.warn(
+  //           '👉 Giải pháp: Người dùng cần nhắn tin cho OA trước, sau đó gửi tin nhắn dạng "Response" trong vòng 48h.',
+  //         );
+  //       }
+  //     }
+  //   } catch (error) {
+  //     this.logger.error(`❌ Lỗi hệ thống: ${error.message}`);
+  //   }
+  // }
 }

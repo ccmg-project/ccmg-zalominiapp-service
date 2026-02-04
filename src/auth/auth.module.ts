@@ -8,6 +8,7 @@ import { ZaloService } from './services/zalo.service'; // Service mới để gi
 import { AuthController } from './auth.controller';
 import { UserRepository } from 'src/user/repositories/user.repository';
 import { User, UserSchema } from 'src/user/schemas/user.schema';
+import { NotificationModule } from 'src/notifications/notification.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { User, UserSchema } from 'src/user/schemas/user.schema';
         signOptions: { expiresIn: '7d' },
       }),
     }),
+    NotificationModule,
   ],
   providers: [AuthService, ZaloService, UserRepository],
   controllers: [AuthController],
