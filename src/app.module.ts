@@ -4,10 +4,14 @@ import { AppService } from './app.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from './auth/auth.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ReminderService } from './services/ReminderService';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: '.env',
     }),
 
     MongooseModule.forRootAsync({
@@ -18,8 +22,9 @@ import { AuthModule } from './auth/auth.module';
       inject: [ConfigService],
     }),
     AuthModule,
+    ScheduleModule.forRoot(), 
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, ReminderService],
 })
 export class AppModule {}
