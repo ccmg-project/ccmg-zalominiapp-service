@@ -5,7 +5,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from './auth/auth.module';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ReminderService } from './services/ReminderService';
+// import { ReminderService } from './services/ReminderService';
+import { NotificationModule } from './notifications/notification.module';
 
 @Module({
   imports: [
@@ -22,9 +23,11 @@ import { ReminderService } from './services/ReminderService';
       inject: [ConfigService],
     }),
     AuthModule,
-    ScheduleModule.forRoot(), 
+    ScheduleModule.forRoot(),
+    NotificationModule,
   ],
   controllers: [AppController],
-  providers: [AppService, ReminderService],
+  // providers: [AppService, ReminderService],
+  providers: [AppService],
 })
 export class AppModule {}
