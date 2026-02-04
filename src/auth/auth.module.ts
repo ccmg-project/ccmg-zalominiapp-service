@@ -22,7 +22,8 @@ import { User, UserSchema } from 'src/user/schemas/user.schema';
       }),
     }),
   ],
-  providers: [AuthService, ZaloService, UserRepository], 
+  providers: [AuthService, ZaloService, UserRepository],
   controllers: [AuthController],
+  exports: [UserRepository, ZaloService],
 })
 export class AuthModule {}
