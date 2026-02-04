@@ -1,0 +1,68 @@
+name: Deploy admin-page-be to GHCR
+
+on:
+  push:
+    branches: [production]
+
+# Định nghĩa biến môi trường
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }} # Tự động lấy tên repo
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    # Cấp quyền ghi package để đẩy image lên
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # 1. Đăng nhập vào GHCR (Dùng token được lưu trong GitHub Actions)
+      - name: Log in to the Container registry
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 2. Build và Push lên GHCR
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          password: ${{ secrets.PASSWORD }}
+          port: 22
+          script: |
+            # 1. Đăng nhập vào GHCR trên VPS (Dùng Personal Access Token)
+            echo "${{ secrets.VPS_GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            # 2. Pull image mới nhất về
+            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+            # 3. Stop và xóa container cũ
+            docker stop ccmg-zalominiapp-be || true
+            docker rm ccmg-zalominiapp-be || true
+
+            # 4. Chạy container mới
+            docker run --name ccmg-zalominiapp-be -dp 8001:8001 \
+              --env-file /home/marketing/projects/app-ccmg/envs/be.env \
+              ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+            # 5. Dọn dẹp image cũ (Optional)
+            docker image prune -f
