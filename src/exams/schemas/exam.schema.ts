@@ -1,0 +1,39 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document, Types } from 'mongoose';
+
+export enum ExamCategory {
+  CO_SO = 'CO_SO',
+  CHUYEN_MON = 'CHUYEN_MON',
+}
+
+export type ExamDocument = Exam & Document;
+
+@Schema({ timestamps: true })
+export class Exam {
+  @Prop({ required: true })
+  name: string;
+
+  // Trường phân loại bộ đề
+  @Prop({
+    type: String,
+    enum: Object.values(ExamCategory),
+    required: true,
+    index: true, // Đánh index để lọc cực nhanh
+  })
+  category: ExamCategory;
+
+  @Prop({ required: true })
+  time: number;
+
+  @Prop({
+    type: [
+      {
+        order: { type: Number, required: true },
+        questionId: { type: Types.ObjectId, ref: 'Question', required: true },
+      },
+    ],
+  })
+  questions: { order: number; questionId: Types.ObjectId }[];
+}
+
+export const ExamSchema = SchemaFactory.createForClass(Exam);
