@@ -7,6 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { ScheduleModule } from '@nestjs/schedule';
 // import { ReminderService } from './services/ReminderService';
 import { NotificationModule } from './notifications/notification.module';
+import { QuestionModule } from './question/question.module';
+import { ExamsModule } from './exams/exams.module';
 
 @Module({
   imports: [
@@ -18,13 +20,15 @@ import { NotificationModule } from './notifications/notification.module';
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
-        uri: configService.get<string>('MONGODB_URI'),
+        uri: configService.get<string>('MONGODB_URL'),
       }),
       inject: [ConfigService],
     }),
     AuthModule,
     ScheduleModule.forRoot(),
     NotificationModule,
+    QuestionModule,
+    ExamsModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
