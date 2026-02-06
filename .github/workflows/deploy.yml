@@ -49,20 +49,24 @@ jobs:
           password: ${{ secrets.PASSWORD }}
           port: 22
           script: |
-            # 1. Đăng nhập vào GHCR trên VPS (Dùng Personal Access Token)
             echo "${{ secrets.VPS_GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-            # 2. Pull image mới nhất về
+            # Pull image mới
             docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
-            # 3. Stop và xóa container cũ
+            # Tạo network nếu chưa có
+            docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
+
+            # Stop & remove backend cũ
             docker stop ccmg-zalominiapp-be || true
             docker rm ccmg-zalominiapp-be || true
 
-            # 4. Chạy container mới
-            docker run --name ccmg-zalominiapp-be -dp 8001:8001 \
+            # Run backend mới trong network app-network
+            docker run -d \
+              --name ccmg-zalominiapp-be \
+              --network app-network \
+              -p 8001:8001 \
               --env-file /home/marketing/projects/app-ccmg/envs/be.env \
               ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
-            # 5. Dọn dẹp image cũ (Optional)
             docker image prune -f
