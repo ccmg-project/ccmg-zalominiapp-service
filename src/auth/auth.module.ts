@@ -9,6 +9,7 @@ import { AuthController } from './auth.controller';
 import { UserRepository } from 'src/user/repositories/user.repository';
 import { User, UserSchema } from 'src/user/schemas/user.schema';
 import { NotificationModule } from 'src/notifications/notification.module';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Module({
   imports: [
@@ -24,8 +25,8 @@ import { NotificationModule } from 'src/notifications/notification.module';
     }),
     NotificationModule,
   ],
-  providers: [AuthService, ZaloService, UserRepository],
+  providers: [AuthService, ZaloService, UserRepository, JwtAuthGuard],
   controllers: [AuthController],
-  exports: [UserRepository, ZaloService],
+  exports: [UserRepository, ZaloService, JwtAuthGuard, JwtModule],
 })
-export class AuthModule {}
+export class AuthModule { }
