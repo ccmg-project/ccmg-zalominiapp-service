@@ -7,15 +7,19 @@ import {
   Delete,
   Query,
   Put,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
+import { SubmitExamDto } from './dto/submit-exam.dto';
 import { ExamService } from './services/exam.service';
 import { CreateExamDto } from './dto/create-exam.dto';
 import { UpdateExamDto } from './dto/update-exam.dto';
 import { ExamCategory } from './schemas/exam.schema';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('exams')
 export class ExamController {
-  constructor(private readonly examService: ExamService) {}
+  constructor(private readonly examService: ExamService) { }
 
   @Post()
   create(@Body() createExamDto: CreateExamDto) {
@@ -43,5 +47,12 @@ export class ExamController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.examService.remove(id);
+  }
+
+  @Post('submit')
+  @UseGuards(JwtAuthGuard)
+  submit(@Body() submitExamDto: SubmitExamDto, @Req() req: any) {
+    const userId = req.user.sub;
+    return this.examService.submitExam(userId, submitExamDto);
   }
 }
