@@ -7,9 +7,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: true, // Cho phép tất cả các nguồn
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps or curl requests)
+      if (!origin) return callback(null, true);
+      // Allow any origin
+      callback(null, true);
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: '*', // Cho phép tất cả headers (quan trọng để fix Failed to fetch)
+    allowedHeaders: 'Content-Type, Accept, Authorization, X-Requested-With', // Explicitly list headers
     credentials: true,
   });
 
