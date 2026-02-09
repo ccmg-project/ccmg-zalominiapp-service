@@ -121,11 +121,39 @@ export class ExamService {
 
     await history.save();
 
-    // 5. Return Result
+    // 5. Construct Detailed Result for Frontend
+    const detailedAnswers = evaluatedAnswers.map((ans) => {
+      const question = questionMap.get(ans.questionId.toString());
+      if (!question) {
+        return {
+          questionId: ans.questionId.toString(),
+          questionContent: 'Deleted Question',
+          userAnswer: ans.chosenOption,
+          correctAnswer: '?',
+          isCorrect: false,
+        };
+      }
+
+      const selectedOpt = question.options.find(o => o.key === ans.chosenOption);
+      const correctOpt = question.options.find(o => o.isCorrect);
+
+      return {
+        questionId: ans.questionId.toString(),
+        questionContent: question.content,
+        userAnswer: selectedOpt ? `${selectedOpt.key}. ${selectedOpt.text}` : ans.chosenOption,
+        correctAnswer: correctOpt ? `${correctOpt.key}. ${correctOpt.text}` : '?',
+        isCorrect: ans.isCorrect,
+      };
+    });
+
+    // 6. Return Result
     return {
+      examId,
       score,
+      percentage: score, // Assuming score is percentage as per calculation logic
       correctQuestions: correctCount,
       totalQuestions,
+      answers: detailedAnswers,
       historyId: history._id,
     };
   }
