@@ -3,10 +3,11 @@ import { QuestionRepository } from '../repositories/question.repository';
 import { CreateQuestionDto } from '../dto/create-question.dto';
 import { UpdateQuestionDto } from '../dto/update-question.dto';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { Types } from 'mongoose';
 
 @Injectable()
 export class QuestionService {
-  constructor(private readonly questionRepository: QuestionRepository) {}
+  constructor(private readonly questionRepository: QuestionRepository) { }
 
   async create(createQuestionDto: CreateQuestionDto) {
     return this.questionRepository.create(createQuestionDto);
@@ -17,6 +18,9 @@ export class QuestionService {
   }
 
   async findOne(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Question with ID ${id} not found (Invalid ID)`);
+    }
     const question = await this.questionRepository.findById(id);
     if (!question) {
       throw new NotFoundException(`Question with ID ${id} not found`);
@@ -29,6 +33,9 @@ export class QuestionService {
   }
 
   async update(id: string, updateQuestionDto: UpdateQuestionDto) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Question with ID ${id} not found (Invalid ID)`);
+    }
     const updatedQuestion = await this.questionRepository.update(
       id,
       updateQuestionDto,
@@ -40,6 +47,9 @@ export class QuestionService {
   }
 
   async remove(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Question with ID ${id} not found (Invalid ID)`);
+    }
     const deletedQuestion = await this.questionRepository.delete(id);
     if (!deletedQuestion) {
       throw new NotFoundException(`Question with ID ${id} not found`);

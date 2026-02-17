@@ -15,7 +15,7 @@ export class Exam {
 
   // Trường phân loại bộ đề
   @Prop({
-    type: String,
+    name: String,
     enum: Object.values(ExamCategory),
     required: true,
     index: true, // Đánh index để lọc cực nhanh

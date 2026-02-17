@@ -1,7 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-import { User } from '../../user/schemas/user.schema';
-import { Exam } from './exam.schema';
 
 export type ExamHistoryDocument = ExamHistory & Document;
 
