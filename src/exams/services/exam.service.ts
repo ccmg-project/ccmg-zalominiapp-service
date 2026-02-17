@@ -1,13 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { ExamRepository } from '../repositories/exam.repository';
 import { CreateExamDto } from '../dto/create-exam.dto';
 import { UpdateExamDto } from '../dto/update-exam.dto';
 import { ExamCategory } from '../schemas/exam.schema';
 import { Types, Model } from 'mongoose';
 import { SubmitExamDto } from '../dto/submit-exam.dto';
+import { ExamHistoryResponseDto } from '../dto/get-exam-history.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Question, QuestionDocument } from '../../question/schemas/question.schema';
 import { ExamHistory, ExamHistoryDocument } from '../schemas/exam-history.schema';
+import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
 
 @Injectable()
 export class ExamService {
@@ -37,10 +39,16 @@ export class ExamService {
   }
 
   findOne(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+    }
     return this.examRepository.findById(id);
   }
 
   update(id: string, updateExamDto: UpdateExamDto) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+    }
     const updateData: any = { ...updateExamDto };
 
     if (updateExamDto.questions) {
@@ -54,15 +62,26 @@ export class ExamService {
   }
 
   remove(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+    }
     return this.examRepository.delete(id);
   }
   async submitExam(userId: string, submitExamDto: SubmitExamDto) {
     const { examId, answers, startedAt } = submitExamDto;
 
+    // Validate ObjectIDs to prevent crashes
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('Invalid User ID');
+    }
+    if (!Types.ObjectId.isValid(examId)) {
+      throw new BadRequestException('Invalid Exam ID');
+    }
+
     // 1. Fetch Exam and validate existence
     const exam = await this.examRepository.findById(examId);
     if (!exam) {
-      throw new Error('Exam not found');
+      throw new NotFoundException('Exam not found');
     }
 
     // 2. Fetch all related questions to get correct answers
@@ -146,6 +165,8 @@ export class ExamService {
       };
     });
 
+
+
     // 6. Return Result
     return {
       examId,
@@ -155,6 +176,66 @@ export class ExamService {
       totalQuestions,
       answers: detailedAnswers,
       historyId: history._id,
+    };
+  }
+  async getMyHistory(userId: string): Promise<ExamHistoryResponseDto[]> {
+    if (!Types.ObjectId.isValid(userId)) {
+      return [];
+    }
+
+    const histories = await this.examHistoryModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .populate('examId', 'name')
+      .sort({ submittedAt: -1 })
+      .limit(20)
+      .exec();
+
+    return histories.map((history) => {
+      const exam = history.examId as any;
+
+      return {
+        id: history._id.toString(),
+        examName: exam?.name || 'Chưa có bài thi nào!',
+        score: history.score,
+        totalQuestions: history.totalQuestions,
+        correctQuestions: history.correctQuestions,
+        wrongQuestions: history.totalQuestions - history.correctQuestions,
+        startedAt: history.startedAt,
+        submittedAt: history.submittedAt,
+      };
+    });
+  }
+
+  async getExamStatistics(userId: string): Promise<ExamStatisticsResponseDto> {
+    if (!Types.ObjectId.isValid(userId)) {
+      return { totalExams: 0, averageScore: 0, passRate: 0 };
+    }
+
+    const stats = await this.examHistoryModel.aggregate([
+      {
+        $match: { userId: new Types.ObjectId(userId) }
+      },
+      {
+        $group: {
+          _id: null,
+          totalExams: { $sum: 1 },
+          avgScore: { $avg: '$score' },
+          passedExams: {
+            $sum: { $cond: [{ $gte: ['$score', 70] }, 1, 0] }
+          }
+        }
+      }
+    ]);
+
+    if (stats.length === 0) {
+      return { totalExams: 0, averageScore: 0, passRate: 0 };
+    }
+
+    const result = stats[0];
+    return {
+      totalExams: result.totalExams,
+      averageScore: Math.round(result.avgScore * 10) / 10,
+      passRate: Math.round((result.passedExams / result.totalExams) * 100)
     };
   }
 }

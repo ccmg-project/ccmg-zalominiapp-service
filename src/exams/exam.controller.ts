@@ -22,6 +22,7 @@ export class ExamController {
   constructor(private readonly examService: ExamService) { }
 
   @Post()
+  @UseGuards(JwtAuthGuard)
   create(@Body() createExamDto: CreateExamDto) {
     return this.examService.create(createExamDto);
   }
@@ -34,25 +35,40 @@ export class ExamController {
     return this.examService.findAll();
   }
 
+  @Get('history')
+  @UseGuards(JwtAuthGuard)
+  async getHistory(@Req() req) {
+    const userId = req.user.sub;
+    return this.examService.getMyHistory(userId);
+  }
+
+  @Get('statistics')
+  @UseGuards(JwtAuthGuard)
+  async getStats(@Req() req) {
+    return this.examService.getExamStatistics(req.user.sub);
+  }
+
+  @Post('submit')
+  @UseGuards(JwtAuthGuard)
+  submit(@Body() submitExamDto: SubmitExamDto, @Req() req) {
+    const userId = req.user.sub;
+    return this.examService.submitExam(userId, submitExamDto);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.examService.findOne(id);
   }
 
   @Put(':id')
+  @UseGuards(JwtAuthGuard)
   update(@Param('id') id: string, @Body() updateExamDto: UpdateExamDto) {
     return this.examService.update(id, updateExamDto);
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard)
   remove(@Param('id') id: string) {
     return this.examService.remove(id);
-  }
-
-  @Post('submit')
-  @UseGuards(JwtAuthGuard)
-  submit(@Body() submitExamDto: SubmitExamDto, @Req() req: any) {
-    const userId = req.user.sub;
-    return this.examService.submitExam(userId, submitExamDto);
   }
 }
