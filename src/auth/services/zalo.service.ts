@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { NotificationGateway } from 'src/notifications/notification.gateway';
+import { NotificationGateway } from '../../notifications/notification.gateway';
 
 @Injectable()
 export class ZaloService {
@@ -13,7 +13,7 @@ export class ZaloService {
     private configService: ConfigService,
     private readonly httpService: HttpService,
     private readonly notificationGateway: NotificationGateway,
-  ) {}
+  ) { }
 
   async getPhoneNumber(
     accessToken: string,
