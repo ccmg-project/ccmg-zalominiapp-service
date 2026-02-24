@@ -60,6 +60,12 @@ export class ExamController {
     return this.examService.findOne(id);
   }
 
+  @Get(':id/history')
+  @UseGuards(JwtAuthGuard)
+  async getExamHistory(@Param('id') id: string, @Req() req) {
+    return this.examService.getMyHistoryByExam(req.user.sub, id);
+  }
+
   @Put(':id')
   @UseGuards(JwtAuthGuard)
   update(@Param('id') id: string, @Body() updateExamDto: UpdateExamDto) {
@@ -70,5 +76,10 @@ export class ExamController {
   @UseGuards(JwtAuthGuard)
   remove(@Param('id') id: string) {
     return this.examService.remove(id);
+  }
+
+  @Get('history/:id')
+  async getHistoryDetail(@Param('id') id: string) {
+    return await this.examService.getHistoryDetail(id);
   }
 }
