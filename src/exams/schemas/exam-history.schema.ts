@@ -17,10 +17,10 @@ class AnswerHistory {
 
 @Schema({ timestamps: true })
 export class ExamHistory {
-    @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+    @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
     userId: Types.ObjectId;
 
-    @Prop({ type: Types.ObjectId, ref: 'Exam', required: true })
+    @Prop({ type: Types.ObjectId, ref: 'Exam', required: true, index: true })
     examId: Types.ObjectId;
 
     @Prop({ required: true })

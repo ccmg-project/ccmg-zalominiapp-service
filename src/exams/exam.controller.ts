@@ -9,7 +9,9 @@ import {
   Put,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { CacheInterceptor } from '@nestjs/cache-manager';
 import { SubmitExamDto } from './dto/submit-exam.dto';
 import { ExamService } from './services/exam.service';
 import { CreateExamDto } from './dto/create-exam.dto';
@@ -28,6 +30,7 @@ export class ExamController {
   }
 
   @Get()
+  @UseInterceptors(CacheInterceptor)
   findAll(@Query('category') category?: ExamCategory) {
     if (category) {
       return this.examService.findByCategory(category);
@@ -56,6 +59,7 @@ export class ExamController {
   }
 
   @Get(':id')
+  @UseInterceptors(CacheInterceptor)
   findOne(@Param('id') id: string) {
     return this.examService.findOne(id);
   }
