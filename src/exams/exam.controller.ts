@@ -79,7 +79,8 @@ export class ExamController {
   }
 
   @Get('history/:id')
-  async getHistoryDetail(@Param('id') id: string) {
-    return await this.examService.getHistoryDetail(id);
+  @UseGuards(JwtAuthGuard)
+  async getHistoryDetail(@Param('id') id: string, @Req() req) {
+    return await this.examService.getHistoryDetail(id, req.user.sub);
   }
 }

@@ -264,15 +264,18 @@ export class ExamService {
     };
   }
 
-  async getHistoryDetail(historyId: string) {
+  async getHistoryDetail(historyId: string, userId: string) {
     if (!Types.ObjectId.isValid(historyId)) {
       throw new BadRequestException('ID lịch sử bài làm không hợp lệ');
     }
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    }
 
-    const result = await this.examRepository.findHistoryDetailWithQuestions(historyId);
+    const result = await this.examRepository.findHistoryDetailWithQuestions(historyId, userId);
 
     if (!result || result.length === 0) {
-      throw new NotFoundException('Không tìm thấy dữ liệu chi tiết cho bài làm này');
+      throw new NotFoundException('Không tìm thấy dữ liệu hoặc bạn không có quyền xem chi tiết bài làm này');
     }
 
     return result[0];

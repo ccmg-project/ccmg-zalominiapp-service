@@ -48,64 +48,69 @@ export class ExamRepository {
     return this.examModel.findByIdAndDelete(id).exec();
   }
 
-async findHistoryDetailWithQuestions(historyId: string) {
-  const hId = new Types.ObjectId(historyId);
+  async findHistoryDetailWithQuestions(historyId: string, userId?: string) {
+    const hId = new Types.ObjectId(historyId);
 
-  const history = await this.examModel.db.collection('examhistories').findOne({ _id: hId });
-  if (!history) return [];
+    const query: any = { _id: hId };
+    if (userId) {
+      query.userId = new Types.ObjectId(userId);
+    }
 
-  const examId = history.examId;
+    const history = await this.examModel.db.collection('examhistories').findOne(query);
+    if (!history) return [];
 
-  return await this.examModel.db.collection('exams').aggregate([
-    { $match: { _id: examId } },
+    const examId = history.examId;
 
-    { $unwind: '$questions' },
+    return await this.examModel.db.collection('exams').aggregate([
+      { $match: { _id: examId } },
 
-    {
-      $lookup: {
-        from: 'questions',
-        localField: 'questions.questionId',
-        foreignField: '_id',
-        as: 'qDetail'
-      }
-    },
-    { $unwind: { path: '$qDetail', preserveNullAndEmptyArrays: true } },
+      { $unwind: '$questions' },
 
-    {
-      $lookup: {
-        from: 'examhistories',
-        let: { qId: '$questions.questionId' },
-        pipeline: [
-          { $match: { _id: hId } },
-          { $unwind: '$answers' },
-          { $match: { $expr: { $eq: ['$answers.questionId', '$$qId'] } } }
-        ],
-        as: 'userAnswer'
-      }
-    },
-    { $unwind: { path: '$userAnswer', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'questions',
+          localField: 'questions.questionId',
+          foreignField: '_id',
+          as: 'qDetail'
+        }
+      },
+      { $unwind: { path: '$qDetail', preserveNullAndEmptyArrays: true } },
 
-    {
-      $group: {
-        _id: hId,
-        examId: { $first: '$_id' },
-        score: { $first: history.score },
-        totalQuestions: { $first: '$totalQuestions' }, 
-        correctQuestions: { $first: history.correctQuestions },
-        details: {
-          $push: {
-            questionId: '$questions.questionId',
-            content: { $ifNull: ['$qDetail.content', 'Câu hỏi đã bị xoá'] },
-            options: { $ifNull: ['$qDetail.options', []] },
-            explanation: { $ifNull: ['$qDetail.explanation', null] },
-            
-            chosenOption: { $ifNull: ['$userAnswer.answers.chosenOption', null] },
-            isCorrect: { $ifNull: ['$userAnswer.answers.isCorrect', false] },
-            isSkipped: { $eq: [{ $ifNull: ['$userAnswer.answers.chosenOption', null] }, null] }
+      {
+        $lookup: {
+          from: 'examhistories',
+          let: { qId: '$questions.questionId' },
+          pipeline: [
+            { $match: { _id: hId } },
+            { $unwind: '$answers' },
+            { $match: { $expr: { $eq: ['$answers.questionId', '$$qId'] } } }
+          ],
+          as: 'userAnswer'
+        }
+      },
+      { $unwind: { path: '$userAnswer', preserveNullAndEmptyArrays: true } },
+
+      {
+        $group: {
+          _id: hId,
+          examId: { $first: '$_id' },
+          score: { $first: history.score },
+          totalQuestions: { $first: '$totalQuestions' },
+          correctQuestions: { $first: history.correctQuestions },
+          details: {
+            $push: {
+              questionId: '$questions.questionId',
+              content: { $ifNull: ['$qDetail.content', 'Câu hỏi đã bị xoá'] },
+              options: { $ifNull: ['$qDetail.options', []] },
+              explanation: { $ifNull: ['$qDetail.explanation', null] },
+
+              chosenOption: { $ifNull: ['$userAnswer.answers.chosenOption', null] },
+              isCorrect: { $ifNull: ['$userAnswer.answers.isCorrect', false] },
+              isSkipped: { $eq: [{ $ifNull: ['$userAnswer.answers.chosenOption', null] }, null] }
+            }
           }
         }
       }
-    }
-  ]).toArray();
-}
+    ]).toArray();
+  }
 }
