@@ -206,6 +206,31 @@ export class ExamService {
     });
   }
 
+  async getMyHistoryByExam(userId: string, examId: string): Promise<any[]> {
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(examId)) {
+      return [];
+    }
+
+    const histories = await this.examHistoryModel
+      .find({
+        userId: new Types.ObjectId(userId),
+        examId: new Types.ObjectId(examId),
+      })
+      .sort({ submittedAt: -1 })
+      .limit(5)
+      .exec();
+
+    return histories.map((history) => ({
+      id: history._id.toString(),
+      score: history.score,
+      totalQuestions: history.totalQuestions,
+      correctQuestions: history.correctQuestions,
+      wrongQuestions: history.totalQuestions - history.correctQuestions,
+      startedAt: history.startedAt,
+      submittedAt: history.submittedAt,
+    }));
+  }
+
   async getExamStatistics(userId: string): Promise<ExamStatisticsResponseDto> {
     if (!Types.ObjectId.isValid(userId)) {
       return { totalExams: 0, averageScore: 0, passRate: 0 };
@@ -237,5 +262,19 @@ export class ExamService {
       averageScore: Math.round(result.avgScore * 10) / 10,
       passRate: Math.round((result.passedExams / result.totalExams) * 100)
     };
+  }
+
+  async getHistoryDetail(historyId: string) {
+    if (!Types.ObjectId.isValid(historyId)) {
+      throw new BadRequestException('ID lịch sử bài làm không hợp lệ');
+    }
+
+    const result = await this.examRepository.findHistoryDetailWithQuestions(historyId);
+
+    if (!result || result.length === 0) {
+      throw new NotFoundException('Không tìm thấy dữ liệu chi tiết cho bài làm này');
+    }
+
+    return result[0];
   }
 }
