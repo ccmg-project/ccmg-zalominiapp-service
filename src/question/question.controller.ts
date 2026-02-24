@@ -12,8 +12,9 @@ import { QuestionService } from './services/question.service';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { ExamCategory } from '../exams/schemas/exam.schema';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, UseInterceptors } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CacheInterceptor } from '@nestjs/cache-manager';
 
 @Controller('questions')
 export class QuestionController {
@@ -26,6 +27,7 @@ export class QuestionController {
   }
 
   @Get()
+  @UseInterceptors(CacheInterceptor)
   findAll(@Query('category') category?: ExamCategory) {
     if (category) {
       return this.questionService.findByCategory(category);
@@ -34,6 +36,7 @@ export class QuestionController {
   }
 
   @Get(':id')
+  @UseInterceptors(CacheInterceptor)
   findOne(@Param('id') id: string) {
     return this.questionService.findOne(id);
   }
