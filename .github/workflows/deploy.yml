@@ -1,4 +1,4 @@
-name: Deploy admin-page-be to GHCR
+name: Deploy app-ccmg-be to GHCR
 
 on:
   push:
@@ -12,7 +12,6 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
-    # Cấp quyền ghi package để đẩy image lên
     permissions:
       contents: read
       packages: write
@@ -66,7 +65,7 @@ jobs:
               --name ccmg-zalominiapp-be \
               --network app-network \
               -p 8001:8001 \
-              --env-file /home/marketing/projects/app-ccmg/envs/be.env \
+              --env-file /home/phattran/projects/app-ccmg/envs/be.env \
               ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
             docker image prune -f
