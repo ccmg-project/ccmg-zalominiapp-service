@@ -16,7 +16,7 @@ async function bootstrap() {
       'https://*.ngrok-free.dev',           // Cho ngrok free
       'https://*.ngrok.io',                 // Nếu dùng domain khác
       'https://h5.zdn.vn',                  // Như bạn log
-      'https://app-ccmg-zalo.netlify.app/',                  // Như bạn log
+      'https://app-ccmg-zalo.netlify.app',                 
       // Thêm domain production sau này
     ],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
