@@ -24,7 +24,7 @@ export class ExamController {
   constructor(private readonly examService: ExamService) { }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  // @UseGuards(JwtAuthGuard)
   create(@Body() createExamDto: CreateExamDto) {
     return this.examService.create(createExamDto);
   }
