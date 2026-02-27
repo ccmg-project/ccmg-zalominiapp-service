@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ExamRepository } from '../repositories/exam.repository';
 import { CreateExamDto } from '../dto/create-exam.dto';
 import { UpdateExamDto } from '../dto/update-exam.dto';
@@ -7,8 +11,14 @@ import { Types, Model } from 'mongoose';
 import { SubmitExamDto } from '../dto/submit-exam.dto';
 import { ExamHistoryResponseDto } from '../dto/get-exam-history.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import { Question, QuestionDocument } from '../../question/schemas/question.schema';
-import { ExamHistory, ExamHistoryDocument } from '../schemas/exam-history.schema';
+import {
+  Question,
+  QuestionDocument,
+} from '../../question/schemas/question.schema';
+import {
+  ExamHistory,
+  ExamHistoryDocument,
+} from '../schemas/exam-history.schema';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
 
 @Injectable()
@@ -16,8 +26,9 @@ export class ExamService {
   constructor(
     private readonly examRepository: ExamRepository,
     @InjectModel(Question.name) private questionModel: Model<QuestionDocument>,
-    @InjectModel(ExamHistory.name) private examHistoryModel: Model<ExamHistoryDocument>,
-  ) { }
+    @InjectModel(ExamHistory.name)
+    private examHistoryModel: Model<ExamHistoryDocument>,
+  ) {}
 
   create(createExamDto: CreateExamDto) {
     const examData = {
@@ -119,8 +130,8 @@ export class ExamService {
     // For simplicity, let's assume totalQuestions is equivalent to the length of exam.questions
 
     // Recalculate based on actual exam questions to ensure no missing questions
-    // But for this specific requirement "Tiếp nhận, truy vấn đáp án đúng từ Database, so sánh và tính điểm", 
-    // assuming the frontend sends all answers or we just score what is sent. 
+    // But for this specific requirement "Tiếp nhận, truy vấn đáp án đúng từ Database, so sánh và tính điểm",
+    // assuming the frontend sends all answers or we just score what is sent.
     // Let's stick to scoring based on submitted answers matched against DB.
 
     // Better approach: Use exam.questions length as total.
@@ -153,19 +164,23 @@ export class ExamService {
         };
       }
 
-      const selectedOpt = question.options.find(o => o.key === ans.chosenOption);
-      const correctOpt = question.options.find(o => o.isCorrect);
+      const selectedOpt = question.options.find(
+        (o) => o.key === ans.chosenOption,
+      );
+      const correctOpt = question.options.find((o) => o.isCorrect);
 
       return {
         questionId: ans.questionId.toString(),
         questionContent: question.content,
-        userAnswer: selectedOpt ? `${selectedOpt.key}. ${selectedOpt.text}` : ans.chosenOption,
-        correctAnswer: correctOpt ? `${correctOpt.key}. ${correctOpt.text}` : '?',
+        userAnswer: selectedOpt
+          ? `${selectedOpt.key}. ${selectedOpt.text}`
+          : ans.chosenOption,
+        correctAnswer: correctOpt
+          ? `${correctOpt.key}. ${correctOpt.text}`
+          : '?',
         isCorrect: ans.isCorrect,
       };
     });
-
-
 
     // 6. Return Result
     return {
@@ -195,6 +210,7 @@ export class ExamService {
 
       return {
         id: history._id.toString(),
+        examId: exam?._id?.toString() || '', // ← thêm để client cross-reference
         examName: exam?.name || 'Chưa có bài thi nào!',
         score: history.score,
         totalQuestions: history.totalQuestions,
@@ -238,7 +254,7 @@ export class ExamService {
 
     const stats = await this.examHistoryModel.aggregate([
       {
-        $match: { userId: new Types.ObjectId(userId) }
+        $match: { userId: new Types.ObjectId(userId) },
       },
       {
         $group: {
@@ -246,10 +262,10 @@ export class ExamService {
           totalExams: { $sum: 1 },
           avgScore: { $avg: '$score' },
           passedExams: {
-            $sum: { $cond: [{ $gte: ['$score', 70] }, 1, 0] }
-          }
-        }
-      }
+            $sum: { $cond: [{ $gte: ['$score', 70] }, 1, 0] },
+          },
+        },
+      },
     ]);
 
     if (stats.length === 0) {
@@ -260,7 +276,7 @@ export class ExamService {
     return {
       totalExams: result.totalExams,
       averageScore: Math.round(result.avgScore * 10) / 10,
-      passRate: Math.round((result.passedExams / result.totalExams) * 100)
+      passRate: Math.round((result.passedExams / result.totalExams) * 100),
     };
   }
 
@@ -272,10 +288,15 @@ export class ExamService {
       throw new BadRequestException('ID người dùng không hợp lệ');
     }
 
-    const result = await this.examRepository.findHistoryDetailWithQuestions(historyId, userId);
+    const result = await this.examRepository.findHistoryDetailWithQuestions(
+      historyId,
+      userId,
+    );
 
     if (!result || result.length === 0) {
-      throw new NotFoundException('Không tìm thấy dữ liệu hoặc bạn không có quyền xem chi tiết bài làm này');
+      throw new NotFoundException(
+        'Không tìm thấy dữ liệu hoặc bạn không có quyền xem chi tiết bài làm này',
+      );
     }
 
     return result[0];
