@@ -13,7 +13,73 @@ export class ZaloService {
     private configService: ConfigService,
     private readonly httpService: HttpService,
     private readonly notificationGateway: NotificationGateway,
-  ) { }
+  ) {}
+
+  async getUserInfoFromToken(accessToken: string): Promise<{
+    zaloId: string;
+    name: string;
+    avatar: string;
+  } | null> {
+    try {
+      // 1. Thử lấy đầy đủ thông tin (cần quyền userInfo)
+      const url = 'https://graph.zalo.me/v2.0/me';
+      const response = await firstValueFrom(
+        this.httpService.get(url, {
+          params: {
+            access_token: accessToken,
+            fields: 'id,name,picture',
+          },
+        }),
+      );
+
+      const data = response.data;
+      if (data?.id) {
+        return {
+          zaloId: data.id,
+          name: data.name || 'Người dùng',
+          avatar: data.picture?.data?.url || '',
+        };
+      }
+
+      // 2. Nếu không có ID, có thể lỗi token hoặc Zalo thay đổi cấu trúc
+      this.logger.warn(
+        '⚠️ Zalo API không trả về ID với fields đầy đủ, thử lại với chỉ ID...',
+      );
+    } catch (error) {
+      this.logger.warn(
+        '⚠️ Không thể lấy Profile đầy đủ (có thể do chưa cấp quyền), thử lấy anonymous ID...',
+      );
+    }
+
+    // 3. Fallback: Chỉ lấy ID (Silent Auth — không cần popup)
+    try {
+      const url = 'https://graph.zalo.me/v2.0/me';
+      const response = await firstValueFrom(
+        this.httpService.get(url, {
+          params: {
+            access_token: accessToken,
+            fields: 'id',
+          },
+        }),
+      );
+
+      const data = response.data;
+      if (data?.id) {
+        return {
+          zaloId: data.id,
+          name: 'Người dùng',
+          avatar: '',
+        };
+      }
+    } catch (fallbackError) {
+      this.logger.error(
+        '❌ Thất bại hoàn toàn khi lấy ID từ Zalo:',
+        fallbackError.message,
+      );
+    }
+
+    return null;
+  }
 
   async getPhoneNumber(
     accessToken: string,

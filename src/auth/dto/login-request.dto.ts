@@ -2,7 +2,7 @@
 export class LoginRequestDto {
   accessToken: string;
   phoneToken?: string;
-  userInfo: {
+  userInfo?: {
     zaloId: string;
     name: string;
     avatar: string;

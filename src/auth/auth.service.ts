@@ -17,7 +17,19 @@ export class AuthService {
   ) {}
 
   async authenticate(dto: LoginRequestDto): Promise<IAuthResponse> {
-    // 1. Lấy số điện thoại qua Zalo API
+    // 1. Lấy thông tin user — server-side nếu client không gửi
+    let userInfo = dto.userInfo;
+    if (!userInfo?.zaloId) {
+      const fetched = await this.zaloService.getUserInfoFromToken(
+        dto.accessToken,
+      );
+      if (!fetched) {
+        throw new UnauthorizedException('Không thể xác thực người dùng Zalo');
+      }
+      userInfo = fetched;
+    }
+
+    // 2. Lấy số điện thoại qua Zalo API (nếu có)
     let phoneNumber = '';
     if (dto.phoneToken && dto.accessToken) {
       phoneNumber =
@@ -27,12 +39,12 @@ export class AuthService {
         )) || '';
     }
 
-    const user = await this.userRepository.createOrUpdate(dto.userInfo.zaloId, {
-      ...dto.userInfo,
+    const user = await this.userRepository.createOrUpdate(userInfo.zaloId, {
+      ...userInfo,
       phoneNumber,
     });
 
-    // 2. Ký Token
+    // 3. Ký Token
     const backendToken = this.jwtService.sign({
       sub: user._id,
       zaloId: user.zaloId,
