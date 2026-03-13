@@ -12,6 +12,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './notifications/notification.module';
 import { QuestionModule } from './question/question.module';
 import { ExamsModule } from './exams/exams.module';
+import { EssayModule } from './essay/essay.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { ExamsModule } from './exams/exams.module';
     NotificationModule,
     QuestionModule,
     ExamsModule,
+    EssayModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
