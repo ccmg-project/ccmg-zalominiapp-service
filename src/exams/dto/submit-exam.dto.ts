@@ -9,6 +9,11 @@ class AnswerDto {
     @IsString()
     @IsNotEmpty()
     chosenOption: string;
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    displayOrder?: string[];
 }
 
 export class SubmitExamDto {
@@ -24,4 +29,9 @@ export class SubmitExamDto {
     @IsOptional()
     @IsDateString()
     startedAt?: string;
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    questionOrder?: string[];
 }
