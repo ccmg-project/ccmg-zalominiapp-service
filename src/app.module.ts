@@ -13,6 +13,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { QuestionModule } from './question/question.module';
 import { ExamsModule } from './exams/exams.module';
 import { EssayModule } from './essay/essay.module';
+import { AnnouncementsModule } from './announcements/announcements.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { EssayModule } from './essay/essay.module';
     QuestionModule,
     ExamsModule,
     EssayModule,
+    AnnouncementsModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
