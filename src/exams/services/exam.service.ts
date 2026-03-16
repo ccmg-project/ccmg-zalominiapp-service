@@ -122,6 +122,7 @@ export class ExamService {
         questionId: new Types.ObjectId(answer.questionId),
         chosenOption: answer.chosenOption,
         isCorrect,
+        displayOrder: answer.displayOrder,
       };
     });
 
@@ -147,6 +148,9 @@ export class ExamService {
       answers: evaluatedAnswers,
       startedAt: startedAt ? new Date(startedAt) : new Date(),
       submittedAt: new Date(),
+      questionOrder: submitExamDto.questionOrder
+        ? submitExamDto.questionOrder.map((id) => new Types.ObjectId(id))
+        : undefined,
     });
 
     await history.save();

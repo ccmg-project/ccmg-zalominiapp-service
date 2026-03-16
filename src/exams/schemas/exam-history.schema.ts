@@ -13,6 +13,9 @@ class AnswerHistory {
 
     @Prop({ required: true })
     isCorrect: boolean;
+
+    @Prop({ type: [String], required: false })
+    displayOrder?: string[];
 }
 
 @Schema({ timestamps: true })
@@ -40,6 +43,9 @@ export class ExamHistory {
 
     @Prop({ required: true })
     submittedAt: Date;
+
+    @Prop({ type: [{ type: Types.ObjectId, ref: 'Question' }], required: false })
+    questionOrder?: Types.ObjectId[];
 }
 
 export const ExamHistorySchema = SchemaFactory.createForClass(ExamHistory);
