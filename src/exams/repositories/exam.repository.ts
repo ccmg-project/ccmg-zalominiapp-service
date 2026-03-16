@@ -101,6 +101,7 @@ export class ExamRepository {
             score: { $first: history.score },
             totalQuestions: { $first: '$totalQuestions' },
             correctQuestions: { $first: history.correctQuestions },
+            questionOrder: { $first: { $literal: history.questionOrder || null } },
             details: {
               $push: {
                 questionId: '$questions.questionId',
@@ -119,6 +120,9 @@ export class ExamRepository {
                     { $ifNull: ['$userAnswer.answers.chosenOption', null] },
                     null,
                   ],
+                },
+                displayOrder: {
+                  $ifNull: ['$userAnswer.answers.displayOrder', null],
                 },
               },
             },
