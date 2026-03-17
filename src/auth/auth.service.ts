@@ -30,19 +30,20 @@ export class AuthService {
     }
 
     // 2. Lấy số điện thoại qua Zalo API (nếu có)
-    let phoneNumber = '';
+    const updateData: any = { ...userInfo };
+
     if (dto.phoneToken && dto.accessToken) {
-      phoneNumber =
-        (await this.zaloService.getPhoneNumber(
-          dto.accessToken,
-          dto.phoneToken,
-        )) || '';
+      const phoneNumber = await this.zaloService.getPhoneNumber(
+        dto.accessToken,
+        dto.phoneToken,
+      );
+      
+      if (phoneNumber) {
+        updateData.phoneNumber = phoneNumber;
+      }
     }
 
-    const user = await this.userRepository.createOrUpdate(userInfo.zaloId, {
-      ...userInfo,
-      phoneNumber,
-    });
+    const user = await this.userRepository.createOrUpdate(userInfo.zaloId, updateData);
 
     // 3. Ký Token
     const backendToken = this.jwtService.sign({
