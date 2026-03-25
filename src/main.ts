@@ -10,13 +10,13 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       'http://localhost:3000',
-      'http://localhost:5173',              // Vite/React dev
+      'http://localhost:5173', // Vite/React dev
       'http://127.0.0.1:5173',
       'https://localhost:5173',
-      'https://*.ngrok-free.dev',           // Cho ngrok free
-      'https://*.ngrok.io',                 // Nếu dùng domain khác
-      'https://h5.zdn.vn',                  // Như bạn log
-      'https://app-ccmg-zalo.netlify.app',                 
+      'https://*.ngrok-free.dev', // Cho ngrok free
+      'https://*.ngrok.io',// Nếu dùng domain khác
+      'https://h5.zdn.vn', // Như bạn log
+      'https://app-ccmg-zalo.netlify.app',
       // Thêm domain production sau này
     ],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
@@ -47,6 +47,7 @@ async function bootstrap() {
   });
 
   const port = process.env.PORT ?? 8001;
+
   await app.listen(port, '0.0.0.0');
 
   logger.log(`🚀 Server is running on: http://localhost:${port}`);
