@@ -1,3 +1,5 @@
+import { CoursesModule } from './courses/courses.module';
+import { CoursesController } from './courses/courses.controller';
 import { Module } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -18,14 +20,17 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
 
 @Module({
   imports: [
+        CoursesModule, 
     CacheModule.register({
       isGlobal: true,
       ttl: 60000,
     }),
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
@@ -47,7 +52,7 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
     AnnouncementsModule,
     DictionariesModule,
   ],
-  controllers: [AppController],
+  controllers: [CoursesController, AppController],
   // providers: [AppService, ReminderService],
   providers: [
     AppService,
@@ -57,4 +62,4 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}
