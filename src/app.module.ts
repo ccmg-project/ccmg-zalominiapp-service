@@ -20,7 +20,7 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
 
 @Module({
   imports: [
-        CoursesModule, 
+    CoursesModule,
     CacheModule.register({
       isGlobal: true,
       ttl: 60000,

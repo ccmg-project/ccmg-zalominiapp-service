@@ -1,4 +1,4 @@
-import { CoursesService } from './services/courses.service';
+import { CoursesService } from './services/course.service';
 /*
 https://docs.nestjs.com/modules
 */
