@@ -1,9 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 
 import { Course } from '../schemas/course.schema';
 import { CourseDocument } from '../schemas/course.schema';
+
+export type CourseResponse = Course & {
+  _id: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 @Injectable()
 export class CourseRepository {
@@ -17,18 +23,20 @@ export class CourseRepository {
     return course.save();
   }
 
-  async findAll(): Promise<Course[]> {
-    return this.courseModel.find().sort({ createdAt: -1 }).exec();
+  async findAll(): Promise<CourseResponse[]> {
+    return this.courseModel
+      .find()
+      .sort({ createdAt: -1 })
+      .lean<CourseResponse[]>()
+      .exec();
   }
 
-  async findById(id: string): Promise<Course | null> {
-    return this.courseModel.findById(id).exec();
+  async findById(id: string): Promise<CourseResponse | null> {
+    return this.courseModel.findById(id).lean<CourseResponse>().exec();
   }
 
   async update(id: string, data: Partial<Course>): Promise<Course | null> {
-    return this.courseModel
-      .findByIdAndUpdate(id, data, { new: true })
-      .exec();
+    return this.courseModel.findByIdAndUpdate(id, data, { new: true }).exec();
   }
 
   async delete(id: string): Promise<boolean> {

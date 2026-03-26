@@ -21,12 +21,12 @@ export class CourseController {
 
   @Get()
   findAll() {
-    return this.courseService.findAll();
+    return this.courseService.getAllCourses();
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.courseService.findOne(id);
+    return this.courseService.getCourseById(id);
   }
 
   @Put(':id')
@@ -34,11 +34,11 @@ export class CourseController {
     @Param('id') id: string,
     @Body() updateCourseDto: CreateCourseDto, // hoặc UpdateCourseDto
   ) {
-    return this.courseService.update(id, updateCourseDto);
+    return this.courseService.updateCourse(id, updateCourseDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.courseService.remove(id);
+    return this.courseService.deleteCourse(id);
   }
 }

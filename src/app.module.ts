@@ -1,5 +1,4 @@
 import { CoursesModule } from './courses/courses.module';
-import { CoursesController } from './courses/courses.controller';
 import { Module } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -38,7 +37,7 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
 
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
+      useFactory: (configService: ConfigService) => ({
         uri: configService.get<string>('MONGODB_URL'),
       }),
       inject: [ConfigService],
@@ -52,7 +51,7 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
     AnnouncementsModule,
     DictionariesModule,
   ],
-  controllers: [CoursesController, AppController],
+  controllers: [AppController],
   // providers: [AppService, ReminderService],
   providers: [
     AppService,
