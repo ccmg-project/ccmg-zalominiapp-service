@@ -80,8 +80,11 @@ describe('CourseController (e2e)', () => {
       .delete(`/v1/courses/${testCourseId}`)
       .expect(200);
 
-    expect(response.body).toHaveProperty('message', 'Course deleted successfully');
-    
+    expect(response.body).toHaveProperty(
+      'message',
+      'Course deleted successfully',
+    );
+
     // Verify it is deleted
     await request(app.getHttpServer())
       .get(`/v1/courses/${testCourseId}`)

@@ -25,6 +25,26 @@ export class CourseService {
     return courses;
   }
 
+  async checkCourseHasExams(courseId: string) {
+    return this.courseRepository.checkCourseHasExams(courseId);
+  }
+
+  async getExamsByCourse(courseId: string) {
+    return this.courseRepository.getExamsByCourse(courseId);
+  }
+
+  async getExamDetails(courseId: string, examId: string) {
+    const exam = await this.courseRepository.getExamDetails(courseId, examId);
+    if (!exam) {
+      throw new NotFoundException('Exam not found for this course');
+    }
+    return exam;
+  }
+
+  async getQuestionsByCourse(courseId: string) {
+    return this.courseRepository.getQuestionsByCourse(courseId);
+  }
+
   async getCourseById(id: string) {
     const course = await this.courseRepository.findById(id);
 

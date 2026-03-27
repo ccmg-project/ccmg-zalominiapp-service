@@ -55,6 +55,54 @@ export class CourseController {
     return this.courseService.getCourseById(id);
   }
 
+  @Get(':id/exams/exists')
+  @ApiOperation({ summary: 'Check if a course has exams' })
+  @ApiParam({ name: 'id', description: 'Course ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Boolean indicating if the course has exams.',
+  })
+  checkHasExams(@Param('id') id: string) {
+    return this.courseService.checkCourseHasExams(id);
+  }
+
+  @Get(':id/exams')
+  @ApiOperation({ summary: 'Get all exams in a course' })
+  @ApiParam({ name: 'id', description: 'Course ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return exams belonging to the course.',
+  })
+  @UseInterceptors(CacheInterceptor)
+  getExams(@Param('id') id: string) {
+    return this.courseService.getExamsByCourse(id);
+  }
+
+  @Get(':id/exams/:examId')
+  @ApiOperation({ summary: 'Get specific exam details in a course' })
+  @ApiParam({ name: 'id', description: 'Course ID' })
+  @ApiParam({ name: 'examId', description: 'Exam ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return the exam details including questions.',
+  })
+  @UseInterceptors(CacheInterceptor)
+  getExamDetails(@Param('id') id: string, @Param('examId') examId: string) {
+    return this.courseService.getExamDetails(id, examId);
+  }
+
+  @Get(':id/questions')
+  @ApiOperation({ summary: 'Get all questions in a course' })
+  @ApiParam({ name: 'id', description: 'Course ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return all questions belonging to the course.',
+  })
+  @UseInterceptors(CacheInterceptor)
+  getQuestions(@Param('id') id: string) {
+    return this.courseService.getQuestionsByCourse(id);
+  }
+
   @Put(':id')
   @ApiOperation({ summary: 'Update a course' })
   @ApiParam({ name: 'id', description: 'Course ID' })
