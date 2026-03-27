@@ -1,20 +1,32 @@
 import { NestFactory } from '@nestjs/core';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { Logger } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Logger, ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
 
-  const config = new DocumentBuilder()
-    .setTitle('CCMG API')
-    .setDescription('The API documentation for CCMG Zalo Mini App service')
-    .setVersion('1.0')
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
 
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('My API')
+      .setDescription('API description')
+      .setVersion('1.0')
+      .addBearerAuth() // nếu dùng JWT
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api-docs', app, document);
+  }
   // Config CORS chi tiết hơn, tránh wildcard conflict với credentials
   app.enableCors({
     origin: [
@@ -69,6 +81,7 @@ async function bootstrap() {
   logger.log(
     `📡 CORS enabled for origins including localhost:5173 & ngrok domains`,
   );
+  logger.log(`Swagger UI: http://localhost:${port}/api-docs`);
 }
 
 bootstrap();

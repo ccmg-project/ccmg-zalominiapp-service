@@ -37,13 +37,16 @@ export class AuthService {
         dto.accessToken,
         dto.phoneToken,
       );
-      
+
       if (phoneNumber) {
         updateData.phoneNumber = phoneNumber;
       }
     }
 
-    const user = await this.userRepository.createOrUpdate(userInfo.zaloId, updateData);
+    const user = await this.userRepository.createOrUpdate(
+      userInfo.zaloId,
+      updateData,
+    );
 
     // 3. Ký Token
     const backendToken = this.jwtService.sign({

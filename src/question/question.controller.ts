@@ -18,7 +18,7 @@ import { CacheInterceptor } from '@nestjs/cache-manager';
 
 @Controller('questions')
 export class QuestionController {
-  constructor(private readonly questionService: QuestionService) { }
+  constructor(private readonly questionService: QuestionService) {}
 
   @Post()
   // @UseGuards(JwtAuthGuard)
