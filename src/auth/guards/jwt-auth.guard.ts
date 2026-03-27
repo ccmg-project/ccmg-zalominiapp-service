@@ -1,42 +1,50 @@
+// src/auth/guards/jwt-auth.guard.ts
 import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
+  CanActivate, ExecutionContext, Injectable, UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
+import { Request } from 'express';
 import { UserRepository } from '../../user/repositories/user.repository';
+
+export interface JwtPayload {
+  sub: string;
+  provider: string;
+  iat: number;
+  exp: number;
+}
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
-    private jwtService: JwtService,
-    private configService: ConfigService,
-    private userRepository: UserRepository,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+    private readonly userRepository: UserRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<Request>();
     const token = this.extractTokenFromHeader(request);
+
     if (!token) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Token không được cung cấp');
     }
+
+    let payload: JwtPayload;
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
-        secret:
-          this.configService.get<string>('JWT_SECRET') || 'fallback_secret',
+      payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
+        secret: this.configService.get<string>('JWT_SECRET'),
       });
-      // Verify user still exists in DB (prevents zombie sessions after deletion)
-      const user = await this.userRepository.findByZaloId(payload.zaloId);
-      if (!user) {
-        throw new UnauthorizedException('User no longer exists');
-      }
-      request['user'] = payload;
     } catch {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     }
+
+    const user = await this.userRepository.findById(payload.sub);
+    if (!user) {
+      throw new UnauthorizedException('Người dùng không còn tồn tại');
+    }
+
+    request['user'] = payload;
     return true;
   }
 

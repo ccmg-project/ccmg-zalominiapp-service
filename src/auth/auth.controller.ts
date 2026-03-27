@@ -1,34 +1,84 @@
 // src/auth/auth.controller.ts
-import { Controller, Post, Headers, UnauthorizedException, Body } from '@nestjs/common';
+import {
+  Controller, Post, Get, Patch, Body, Req,
+  UseGuards, HttpCode, HttpStatus,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { LoginRequestDto } from './dto/login-request.dto';
+import { UserService } from 'src/user/user.service';
+import { RegisterRequestDto } from './dto/request/register.request.dto';
+import { LoginRequestDto } from './dto/request/login.request.dto';
+import { ZaloLoginRequestDto } from './dto/request/zalo-login.request.dto';
+import { RefreshTokenRequestDto } from './dto/request/refresh-token.request.dto';
+import { JwtAuthGuard, JwtPayload } from './guards/jwt-auth.guard';
+import { UpdateProfileRequestDto } from './dto/request/update-profile.request.dto';
+import { ApiResponse } from 'src/common/response/api-response';
 
-// src/auth/auth.controller.ts
-@Controller('auth')
+
+@Controller('v1')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
-
-  @Post('login')
-  async login(@Body() loginDto: LoginRequestDto) {
-    const result = await this.authService.authenticate(loginDto);
-
-    return {
-      success: true,
-      data: {
-        user: this.mapUserToDto(result.user),
-        backendToken: result.backendToken,
-      },
-      message: 'Login successful',
-    };
+  constructor(
+    private readonly authService: AuthService,
+    private readonly userService: UserService,
+  ) {}
+ 
+  // ── Email Auth ──────────────────────────────────────────────────────────
+ 
+  @Post('auth/register')
+  @HttpCode(HttpStatus.CREATED)
+  async register(@Req() req: Request, @Body() dto: RegisterRequestDto) {
+    const result = await this.authService.register(dto);
+    return ApiResponse.success(result, 'Đăng ký thành công', HttpStatus.CREATED, req.url);
   }
-
-  private mapUserToDto(user: any) {
-    return {
-      uid: user._id.toString(),
-      zaloId: user.zaloId,
-      userName: user.name,
-      avatar: user.avatar,
-      phoneNumber: user.phoneNumber,
-    };
+ 
+  @Post('auth/login')
+  @HttpCode(HttpStatus.OK)
+  async login(@Req() req: Request, @Body() dto: LoginRequestDto) {
+    const result = await this.authService.login(dto);
+    return ApiResponse.success(result, 'Đăng nhập thành công', HttpStatus.OK, req.url);
+  }
+ 
+  // ── Zalo Auth ───────────────────────────────────────────────────────────
+ 
+  @Post('auth/zalo-login')
+  @HttpCode(HttpStatus.OK)
+  async zaloLogin(@Req() req: Request, @Body() dto: ZaloLoginRequestDto) {
+    const result = await this.authService.zaloLogin(dto);
+    return ApiResponse.success(result, 'Đăng nhập Zalo thành công', HttpStatus.OK, req.url);
+  }
+ 
+  // ── Token ───────────────────────────────────────────────────────────────
+ 
+  @Post('auth/refresh-token')
+  @HttpCode(HttpStatus.OK)
+  async refreshToken(@Req() req: Request, @Body() dto: RefreshTokenRequestDto) {
+    const tokens = await this.authService.refreshToken(dto);
+    return ApiResponse.success(tokens, 'Token đã được làm mới', HttpStatus.OK, req.url);
+  }
+ 
+  @Post('auth/logout')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async logout(@Req() req: Request, @Body() dto: RefreshTokenRequestDto) {
+    const user = req['user'] as JwtPayload;
+    await this.authService.logout(user.sub, dto.refreshToken);
+    return ApiResponse.success(null, 'Đăng xuất thành công', HttpStatus.OK, req.url);
+  }
+ 
+  // ── User ─────────────────────────────────────────────────────────────────
+ 
+  @Get('auth/me')
+  @UseGuards(JwtAuthGuard)
+  async getMe(@Req() req: Request) {
+    const user = req['user'] as JwtPayload;
+    const profile = await this.userService.getProfile(user.sub);
+    return ApiResponse.success(profile, 'OK', HttpStatus.OK, req.url);
+  }
+ 
+  @Patch('users/me')
+  @UseGuards(JwtAuthGuard)
+  async updateMe(@Req() req: Request, @Body() dto: UpdateProfileRequestDto) {
+    const user = req['user'] as JwtPayload;
+    const updated = await this.userService.updateProfile(user.sub, dto);
+    return ApiResponse.success(updated, 'Cập nhật thành công', HttpStatus.OK, req.url);
   }
 }
