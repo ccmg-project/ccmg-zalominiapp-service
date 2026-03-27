@@ -7,9 +7,11 @@ import {
   Delete,
   Put,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { CreateCourseDto } from './dto/create-courses.dto';
 import { CourseService } from './services/course.service';
 
+@ApiTags('courses')
 @Controller('courses')
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}

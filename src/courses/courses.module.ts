@@ -15,5 +15,6 @@ import { CourseController } from './courses.controller';
   ],
   controllers: [CourseController],
   providers: [CourseService, CourseRepository],
+  exports: [CourseRepository],
 })
 export class CoursesModule {}
