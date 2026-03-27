@@ -7,6 +7,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
+  
   // ── Global Validation Pipe ─────────────────────────────────────────────
   // whitelist: strip các field không có trong DTO
   // forbidNonWhitelisted: throw lỗi nếu client gửi field lạ
