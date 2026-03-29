@@ -1,10 +1,45 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { Logger } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Logger, ValidationPipe } from '@nestjs/common';
+import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 async function bootstrap() {
-  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
+  const logger = new Logger('Bootstrap');
+ 
+  // ── Global Validation Pipe ─────────────────────────────────────────────
+  // whitelist: strip các field không có trong DTO
+  // forbidNonWhitelisted: throw lỗi nếu client gửi field lạ
+  // transform: tự động convert type (string → number, string → Date...)
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      errorHttpStatusCode: HttpStatus.BAD_REQUEST,
+ 
+      // Tùy chỉnh format lỗi validation để GlobalExceptionFilter bắt được
+      exceptionFactory: (errors) => {
+        const messages = errors.flatMap((err) =>
+          Object.values(err.constraints ?? {}),
+        );
+ 
+        // Throw HttpException với mảng message
+        // GlobalExceptionFilter sẽ gộp thành chuỗi
+      
+        return new BadRequestException(messages);
+      },
+    }),
+  );
+ 
+  // ── Global Exception Filter ────────────────────────────────────────────
+  // Phải đăng ký SAU ValidationPipe
+  app.useGlobalFilters(new GlobalExceptionFilter());
+ 
+  // ── Global Response Interceptor ────────────────────────────────────────
+  app.useGlobalInterceptors(new ResponseInterceptor());
+ 
 
   // Config CORS chi tiết hơn, tránh wildcard conflict với credentials
   app.enableCors({
