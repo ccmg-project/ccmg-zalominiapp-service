@@ -1,13 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { HttpStatus, Logger, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Logger, ValidationPipe } from '@nestjs/common';
 import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 async function bootstrap() {
-  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
-  
+  const logger = new Logger('Bootstrap');
+ 
   // ── Global Validation Pipe ─────────────────────────────────────────────
   // whitelist: strip các field không có trong DTO
   // forbidNonWhitelisted: throw lỗi nếu client gửi field lạ
@@ -27,7 +27,7 @@ async function bootstrap() {
  
         // Throw HttpException với mảng message
         // GlobalExceptionFilter sẽ gộp thành chuỗi
-        const { BadRequestException } = require('@nestjs/common');
+      
         return new BadRequestException(messages);
       },
     }),
