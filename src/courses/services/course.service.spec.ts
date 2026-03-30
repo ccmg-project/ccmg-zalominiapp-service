@@ -44,9 +44,9 @@ describe('CourseService', () => {
 
   describe('createCourse', () => {
     it('should throw BadRequestException if name is not provided', async () => {
-      await expect(service.createCourse({ description: 'test' })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.createCourse({ description: 'test' }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should create and return a course', async () => {
@@ -90,7 +90,10 @@ describe('CourseService', () => {
     });
 
     it('should update and return the course', async () => {
-      repository.update.mockResolvedValue({ ...mockCourse, name: 'New Name' } as any);
+      repository.update.mockResolvedValue({
+        ...mockCourse,
+        name: 'New Name',
+      } as any);
       const result = await service.updateCourse(mockCourse._id, {
         name: 'New Name',
       });

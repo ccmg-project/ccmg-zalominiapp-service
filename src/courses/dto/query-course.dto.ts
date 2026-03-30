@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, IsBooleanString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class QueryCourseDto {
@@ -7,9 +7,12 @@ export class QueryCourseDto {
   @IsString()
   ids?: string;
 
+  @ApiPropertyOptional({ example: 'true', description: 'Filter courses that have exams' })
   @IsOptional()
+  @IsBooleanString()
   hasExams?: string;
 
+  @ApiPropertyOptional({ example: 'asc', enum: ['asc', 'desc'] })
   @IsOptional()
   sortByCreatedAt?: 'asc' | 'desc';
 }
