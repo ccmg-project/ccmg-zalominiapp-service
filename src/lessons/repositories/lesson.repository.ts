@@ -3,10 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Lesson, LessonDocument } from '../schemas/lesson.schema';
 import {
-  LessonQueryDto,
+  LessonQueryRequestDto,
   LESSON_SORT_FIELDS,
   LessonSortField,
-} from '../dto/lesson-query.dto';
+} from '../dto/request/lesson-query.request.dto';
 
 export type LessonResponse = Lesson & {
   _id: Types.ObjectId;
@@ -27,7 +27,7 @@ export class LessonRepository {
    */
   private buildFilter(
     topicId: string,
-    query: LessonQueryDto,
+    query: LessonQueryRequestDto,
   ): Record<string, unknown> {
     const filter: Record<string, unknown> = {
       topicId: new Types.ObjectId(topicId),
@@ -50,7 +50,7 @@ export class LessonRepository {
    * Build a Mongoose sort object with whitelisted field validation.
    * Falls back to 'order' if the requested sortBy is not in the whitelist.
    */
-  private buildSort(query: LessonQueryDto): Record<string, 1 | -1> {
+  private buildSort(query: LessonQueryRequestDto): Record<string, 1 | -1> {
     const sortField: LessonSortField = (
       LESSON_SORT_FIELDS as readonly string[]
     ).includes(query.sortBy ?? '')
@@ -73,7 +73,7 @@ export class LessonRepository {
    */
   async findByTopicId(
     topicId: string,
-    query: LessonQueryDto,
+    query: LessonQueryRequestDto,
   ): Promise<{ data: LessonResponse[]; total: number }> {
     const { page = 1, limit = 20 } = query;
     const skip = (page - 1) * limit;

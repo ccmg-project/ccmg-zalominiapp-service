@@ -7,7 +7,8 @@ import { Types } from 'mongoose';
 import { LessonRepository } from '../repositories/lesson.repository';
 import { TopicRepository } from '../../topics/repositories/topic.repository';
 import { CourseRepository } from '../../courses/repositories/course.repository';
-import { LessonQueryDto } from '../dto/lesson-query.dto';
+import { LessonQueryRequestDto } from '../dto/request/lesson-query.request.dto';
+import { LessonListResponse } from '../interfaces/lesson.interface';
 
 @Injectable()
 export class LessonService {
@@ -38,16 +39,11 @@ export class LessonService {
     return { course, topic };
   }
 
-  /**
-   * Get paginated lessons for a topic with filtering and sorting.
-   * Validates course and topic existence before querying.
-   * Returns data with pagination metadata and applied filters.
-   */
-  async getLessonsByTopicId(
+  async findLessonsByTopicId(
     courseId: string,
     topicId: string,
-    query: LessonQueryDto,
-  ) {
+    query: LessonQueryRequestDto,
+  ): Promise<LessonListResponse> {
     await this.validateCourseAndTopic(courseId, topicId);
 
     const { data, total } = await this.lessonRepository.findByTopicId(
