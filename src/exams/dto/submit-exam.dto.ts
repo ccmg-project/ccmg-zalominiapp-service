@@ -17,9 +17,9 @@ class AnswerDto {
 }
 
 export class SubmitExamDto {
+    @IsOptional()
     @IsString()
-    @IsNotEmpty()
-    examId: string;
+    examId?: string;
 
     @IsArray()
     @ValidateNested({ each: true })

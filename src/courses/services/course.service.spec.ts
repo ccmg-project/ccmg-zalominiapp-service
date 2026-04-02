@@ -43,12 +43,6 @@ describe('CourseService', () => {
   });
 
   describe('createCourse', () => {
-    it('should throw BadRequestException if name is not provided', async () => {
-      await expect(
-        service.createCourse({ description: 'test' }),
-      ).rejects.toThrow(BadRequestException);
-    });
-
     it('should create and return a course', async () => {
       repository.create.mockResolvedValue(mockCourse as any);
       const result = await service.createCourse({ name: 'Test Course' });
@@ -58,10 +52,11 @@ describe('CourseService', () => {
   });
 
   describe('getAllCourses', () => {
-    it('should return an array of courses', async () => {
-      repository.findAll.mockResolvedValue([mockCourse] as any);
+    it('should return courses', async () => {
+      const mockResult = [mockCourse];
+      repository.findAll.mockResolvedValue(mockResult as any);
       const result = await service.getAllCourses();
-      expect(result).toEqual([mockCourse]);
+      expect(result).toEqual(mockResult);
       expect(repository.findAll).toHaveBeenCalled();
     });
   });
@@ -109,10 +104,9 @@ describe('CourseService', () => {
       );
     });
 
-    it('should delete and return a success message', async () => {
+    it('should delete a course successfully', async () => {
       repository.delete.mockResolvedValue(mockCourse as any);
-      const result = await service.deleteCourse(mockCourse._id);
-      expect(result).toEqual({ message: 'Course deleted successfully' });
+      await service.deleteCourse(mockCourse._id);
       expect(repository.delete).toHaveBeenCalledWith(mockCourse._id);
     });
   });

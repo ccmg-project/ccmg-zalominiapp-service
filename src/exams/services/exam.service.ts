@@ -78,8 +78,10 @@ export class ExamService {
     }
     return this.examRepository.delete(id);
   }
-  async submitExam(userId: string, submitExamDto: SubmitExamDto) {
-    const { examId, answers, startedAt } = submitExamDto;
+
+  async submitExam(userId: string, targetExamId: string, submitExamDto: SubmitExamDto) {
+    const { answers, startedAt } = submitExamDto;
+    const examId = targetExamId;
 
     // Validate ObjectIDs to prevent crashes
     if (!Types.ObjectId.isValid(userId)) {
@@ -187,16 +189,21 @@ export class ExamService {
     });
 
     // 6. Return Result
+    const isPassed = score >= 70; // Logic pass rate giống với Dashboard Statistics
+    
     return {
       examId,
+      examName: exam.name,
       score,
-      percentage: score, // Assuming score is percentage as per calculation logic
+      isPassed,
+      percentage: score,
       correctQuestions: correctCount,
       totalQuestions,
       answers: detailedAnswers,
       historyId: history._id,
     };
   }
+  
   async getMyHistory(userId: string): Promise<ExamHistoryResponseDto[]> {
     if (!Types.ObjectId.isValid(userId)) {
       return [];

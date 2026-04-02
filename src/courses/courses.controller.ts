@@ -5,124 +5,94 @@ import {
   Body,
   Param,
   Delete,
-  Put,
+  Patch,
   Query,
   UseInterceptors,
+  HttpStatus,
+  HttpCode,
+  Req,
 } from '@nestjs/common';
 import { CacheInterceptor } from '@nestjs/cache-manager';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBody,
-} from '@nestjs/swagger';
-import { CreateCourseDto } from './dto/create-course.dto';
-import { UpdateCourseDto } from './dto/update-course.dto';
-import { QueryCourseDto } from './dto/query-course.dto';
+import { CreateCourseRequestDto } from './dto/create-course.request.dto';
+import { UpdateCourseRequestDto } from './dto/update-course.request.dto';
+import { QueryCourseRequestDto } from './dto/query-course.request.dto';
 import { CourseService } from './services/course.service';
+import { ApiResponse } from '../common/response/api-response';
 
-@ApiTags('Courses')
 @Controller('v1/courses')
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}
 
+  // ── Course Management ───────────────────────────────────────────────────
+
   @Post()
-  @ApiOperation({ summary: 'Create a new course' })
-  @ApiBody({ type: CreateCourseDto })
-  @ApiResponse({
-    status: 201,
-    description: 'The course has been successfully created.',
-  })
-  create(@Body() createCourseDto: CreateCourseDto) {
-    return this.courseService.createCourse(createCourseDto);
+  @HttpCode(HttpStatus.CREATED)
+  async create(@Req() req: Request, @Body() createCourseDto: CreateCourseRequestDto) {
+    const result = await this.courseService.createCourse(createCourseDto);
+    return ApiResponse.success(result, 'Tạo khóa học thành công', HttpStatus.CREATED, req.url);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all courses with optional batch queries' })
-  @ApiResponse({ status: 200, description: 'Return all courses.' })
+  @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  findAll(@Query() query: QueryCourseDto) {
-    return this.courseService.getAllCourses(query);
+  async findAll(@Req() req: Request, @Query() query: QueryCourseRequestDto) {
+    const result = await this.courseService.getAllCourses(query);
+    return ApiResponse.success(result, 'Lấy danh sách khóa học thành công', HttpStatus.OK, req.url);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get a course by id' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({ status: 200, description: 'Return the course.' })
+  @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  findOne(@Param('id') id: string) {
-    return this.courseService.getCourseById(id);
+  async findOne(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.courseService.getCourseById(id);
+    return ApiResponse.success(result, 'Lấy thông tin khóa học thành công', HttpStatus.OK, req.url);
   }
 
-  @Get(':id/exams/exists')
-  @ApiOperation({ summary: 'Check if a course has exams' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Boolean indicating if the course has exams.',
-  })
-  checkHasExams(@Param('id') id: string) {
-    return this.courseService.checkCourseHasExams(id);
-  }
-
-  @Get(':id/exams')
-  @ApiOperation({ summary: 'Get all exams in a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Return exams belonging to the course.',
-  })
-  @UseInterceptors(CacheInterceptor)
-  getExams(@Param('id') id: string) {
-    return this.courseService.getExamsByCourse(id);
-  }
-
-  @Get(':id/exams/:examId')
-  @ApiOperation({ summary: 'Get specific exam details in a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiParam({ name: 'examId', description: 'Exam ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Return the exam details including questions.',
-  })
-  @UseInterceptors(CacheInterceptor)
-  getExamDetails(@Param('id') id: string, @Param('examId') examId: string) {
-    return this.courseService.getExamDetails(id, examId);
-  }
-
-  @Get(':id/questions')
-  @ApiOperation({ summary: 'Get all questions in a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Return all questions belonging to the course.',
-  })
-  @UseInterceptors(CacheInterceptor)
-  getQuestions(@Param('id') id: string) {
-    return this.courseService.getQuestionsByCourse(id);
-  }
-
-  @Put(':id')
-  @ApiOperation({ summary: 'Update a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiBody({ type: UpdateCourseDto })
-  @ApiResponse({
-    status: 200,
-    description: 'The course has been successfully updated.',
-  })
-  update(@Param('id') id: string, @Body() updateCourseDto: UpdateCourseDto) {
-    return this.courseService.updateCourse(id, updateCourseDto);
+  @Patch(':id')
+  @HttpCode(HttpStatus.OK)
+  async update(@Req() req: Request, @Param('id') id: string, @Body() updateCourseDto: UpdateCourseRequestDto) {
+    const result = await this.courseService.updateCourse(id, updateCourseDto);
+    return ApiResponse.success(result, 'Cập nhật khóa học thành công', HttpStatus.OK, req.url);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a course' })
-  @ApiParam({ name: 'id', description: 'Course ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'The course has been successfully deleted.',
-  })
-  remove(@Param('id') id: string) {
-    return this.courseService.deleteCourse(id);
+  @HttpCode(HttpStatus.OK)
+  async remove(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.courseService.deleteCourse(id);
+    return ApiResponse.success(result, 'Xóa khóa học thành công', HttpStatus.OK, req.url);
+  }
+
+  // ── Exams & Questions ──────────────────────────────────────────────────
+
+  @Get(':id/exams/exists')
+  @HttpCode(HttpStatus.OK)
+  async checkHasExams(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.courseService.checkCourseHasExams(id);
+    const message = result ? 'Khóa học có bài thi' : 'Khóa học không có bài thi';
+    return ApiResponse.success(result, message, HttpStatus.OK, req.url);
+  }
+
+  @Get(':id/exams')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(CacheInterceptor)
+  async getExams(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.courseService.getExamsByCourse(id);
+    return ApiResponse.success(result, 'Lấy danh sách bài thi thành công', HttpStatus.OK, req.url);
+  }
+
+  @Get(':id/exams/:examId')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(CacheInterceptor)
+  async getExamDetails(@Req() req: Request, @Param('id') id: string, @Param('examId') examId: string) {
+    const result = await this.courseService.getExamDetails(id, examId);
+    return ApiResponse.success(result, 'Lấy chi tiết bài thi thành công', HttpStatus.OK, req.url);
+  }
+
+  @Get(':id/questions')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(CacheInterceptor)
+  async getQuestions(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.courseService.getQuestionsByCourse(id);
+    return ApiResponse.success(result, 'Lấy danh sách câu hỏi thành công', HttpStatus.OK, req.url);
   }
 }

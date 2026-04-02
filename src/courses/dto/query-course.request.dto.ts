@@ -1,7 +1,7 @@
 import { IsOptional, IsString, IsBooleanString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
-export class QueryCourseDto {
+export class QueryCourseRequestDto {
   @ApiPropertyOptional({ example: '1,2,3' })
   @IsOptional()
   @IsString()

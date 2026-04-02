@@ -5,35 +5,33 @@ import {
 } from '@nestjs/common';
 import { CourseRepository } from '../repositories/course.repository';
 import { Course } from '../schemas/course.schema';
-import { QueryCourseDto } from '../dto/query-course.dto';
+import { QueryCourseRequestDto } from '../dto/query-course.request.dto';
+import { Exam } from 'src/exams/schemas/exam.schema';
+import { Question } from 'src/question/schemas/question.schema';
 
 @Injectable()
 export class CourseService {
   constructor(private readonly courseRepository: CourseRepository) {}
 
-  async createCourse(data: Partial<Course>) {
-    if (!data.name) {
-      throw new BadRequestException('Course name is required');
-    }
-
+  async createCourse(data: Partial<Course>) : Promise<Course> {
     return this.courseRepository.create(data);
   }
 
-  async getAllCourses(query?: QueryCourseDto) {
-    const courses = await this.courseRepository.findAll(query);
-
-    return courses;
+  async getAllCourses(
+    query?: QueryCourseRequestDto,
+  ) : Promise<Course[]> {
+    return this.courseRepository.findAll(query);
   }
 
-  async checkCourseHasExams(courseId: string) {
+  async checkCourseHasExams(courseId: string) : Promise<boolean> {
     return this.courseRepository.checkCourseHasExams(courseId);
   }
 
-  async getExamsByCourse(courseId: string) {
+  async getExamsByCourse(courseId: string) : Promise<Exam[]> {
     return this.courseRepository.getExamsByCourse(courseId);
   }
 
-  async getExamDetails(courseId: string, examId: string) {
+  async getExamDetails(courseId: string, examId: string) : Promise<Exam> {
     const exam = await this.courseRepository.getExamDetails(courseId, examId);
     if (!exam) {
       throw new NotFoundException('Exam not found for this course');
@@ -41,11 +39,11 @@ export class CourseService {
     return exam;
   }
 
-  async getQuestionsByCourse(courseId: string) {
+  async getQuestionsByCourse(courseId: string) : Promise<Question[]> {
     return this.courseRepository.getQuestionsByCourse(courseId);
   }
 
-  async getCourseById(id: string) {
+  async getCourseById(id: string) : Promise<Course> {
     const course = await this.courseRepository.findById(id);
 
     if (!course) {
@@ -54,7 +52,7 @@ export class CourseService {
 
     return course;
   }
-  async updateCourse(id: string, data: Partial<Course>) {
+  async updateCourse(id: string, data: Partial<Course>) : Promise<Course> {
     const updated = await this.courseRepository.update(id, data);
 
     if (!updated) {
@@ -64,13 +62,11 @@ export class CourseService {
     return updated;
   }
 
-  async deleteCourse(id: string) {
+  async deleteCourse(id: string) : Promise<void> {
     const deleted = await this.courseRepository.delete(id);
 
     if (!deleted) {
       throw new NotFoundException('Course not found');
     }
-
-    return { message: 'Course deleted successfully' };
   }
 }
