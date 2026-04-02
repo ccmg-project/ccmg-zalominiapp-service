@@ -1,7 +1,7 @@
 import { IsString, IsNotEmpty, IsUrl } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-export class CreateCourseDto {
+export class CreateCourseRequestDto {
   @ApiProperty({
     description: 'The name of the course',
     example: 'React Advanced',

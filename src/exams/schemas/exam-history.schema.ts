@@ -3,7 +3,7 @@ import { Document, Types } from 'mongoose';
 
 export type ExamHistoryDocument = ExamHistory & Document;
 
-@Schema({ _id: false })
+@Schema({ _id: false }) // Tắt tự động tạo _id cho sub-document
 class AnswerHistory {
     @Prop({ type: Types.ObjectId, ref: 'Question', required: true })
     questionId: Types.ObjectId;
@@ -14,11 +14,11 @@ class AnswerHistory {
     @Prop({ required: true })
     isCorrect: boolean;
 
-    @Prop({ type: [String], required: false })
-    displayOrder?: string[];
+    @Prop({ type: [String], required: true })
+    displayOrder: string[];
 }
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true }) // Tự động quản lý createdAt và updatedAt
 export class ExamHistory {
     @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
     userId: Types.ObjectId;
@@ -33,19 +33,19 @@ export class ExamHistory {
     totalQuestions: number;
 
     @Prop({ required: true })
-    correctQuestions: number;
+    correctQuestions: number; // Đổi từ correctCount thành correctQuestions cho khớp DB
 
-    @Prop({ type: [AnswerHistory], required: true })
+    @Prop({ type: [AnswerHistory], required: true, default: [] })
     answers: AnswerHistory[];
 
-    @Prop({ required: true })
+    @Prop({ required: true, type: Date })
     startedAt: Date;
 
-    @Prop({ required: true })
-    submittedAt: Date;
+    @Prop({ required: true, type: Date })
+    submittedAt: Date; // Đổi từ submissionTime thành submittedAt
 
-    @Prop({ type: [{ type: Types.ObjectId, ref: 'Question' }], required: false })
-    questionOrder?: Types.ObjectId[];
+    @Prop({ type: [{ type: Types.ObjectId, ref: 'Question' }], required: true, default: [] })
+    questionOrder: Types.ObjectId[];
 }
 
 export const ExamHistorySchema = SchemaFactory.createForClass(ExamHistory);

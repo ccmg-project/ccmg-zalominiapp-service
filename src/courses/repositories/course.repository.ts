@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, SortOrder, Types } from 'mongoose';
 
 import { Course, CourseDocument } from '../schemas/course.schema';
 import { Exam, ExamDocument } from '../../exams/schemas/exam.schema';
@@ -8,7 +8,7 @@ import {
   Question,
   QuestionDocument,
 } from '../../question/schemas/question.schema';
-import { QueryCourseDto } from '../dto/query-course.dto';
+import { QueryCourseRequestDto } from '../dto/query-course.request.dto';
 
 @Injectable()
 export class CourseRepository {
@@ -26,9 +26,11 @@ export class CourseRepository {
     return course.save();
   }
 
-  async findAll(queryDto?: QueryCourseDto): Promise<CourseDocument[]> {
+  async findAll(
+    queryDto?: QueryCourseRequestDto,
+  ): Promise<CourseDocument[]> {
     const filter: Record<string, any> = {};
-    const sort: any = { createdAt: -1 };
+    const sort: Record<string, SortOrder> = { createdAt: -1 };
 
     if (queryDto) {
       if (queryDto.ids) {
@@ -41,12 +43,12 @@ export class CourseRepository {
       }
 
       if (queryDto.hasExams === 'true') {
-        const coursesWithExams = await this.examModel
-          .distinct('courseId')
-          .exec();
+        const coursesWithExams: (string | Types.ObjectId)[] =
+          await this.examModel.distinct('courseId').exec();
+
         const courseObjectIds = coursesWithExams
-          .filter((id: any) => id)
-          .map((id: any) => new Types.ObjectId(id.toString()));
+          .filter((id): id is string | Types.ObjectId => !!id)
+          .map((id) => new Types.ObjectId(id.toString()));
 
         if (filter._id && filter._id.$in) {
           filter._id.$in = filter._id.$in.filter((id: string) =>
@@ -106,7 +108,7 @@ export class CourseRepository {
     return this.courseModel.findByIdAndUpdate(id, data, { new: true }).exec();
   }
 
-  async delete(id: string): Promise<any> {
+  async delete(id: string): Promise<CourseDocument | null> {
     return this.courseModel.findByIdAndDelete(id).exec();
   }
 }
