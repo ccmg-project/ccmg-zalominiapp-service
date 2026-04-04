@@ -1,4 +1,4 @@
-import { IsArray, IsDateString, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsArray, IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 class AnswerDto {
@@ -17,14 +17,26 @@ class AnswerDto {
 }
 
 export class SubmitExamDto {
-    @IsOptional()
-    @IsString()
-    examId?: string;
+    @IsNotEmpty()
+    @IsNumber()
+    correctCount: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    totalQuestions: number;
+
+    @IsNotEmpty()
+    @IsNumber()
+    timeTakenSeconds: number;
 
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => AnswerDto)
-    answers: AnswerDto[];
+    userAnswers: AnswerDto[];
+
+    @IsOptional()
+    @IsDateString()
+    submittedAt?: string;
 
     @IsOptional()
     @IsDateString()
