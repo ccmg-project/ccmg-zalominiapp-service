@@ -1,8 +1,9 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { TopicService } from './services/topic.service';
-import { TopicResponseDto } from './dto/topic-response.dto';
-import { TopicQueryDto } from './dto/topic-query.dto';
+import { TopicQueryRequestDto } from './dto/request/topic-query.request.dto';
+import { ApiResponse as AppApiResponse } from '../common/response/api-response';
 
 @ApiTags('topics')
 @Controller('courses/:courseId/topics')
@@ -12,35 +13,41 @@ export class TopicController {
   @Get()
   @ApiOperation({ summary: 'Get all topics of a course (paginated)' })
   @ApiParam({ name: 'courseId', description: 'Course ID', type: String })
-  @ApiResponse({
-    status: 200,
-    description: 'Paginated list of topics',
-    type: [TopicResponseDto],
-  })
+  @ApiResponse({ status: 200, description: 'Paginated list of topics' })
   @ApiResponse({ status: 400, description: 'Invalid Course ID' })
   @ApiResponse({ status: 404, description: 'Course not found' })
-  getTopics(
+  async getTopics(
     @Param('courseId') courseId: string,
-    @Query() query: TopicQueryDto,
+    @Query() query: TopicQueryRequestDto,
+    @Req() req: Request,
   ) {
-    return this.topicService.getTopicsByCourseId(courseId, query);
+    const data = await this.topicService.findTopicsByCourseId(courseId, query);
+    return AppApiResponse.success(
+      data,
+      'Topics retrieved successfully',
+      200,
+      req.url,
+    );
   }
 
   @Get(':topicId')
   @ApiOperation({ summary: 'Get topic detail' })
   @ApiParam({ name: 'courseId', description: 'Course ID', type: String })
   @ApiParam({ name: 'topicId', description: 'Topic ID', type: String })
-  @ApiResponse({
-    status: 200,
-    description: 'Topic detail',
-    type: TopicResponseDto,
-  })
+  @ApiResponse({ status: 200, description: 'Topic detail' })
   @ApiResponse({ status: 400, description: 'Invalid Course ID or Topic ID' })
   @ApiResponse({ status: 404, description: 'Course or Topic not found' })
-  getTopicById(
+  async getTopicById(
     @Param('courseId') courseId: string,
     @Param('topicId') topicId: string,
+    @Req() req: Request,
   ) {
-    return this.topicService.getTopicById(courseId, topicId);
+    const data = await this.topicService.findTopicById(courseId, topicId);
+    return AppApiResponse.success(
+      data,
+      'Topic retrieved successfully',
+      200,
+      req.url,
+    );
   }
 }

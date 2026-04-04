@@ -6,7 +6,8 @@ import {
 import { Types } from 'mongoose';
 import { TopicRepository } from '../repositories/topic.repository';
 import { CourseRepository } from '../../courses/repositories/course.repository';
-import { TopicQueryDto } from '../dto/topic-query.dto';
+import { TopicQueryRequestDto } from '../dto/request/topic-query.request.dto';
+import { TopicDto, TopicListResponse } from '../interfaces/topic.interface';
 
 @Injectable()
 export class TopicService {
@@ -26,12 +27,10 @@ export class TopicService {
     return course;
   }
 
-  /**
-   * Get paginated topics for a course with filtering and sorting.
-   * Validates course existence before querying.
-   * Returns data with pagination metadata and applied filters.
-   */
-  async getTopicsByCourseId(courseId: string, query: TopicQueryDto) {
+  async findTopicsByCourseId(
+    courseId: string,
+    query: TopicQueryRequestDto,
+  ): Promise<TopicListResponse> {
     await this.validateCourseExists(courseId);
 
     const { data, total } = await this.topicRepository.findByCourseId(
@@ -54,7 +53,7 @@ export class TopicService {
     };
   }
 
-  async getTopicById(courseId: string, topicId: string) {
+  async findTopicById(courseId: string, topicId: string): Promise<TopicDto> {
     await this.validateCourseExists(courseId);
 
     if (!Types.ObjectId.isValid(topicId)) {

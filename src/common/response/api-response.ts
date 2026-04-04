@@ -1,6 +1,4 @@
-// src/common/response/api-response.ts
-
-export interface ApiResponseShape<T = null> {
+export interface ApiResponseShape<T> {
   statusCode: number;
   success: boolean;
   data: T | null;
@@ -12,9 +10,9 @@ export interface ApiResponseShape<T = null> {
 export class ApiResponse {
   static success<T>(
     data: T,
-    message = 'OK',
-    statusCode = 200,
-    path = '',
+    message: string,
+    statusCode: number = 200,
+    path: string = '',
   ): ApiResponseShape<T> {
     return {
       statusCode,
@@ -29,7 +27,7 @@ export class ApiResponse {
   static error(
     statusCode: number,
     message: string,
-    path = '',
+    path: string = '',
   ): ApiResponseShape<null> {
     return {
       statusCode,

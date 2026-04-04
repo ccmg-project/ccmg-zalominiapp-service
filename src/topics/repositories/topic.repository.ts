@@ -3,10 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Topic, TopicDocument } from '../schemas/topic.schema';
 import {
-  TopicQueryDto,
+  TopicQueryRequestDto,
   TOPIC_SORT_FIELDS,
   TopicSortField,
-} from '../dto/topic-query.dto';
+} from '../dto/request/topic-query.request.dto';
 
 export type TopicResponse = Topic & {
   _id: Types.ObjectId;
@@ -27,7 +27,7 @@ export class TopicRepository {
    */
   private buildFilter(
     courseId: string,
-    query: TopicQueryDto,
+    query: TopicQueryRequestDto,
   ): Record<string, unknown> {
     const filter: Record<string, unknown> = {
       courseId: new Types.ObjectId(courseId),
@@ -44,7 +44,7 @@ export class TopicRepository {
    * Build a Mongoose sort object with whitelisted field validation.
    * Falls back to 'order' if the requested sortBy is not in the whitelist.
    */
-  private buildSort(query: TopicQueryDto): Record<string, 1 | -1> {
+  private buildSort(query: TopicQueryRequestDto): Record<string, 1 | -1> {
     const sortField: TopicSortField = (
       TOPIC_SORT_FIELDS as readonly string[]
     ).includes(query.sortBy ?? '')
@@ -67,7 +67,7 @@ export class TopicRepository {
    */
   async findByCourseId(
     courseId: string,
-    query: TopicQueryDto,
+    query: TopicQueryRequestDto,
   ): Promise<{ data: TopicResponse[]; total: number }> {
     const { page = 1, limit = 20 } = query;
     const skip = (page - 1) * limit;
