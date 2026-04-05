@@ -1,4 +1,10 @@
-import { IsString, IsArray, IsOptional, IsBoolean, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsArray,
+  IsOptional,
+  IsBoolean,
+  IsEnum,
+} from 'class-validator';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export class CreateEssayDto {

@@ -30,4 +30,5 @@ export class EssayService {
   async deleteEssay(id: string) {
     return this.essayRepository.delete(id);
   }
+  
 }

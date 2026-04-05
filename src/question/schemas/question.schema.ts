@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export type QuestionDocument = Question & Document;
@@ -24,6 +24,9 @@ export class Question {
 
   @Prop({ type: [Option], required: true })
   options: Option[];
+  
+  @Prop({ type: Types.ObjectId, ref: 'Course', index: true })
+  courseId: Types.ObjectId;
   
   // Thêm trường này để phân loại câu hỏi
   @Prop({

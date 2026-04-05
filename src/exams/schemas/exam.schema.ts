@@ -22,6 +22,9 @@ export class Exam {
   })
   category: ExamCategory;
 
+  @Prop({ type: Types.ObjectId, ref: 'Course', index: true })
+  courseId: Types.ObjectId;
+
   @Prop({ required: true })
   time: number;
 

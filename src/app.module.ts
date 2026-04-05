@@ -1,3 +1,6 @@
+import { CoursesModule } from './courses/courses.module';
+import { TopicsModule } from './topics/topics.module';
+import { LessonsModule } from './lessons/lessons.module';
 import { Module } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -18,14 +21,19 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
 
 @Module({
   imports: [
+    CoursesModule,
+    TopicsModule,
+    LessonsModule,
     CacheModule.register({
       isGlobal: true,
       ttl: 60000,
     }),
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
@@ -33,7 +41,7 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
 
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
+      useFactory: (configService: ConfigService) => ({
         uri: configService.get<string>('MONGODB_URL'),
       }),
       inject: [ConfigService],
@@ -57,4 +65,4 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

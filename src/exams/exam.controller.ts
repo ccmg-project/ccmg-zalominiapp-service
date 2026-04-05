@@ -19,9 +19,9 @@ import { UpdateExamDto } from './dto/update-exam.dto';
 import { ExamCategory } from './schemas/exam.schema';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
-@Controller('exams')
+@Controller('v1/exams')
 export class ExamController {
-  constructor(private readonly examService: ExamService) { }
+  constructor(private readonly examService: ExamService) {}
 
   @Post()
   // @UseGuards(JwtAuthGuard)
@@ -51,11 +51,15 @@ export class ExamController {
     return this.examService.getExamStatistics(req.user.sub);
   }
 
-  @Post('submit')
+  @Post(':examId/submit')
   @UseGuards(JwtAuthGuard)
-  submit(@Body() submitExamDto: SubmitExamDto, @Req() req) {
+  submit(
+    @Param('examId') examId: string,
+    @Body() submitExamDto: SubmitExamDto,
+    @Req() req,
+  ) {
     const userId = req.user.sub;
-    return this.examService.submitExam(userId, submitExamDto);
+    return this.examService.submitExam(userId, examId, submitExamDto);
   }
 
   @Get(':id')
