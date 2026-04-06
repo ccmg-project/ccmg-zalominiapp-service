@@ -171,7 +171,7 @@ export class ExamService {
 
     return histories.map((history) => {
       const exam = history.examId as any;
-      return {
+      return { 
         id: history._id.toString(),
         examId: exam?._id?.toString() || history.examId.toString(),
         examName: exam?.name || 'Deleted Exam',
