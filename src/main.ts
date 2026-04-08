@@ -13,7 +13,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
- 
+
   // ── Global Validation Pipe ─────────────────────────────────────────────
   // whitelist: strip các field không có trong DTO
   // forbidNonWhitelisted: throw lỗi nếu client gửi field lạ
@@ -24,28 +24,27 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
       transform: true,
       errorHttpStatusCode: HttpStatus.BAD_REQUEST,
- 
+
       // Tùy chỉnh format lỗi validation để GlobalExceptionFilter bắt được
       exceptionFactory: (errors) => {
         const messages = errors.flatMap((err) =>
           Object.values(err.constraints ?? {}),
         );
- 
+
         // Throw HttpException với mảng message
         // GlobalExceptionFilter sẽ gộp thành chuỗi
-      
+
         return new BadRequestException(messages);
       },
     }),
   );
- 
+
   // ── Global Exception Filter ────────────────────────────────────────────
   // Phải đăng ký SAU ValidationPipe
   app.useGlobalFilters(new GlobalExceptionFilter());
- 
+
   // ── Global Response Interceptor ────────────────────────────────────────
   app.useGlobalInterceptors(new ResponseInterceptor());
- 
 
   app.useGlobalPipes(
     new ValidationPipe({

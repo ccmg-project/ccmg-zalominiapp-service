@@ -1,6 +1,9 @@
 // src/auth/guards/jwt-auth.guard.ts
 import {
-  CanActivate, ExecutionContext, Injectable, UnauthorizedException,
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
