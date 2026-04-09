@@ -6,7 +6,6 @@ import { User, UserDocument, AuthProvider } from '../schemas/user.schema';
 import { UpdateProfileRequestDto } from 'src/auth/dto/request/update-profile.request.dto';
 import { UserPaginationRequestDto } from '../dto/request/user-pagination.request.dto';
 
-
 @Injectable()
 export class UserRepository {
   constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
@@ -16,44 +15,44 @@ export class UserRepository {
   }
 
   async findAll(query: UserPaginationRequestDto) {
-  const page = query.page || 1;
-  const limit = query.limit || 10;
-  const skip = (page - 1) * limit;
+    const page = query.page || 1;
+    const limit = query.limit || 10;
+    const skip = (page - 1) * limit;
 
-  // build filter
-  const filter: any = {};
+    // build filter
+    const filter: any = {};
 
-  if (query.search) {
-    const keyword = query.search.trim();
+    if (query.search) {
+      const keyword = query.search.trim();
 
-    filter.$or = [
-      { email: { $regex: keyword, $options: 'i' } },
-      { name: { $regex: keyword, $options: 'i' } },
-      { phoneNumber: { $regex: keyword, $options: 'i' } },
-    ];
+      filter.$or = [
+        { email: { $regex: keyword, $options: 'i' } },
+        { name: { $regex: keyword, $options: 'i' } },
+        { phoneNumber: { $regex: keyword, $options: 'i' } },
+      ];
+    }
+
+    const [data, total] = await Promise.all([
+      this.userModel
+        .find(filter)
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 })
+        .select('-password -refreshTokens') // 🔐 tránh lộ data nhạy cảm
+        .exec(),
+
+      this.userModel.countDocuments(filter),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        lastPage: Math.ceil(total / limit),
+      },
+    };
   }
-
-  const [data, total] = await Promise.all([
-    this.userModel
-      .find(filter)
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 })
-      .select('-password -refreshTokens') // 🔐 tránh lộ data nhạy cảm
-      .exec(),
-
-    this.userModel.countDocuments(filter),
-  ]);
-
-  return {
-    data,
-    meta: {
-      total,
-      page,
-      lastPage: Math.ceil(total / limit),
-    },
-  };
-}
 
   async findByEmail(email: string): Promise<UserDocument | null> {
     return this.userModel.findOne({ email }).exec();
