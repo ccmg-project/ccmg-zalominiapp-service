@@ -2,73 +2,182 @@
 
 ## Overview
 
-This module implements the Flashcard APIs for the CCMG Zalo Mini App, migrating from Firebase Firestore (Collection 5: `flashcards`) to NestJS + Mongoose + MongoDB.
+Module Flashcard cho CCMG Zalo Mini App, migrate từ Firebase Firestore sang NestJS + Mongoose + MongoDB.
 
-It provides REST endpoints for:
+Chức năng:
 
-- Fetching all cards in a flashcard set (ordered alphabetically by question)
-- Adding a new card to a set
-- Updating a user's learning progress per card (isMarked, isCompleted)
-- Toggling save/unsave a flashcard set per user
-
-Real-time updates (Firebase `.snapshots()`) are replaced by standard REST polling.
+- **Flashcard Sets (Bộ thẻ):** CRUD bộ thẻ, lưu/bỏ lưu bộ thẻ
+- **Flashcard Cards (Thẻ):** Thêm thẻ vào bộ, lấy danh sách thẻ
+- **User Progress:** Đánh dấu tiến độ học từng thẻ, xem tiến độ theo bộ
 
 ---
 
 ## Firebase → REST Migration Mapping
 
-| #   | Firebase Operation                                | REST Endpoint                     | Method | Notes                                         |
-| --- | ------------------------------------------------- | --------------------------------- | ------ | --------------------------------------------- |
-| 1   | `.where('setId').orderBy('question').snapshots()` | `/v1/flashcards?setId=:setId`     | GET    | Sort by question ASC, polling replaces stream |
-| 2   | `.collection('flashcards').add({...})`            | `/v1/flashcards/:setId/cards`     | POST   | creatorId from JWT, never from body           |
-| 3   | `users/{uid}/progress/{cardId}.set({...}, merge)` | `/v1/flashcards/:cardId/progress` | PATCH  | Upsert pattern, userId from JWT               |
-| 4   | `users/{uid}/saved_sets/{setId}` toggle           | `/v1/flashcards/sets/:setId/save` | POST   | Toggle: exists→delete, !exists→create         |
+| #   | Firebase Operation                                          | REST Endpoint                         | Method | Notes                   |
+| --- | ----------------------------------------------------------- | ------------------------------------- | ------ | ----------------------- |
+| 1   | `flashcard_sets.add({...})`                                 | `/v1/flashcards/sets`                 | POST   | creatorId from JWT      |
+| 2   | `flashcard_sets.where('creatorId').snapshots()`             | `/v1/flashcards/sets/me`              | GET    | Polling replaces stream |
+| 3   | `flashcard_sets.where(id, whereIn: ids).get()`              | `/v1/flashcards/sets/saved`           | GET    | Load saved sets         |
+| 4   | `flashcard_sets.doc(id).get()`                              | `/v1/flashcards/sets/:setId`          | GET    | —                       |
+| 5   | `flashcard_sets.doc(id).update({...})`                      | `/v1/flashcards/sets/:setId`          | PATCH  | Owner only              |
+| 6   | `flashcard_sets.doc(id).delete()`                           | `/v1/flashcards/sets/:setId`          | DELETE | Cascade delete cards    |
+| 7   | `users/{uid}/saved_sets/{setId}` toggle                     | `/v1/flashcards/sets/:setId/save`     | POST   | Toggle save/unsave      |
+| 8   | `flashcards.where('setId').orderBy('question').snapshots()` | `/v1/flashcards?setId=`               | GET    | Sort A-Z, cached        |
+| 9   | `flashcards.add({...})`                                     | `/v1/flashcards/:setId/cards`         | POST   | Validates set exists    |
+| 10  | `users/{uid}/progress/{cardId}.set({...}, merge)`           | `/v1/flashcards/:cardId/progress`     | PATCH  | Upsert pattern          |
+| 11  | — (new)                                                     | `/v1/flashcards/sets/:setId/progress` | GET    | Progress per set        |
 
 ---
 
 ## API Endpoints
 
-All endpoints require JWT authentication (`Authorization: Bearer <token>`).
+All endpoints require JWT (`Authorization: Bearer <token>`).
+Swagger UI: `http://localhost:8001/api-docs` → tag **Flashcards**.
 
-### 1. Get Cards by Set
+### Flashcard Sets
+
+#### 1. Create Set
+
+```
+POST /v1/flashcards/sets
+```
+
+**Body:**
+
+```json
+{
+  "title": "IELTS Vocabulary",
+  "subtitle": "Band 7+ words",
+  "difficulty": "medium",
+  "isPublic": false
+}
+```
+
+| Field      | Type    | Required | Notes                                        |
+| ---------- | ------- | -------- | -------------------------------------------- |
+| title      | string  | Yes      | Tên bộ thẻ                                   |
+| subtitle   | string  | No       | Mô tả ngắn                                   |
+| difficulty | enum    | No       | `easy` / `medium` / `hard` (default: medium) |
+| isPublic   | boolean | No       | Default: false                               |
+
+**Response 201:**
+
+```json
+{
+  "statusCode": 201,
+  "success": true,
+  "message": "Tạo bộ thẻ thành công",
+  "data": {
+    "_id": "69d724e9...",
+    "title": "IELTS Vocabulary",
+    "subtitle": "Band 7+ words",
+    "difficulty": "medium",
+    "creatorId": "69d5f184...",
+    "isPublic": false,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+---
+
+#### 2. Get My Sets
+
+```
+GET /v1/flashcards/sets/me
+```
+
+Trả về các bộ thẻ do user tạo, sắp xếp mới nhất trước.
+
+**Response 200:** `data: FlashcardSet[]`
+
+---
+
+#### 3. Get Saved Sets
+
+```
+GET /v1/flashcards/sets/saved
+```
+
+Trả về các bộ thẻ user đã bookmark (full info, không chỉ ID).
+
+**Response 200:** `data: FlashcardSet[]`
+
+---
+
+#### 4. Get Set by ID
+
+```
+GET /v1/flashcards/sets/<setId>
+```
+
+**Errors:** 400 (invalid setId), 404 (not found)
+
+---
+
+#### 5. Update Set
+
+```
+PATCH /v1/flashcards/sets/<setId>
+```
+
+Chỉ chủ sở hữu (`creatorId`) mới được sửa.
+
+**Body:** Partial — bất kỳ field nào của Create Set.
+
+**Errors:** 400, 403 (not owner), 404
+
+---
+
+#### 6. Delete Set (Cascade)
+
+```
+DELETE /v1/flashcards/sets/<setId>
+```
+
+Xoá bộ thẻ **+ tất cả thẻ con**. Chỉ chủ sở hữu.
+
+**Response 200:** `data: null`
+
+**Errors:** 400, 403 (not owner), 404
+
+---
+
+#### 7. Toggle Save Set
+
+```
+POST /v1/flashcards/sets/<setId>/save
+```
+
+Gọi lần 1 → lưu. Gọi lần 2 → bỏ lưu.
+
+**Response 200:**
+
+```json
+{ "data": { "saved": true } }
+```
+
+---
+
+### Flashcard Cards
+
+#### 8. Get Cards by Set
 
 ```
 GET /v1/flashcards?setId=<setId>
 ```
 
-**Query Parameters:**
+Trả về tất cả thẻ trong bộ, sắp xếp A→Z theo `question`. Có cache.
 
-- `setId` (string, required) — The ID of the flashcard set
+**Response 200:** `data: Flashcard[]`
 
-**Response 200:**
-
-```json
-{
-  "statusCode": 200,
-  "success": true,
-  "message": "Lấy danh sách thẻ thành công",
-  "data": [
-    {
-      "_id": "...",
-      "setId": "...",
-      "question": "What is polymorphism?",
-      "answer": "...",
-      "hint": "Think about OOP",
-      "creatorId": "...",
-      "createdAt": "2024-01-01T00:00:00.000Z",
-      "updatedAt": "2024-01-01T00:00:00.000Z"
-    }
-  ],
-  "timestamp": "...",
-  "path": "/v1/flashcards?setId=..."
-}
-```
-
-**Errors:** 400 (missing/invalid setId), 401 (unauthorized)
+**Errors:** 400 (missing/invalid setId)
 
 ---
 
-### 2. Add Card
+#### 9. Add Card
 
 ```
 POST /v1/flashcards/<setId>/cards
@@ -80,42 +189,31 @@ POST /v1/flashcards/<setId>/cards
 {
   "question": "What is polymorphism?",
   "answer": "The ability of objects to take many forms.",
-  "hint": "optional"
+  "hint": "OOP concept"
 }
 ```
 
-**Response 201:**
+| Field    | Type   | Required |
+| -------- | ------ | -------- |
+| question | string | Yes      |
+| answer   | string | Yes      |
+| hint     | string | No       |
 
-```json
-{
-  "statusCode": 201,
-  "success": true,
-  "message": "Thêm thẻ thành công",
-  "data": {
-    "_id": "...",
-    "setId": "...",
-    "question": "...",
-    "answer": "...",
-    "hint": "...",
-    "creatorId": "...",
-    "createdAt": "..."
-  },
-  "timestamp": "...",
-  "path": "/v1/flashcards/.../cards"
-}
-```
+**Response 201:** `data: Flashcard`
 
-**Errors:** 400 (missing question/answer, invalid setId), 401 (unauthorized)
+**Errors:** 400 (validation), 404 (set not found)
 
 ---
 
-### 3. Update Progress
+### User Progress
+
+#### 10. Update Progress
 
 ```
 PATCH /v1/flashcards/<cardId>/progress
 ```
 
-**Body** (at least one field required):
+**Body** (ít nhất 1 field):
 
 ```json
 {
@@ -124,89 +222,82 @@ PATCH /v1/flashcards/<cardId>/progress
 }
 ```
 
+Upsert — tạo mới nếu chưa có, merge nếu đã có.
+
 **Response 200:**
 
 ```json
 {
-  "statusCode": 200,
-  "success": true,
-  "message": "Cập nhật tiến độ thành công",
   "data": {
-    "_id": "...",
-    "userId": "...",
-    "cardId": "...",
+    "cardId": "69d7253c...",
     "isMarked": true,
-    "isCompleted": false,
-    "updatedAt": "..."
-  },
-  "timestamp": "...",
-  "path": "/v1/flashcards/.../progress"
+    "isCompleted": false
+  }
 }
 ```
 
-**Errors:** 400 (empty body, invalid cardId), 401 (unauthorized), 404 (card not found)
+**Errors:** 400 (invalid cardId, empty body), 404 (card not found)
 
 ---
 
-### 4. Toggle Save Set
+#### 11. Get Progress by Set
 
 ```
-POST /v1/flashcards/sets/<setId>/save
+GET /v1/flashcards/sets/<setId>/progress
 ```
 
-No request body needed.
+Trả về tiến độ của user cho tất cả thẻ trong bộ.
 
 **Response 200:**
 
 ```json
 {
-  "statusCode": 200,
-  "success": true,
-  "message": "Lưu bộ thẻ thành công",
-  "data": { "saved": true },
-  "timestamp": "...",
-  "path": "/v1/flashcards/sets/.../save"
+  "data": {
+    "69d7253c...": { "isMarked": true, "isCompleted": false },
+    "69d7253d...": { "isMarked": false, "isCompleted": true }
+  }
 }
 ```
 
-**Errors:** 400 (invalid setId), 401 (unauthorized)
-
 ---
 
-## Data Schemas
+## Data Schemas (3 collections)
+
+### FlashcardSet (collection: `flashcardsets`)
+
+| Field      | Type                 | Required | Index | Description          |
+| ---------- | -------------------- | -------- | ----- | -------------------- |
+| title      | string               | Yes      | -     | Tên bộ thẻ           |
+| subtitle   | string               | No       | -     | Mô tả ngắn           |
+| difficulty | enum                 | No       | -     | easy / medium / hard |
+| creatorId  | ObjectId (ref: User) | Yes      | Yes   | Người tạo            |
+| isPublic   | boolean              | No       | -     | Công khai            |
+| createdAt  | Date                 | Auto     | -     | timestamps           |
+| updatedAt  | Date                 | Auto     | -     | timestamps           |
 
 ### Flashcard (collection: `flashcards`)
 
-| Field     | Type                         | Required | Index | Description          |
-| --------- | ---------------------------- | -------- | ----- | -------------------- |
-| setId     | ObjectId (ref: FlashcardSet) | Yes      | Yes   | Belongs to which set |
-| question  | string                       | Yes      | -     | Card question        |
-| answer    | string                       | Yes      | -     | Card answer          |
-| hint      | string                       | No       | -     | Optional hint        |
-| creatorId | ObjectId (ref: User)         | Yes      | Yes   | Who created the card |
-| createdAt | Date                         | Auto     | -     | Mongoose timestamps  |
-| updatedAt | Date                         | Auto     | -     | Mongoose timestamps  |
+| Field     | Type                         | Required | Index | Description   |
+| --------- | ---------------------------- | -------- | ----- | ------------- |
+| setId     | ObjectId (ref: FlashcardSet) | Yes      | Yes   | Thuộc bộ nào  |
+| question  | string                       | Yes      | -     | Câu hỏi       |
+| answer    | string                       | Yes      | -     | Câu trả lời   |
+| hint      | string                       | No       | -     | Gợi ý         |
+| creatorId | ObjectId (ref: User)         | Yes      | Yes   | Người tạo thẻ |
+| createdAt | Date                         | Auto     | -     | timestamps    |
+| updatedAt | Date                         | Auto     | -     | timestamps    |
 
-### UserCardProgress (collection: `user_card_progress`)
+### UserFlashcardData (collection: `userflashcarddatas`)
 
-| Field       | Type                      | Required            | Index | Description              |
-| ----------- | ------------------------- | ------------------- | ----- | ------------------------ |
-| userId      | ObjectId (ref: User)      | Yes                 | Yes   | The learner              |
-| cardId      | ObjectId (ref: Flashcard) | Yes                 | Yes   | Which card               |
-| isMarked    | boolean                   | No (default: false) | -     | User marked this card    |
-| isCompleted | boolean                   | No (default: false) | -     | User completed this card |
+1 document duy nhất per user — chứa toàn bộ progress + saved sets.
 
-**Unique compound index:** `{ userId: 1, cardId: 1 }`
-
-### UserSavedSet (collection: `user_saved_sets`)
-
-| Field     | Type                         | Required | Index | Description     |
-| --------- | ---------------------------- | -------- | ----- | --------------- |
-| userId    | ObjectId (ref: User)         | Yes      | Yes   | Who saved       |
-| setId     | ObjectId (ref: FlashcardSet) | Yes      | Yes   | Which set       |
-| createdAt | Date                         | Auto     | -     | Acts as savedAt |
-
-**Unique compound index:** `{ userId: 1, setId: 1 }`
+| Field        | Type                                   | Required | Index  | Description        |
+| ------------ | -------------------------------------- | -------- | ------ | ------------------ |
+| userId       | ObjectId (ref: User)                   | Yes      | Unique | 1 doc / 1 user     |
+| cardProgress | Map\<cardId, {isMarked, isCompleted}\> | No       | -      | Tiến độ từng thẻ   |
+| savedSets    | ObjectId[] (ref: FlashcardSet)         | No       | -      | Bộ thẻ đã bookmark |
+| createdAt    | Date                                   | Auto     | -      | timestamps         |
+| updatedAt    | Date                                   | Auto     | -      | timestamps         |
 
 ---
 
@@ -214,31 +305,37 @@ No request body needed.
 
 ```
 src/flashcards/
-  ├── schemas/
-  │   ├── flashcard.schema.ts
-  │   ├── user-card-progress.schema.ts
-  │   └── user-saved-set.schema.ts
-  ├── repositories/
-  │   ├── flashcard.repository.ts
-  │   ├── user-card-progress.repository.ts
-  │   └── user-saved-set.repository.ts
-  ├── dto/
-  │   └── request/
-  │       ├── create-flashcard.request.dto.ts
-  │       ├── update-flashcard.request.dto.ts
-  │       └── update-progress.request.dto.ts
-  ├── services/
-  │   └── flashcard.service.ts
-  ├── flashcard.controller.ts
-  ├── flashcard.module.ts
-  └── README.md
+├── flashcard.controller.ts          # 11 HTTP endpoints
+├── flashcard.module.ts              # Module registration
+├── FLASHCARD_FLOW.md                # Chi tiết luồng code
+├── README.md                        # Tài liệu API (file này)
+├── schemas/
+│   ├── flashcard-set.schema.ts      # Collection: flashcardsets
+│   ├── flashcard.schema.ts          # Collection: flashcards
+│   └── user-flashcard-data.schema.ts # Collection: userflashcarddatas
+├── repositories/
+│   ├── flashcard-set.repository.ts  # CRUD bộ thẻ
+│   ├── flashcard.repository.ts      # CRUD thẻ
+│   └── user-flashcard-data.repository.ts # Progress + Save
+├── dto/
+│   └── request/
+│       ├── create-flashcard-set.request.dto.ts
+│       ├── update-flashcard-set.request.dto.ts
+│       ├── create-flashcard.request.dto.ts
+│       ├── update-flashcard.request.dto.ts
+│       └── update-progress.request.dto.ts
+└── services/
+    ├── flashcard.service.ts         # Business logic
+    └── flashcard.service.spec.ts    # Unit tests
 ```
 
 ---
 
 ## Notes
 
-- **Authentication:** All endpoints require JWT. User ID is always extracted from the token (`req['user'].sub`), never from request body.
-- **Real-time:** Firebase `.snapshots()` streams are replaced by REST GET endpoints. Client-side polling is recommended for MVP. WebSocket/SSE support may be added later.
-- **Progress upsert:** Uses MongoDB `findOneAndUpdate` with `{ upsert: true }` to mimic Firebase's `SetOptions(merge: true)`.
-- **Toggle save:** Atomic operation — tries `findOneAndDelete` first; if nothing was deleted, creates a new record.
+- **Authentication:** Tất cả endpoint yêu cầu JWT. userId luôn từ token (`req['user'].sub`), không bao giờ từ body.
+- **Authorization:** Update/Delete set chỉ cho phép chủ sở hữu (so sánh `creatorId`).
+- **Cascade Delete:** Xoá bộ thẻ → tự động xoá tất cả thẻ con.
+- **Upsert Pattern:** Progress dùng 2-step upsert để đảm bảo document + card entry tồn tại trước khi update.
+- **Real-time:** Firebase streams được thay bằng REST polling. WebSocket/SSE có thể thêm sau.
+- **Swagger:** Tag `Flashcards` với `@ApiOperation`, `@ApiParam`, `@ApiQuery` cho tất cả endpoints.
