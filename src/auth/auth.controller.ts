@@ -1,8 +1,9 @@
-// src/auth/auth.controller.ts
+import type { Request } from 'express';
 import {
   Controller, Post, Get, Patch, Body, Req,
   UseGuards, HttpCode, HttpStatus,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { UserService } from 'src/user/user.service';
 import { RegisterRequestDto } from './dto/request/register.request.dto';
@@ -14,6 +15,7 @@ import { UpdateProfileRequestDto } from './dto/request/update-profile.request.dt
 import { ApiResponse } from 'src/common/response/api-response';
 
 
+@ApiTags('Auth')
 @Controller('v1')
 export class AuthController {
   constructor(
@@ -56,6 +58,7 @@ export class AuthController {
   }
  
   @Post('auth/logout')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   async logout(@Req() req: Request, @Body() dto: RefreshTokenRequestDto) {
@@ -67,6 +70,7 @@ export class AuthController {
   // ── User ─────────────────────────────────────────────────────────────────
  
   @Get('auth/me')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   async getMe(@Req() req: Request) {
     const user = req['user'] as JwtPayload;
@@ -75,6 +79,7 @@ export class AuthController {
   }
  
   @Patch('users/me')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   async updateMe(@Req() req: Request, @Body() dto: UpdateProfileRequestDto) {
     const user = req['user'] as JwtPayload;

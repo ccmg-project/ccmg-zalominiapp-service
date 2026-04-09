@@ -44,6 +44,9 @@ export class ExamHistory {
     @Prop({ required: true, type: Date })
     submittedAt: Date; // Đổi từ submissionTime thành submittedAt
 
+    @Prop({ required: true })
+    timeTakenSeconds: number; // Thêm trường lưu thời gian làm bài
+
     @Prop({ type: [{ type: Types.ObjectId, ref: 'Question' }], required: true, default: [] })
     questionOrder: Types.ObjectId[];
 }

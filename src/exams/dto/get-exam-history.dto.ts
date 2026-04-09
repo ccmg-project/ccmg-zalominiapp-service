@@ -1,9 +1,13 @@
-import { IsArray, IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsDateString, IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
-export class ExamHistoryResponseDto{
+export class ExamHistoryResponseDto {
     @IsNotEmpty()
     @IsString()
     id: string;
+
+    @IsNotEmpty()
+    @IsString()
+    examId: string;
 
     @IsNotEmpty()
     @IsString()
@@ -19,18 +23,13 @@ export class ExamHistoryResponseDto{
 
     @IsNotEmpty()
     @IsNumber()
-    correctQuestions: number;
+    correctCount: number;
 
     @IsNotEmpty()
     @IsNumber()
-    wrongQuestions: number;
+    timeTakenSeconds: number;
 
     @IsNotEmpty()
     @IsDateString()
-    startedAt: Date;
-
-    @IsNotEmpty()
-    @IsDateString()
-    submittedAt: Date;
+    submissionTime: Date;
 }
-

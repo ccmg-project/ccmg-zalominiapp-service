@@ -15,6 +15,8 @@ export enum AuthProvider {
   ZALO = 'zalo',
 }
 
+import { Permission } from '../../auth/enums/permission.enum';
+
 @Schema({ timestamps: true })
 export class User {
   // --- Common fields ---
@@ -39,9 +41,15 @@ export class User {
   @Prop()
   avatar?: string;
 
-  // --- Auth provider tracking ---
+  // --- Auth & Authorization ---
   @Prop({ type: String, enum: AuthProvider, required: true })
   provider: AuthProvider;
+
+  @Prop({ type: [String], default: ['user'] })
+  roles: string[];
+
+  @Prop({ type: [String], enum: Permission, default: [] })
+  permissions: Permission[]; // Extra permissions for specific user
 
   // --- Zalo-specific fields ---
   @Prop({ unique: true, sparse: true }) // sparse: true cho phép nhiều null
@@ -54,6 +62,3 @@ export class User {
 
 export const UserSchema = SchemaFactory.createForClass(User);
 
-// Index to quickly find users by email or zaloId
-UserSchema.index({ email: 1 });
-UserSchema.index({ zaloId: 1 });

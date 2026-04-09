@@ -7,6 +7,7 @@ import { ExamController } from './exam.controller';
 import { ExamHistory, ExamHistorySchema } from './schemas/exam-history.schema';
 import { Question, QuestionSchema } from '../question/schemas/question.schema';
 import { AuthModule } from '../auth/auth.module';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { AuthModule } from '../auth/auth.module';
     AuthModule,
   ],
   controllers: [ExamController],
-  providers: [ExamRepository, ExamService],
+  providers: [ExamRepository, ExamService, PermissionsGuard],
   exports: [ExamRepository, ExamService],
 })
 export class ExamsModule { }

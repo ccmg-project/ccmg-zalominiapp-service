@@ -132,7 +132,12 @@ export class AuthService {
   // ── Helpers ─────────────────────────────────────────────────────────────
 
   private async generateAndStoreTokens(user: UserDocument): Promise<TokenPair> {
-    const payload = { sub: user._id.toString(), provider: user.provider };
+    const payload = {
+      sub: user._id.toString(),
+      provider: user.provider,
+      roles: user.roles || [],
+      permissions: user.permissions || [],
+    };
 
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: this.ACCESS_TOKEN_EXPIRES,
@@ -164,6 +169,8 @@ export class AuthService {
       bod: user.bod,
       avatar: user.avatar,
       provider: user.provider,
+      roles: user.roles,
+      permissions: user.permissions,
       zaloId: user.zaloId,
       createdAt: (user as any).createdAt,
     };
