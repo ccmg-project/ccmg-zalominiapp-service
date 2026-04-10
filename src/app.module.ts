@@ -18,7 +18,11 @@ import { ExamsModule } from './exams/exams.module';
 import { EssayModule } from './essay/essay.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { DictionariesModule } from './dictionaries/dictionaries.module';
+<<<<<<< HEAD
 import { FlashcardModule } from './flashcards/flashcard.module';
+=======
+import { RolesModule } from './roles/roles.module';
+>>>>>>> origin/dev
 
 @Module({
   imports: [
@@ -55,7 +59,11 @@ import { FlashcardModule } from './flashcards/flashcard.module';
     EssayModule,
     AnnouncementsModule,
     DictionariesModule,
+<<<<<<< HEAD
     FlashcardModule,
+=======
+    RolesModule,
+>>>>>>> origin/dev
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],

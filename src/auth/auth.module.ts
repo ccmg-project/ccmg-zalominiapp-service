@@ -1,5 +1,5 @@
 // src/auth/auth.module.ts
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { MongooseModule } from '@nestjs/mongoose';
 import { JwtModule } from '@nestjs/jwt';
@@ -13,6 +13,7 @@ import { UserRepository } from '../user/repositories/user.repository';
 import { User, UserSchema } from '../user/schemas/user.schema';
 import { NotificationModule } from '../notifications/notification.module';
 import { UserService } from 'src/user/user.service';
+import { RolesModule } from '../roles/roles.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { UserService } from 'src/user/user.service';
       }),
     }),
     NotificationModule,
+    forwardRef(() => RolesModule),
   ],
   providers: [AuthService, ZaloService, UserRepository, UserService, JwtAuthGuard],
   controllers: [AuthController],

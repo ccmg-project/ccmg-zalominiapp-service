@@ -9,10 +9,13 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { UserRepository } from '../../user/repositories/user.repository';
+import { Permission } from '../enums/permission.enum';
 
 export interface JwtPayload {
   sub: string;
   provider: string;
+  roles: string[];
+  permissions: Permission[];
   iat: number;
   exp: number;
 }
@@ -47,7 +50,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Người dùng không còn tồn tại');
     }
 
-    request['user'] = payload;
+    request['user'] = user;
     return true;
   }
 

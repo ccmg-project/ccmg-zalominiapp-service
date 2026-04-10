@@ -26,9 +26,7 @@ export class CourseRepository {
     return course.save();
   }
 
-  async findAll(
-    queryDto?: QueryCourseRequestDto,
-  ): Promise<CourseDocument[]> {
+  async findAll(queryDto?: QueryCourseRequestDto): Promise<CourseDocument[]> {
     const filter: Record<string, any> = {};
     const sort: Record<string, SortOrder> = { createdAt: -1 };
 
