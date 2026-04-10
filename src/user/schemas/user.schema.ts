@@ -61,10 +61,3 @@ export class User {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
-
-<<<<<<< HEAD
-// Index to quickly find users by email or zaloId
-UserSchema.index({ email: 1 });
-UserSchema.index({ zaloId: 1 });
-=======
->>>>>>> origin/dev
