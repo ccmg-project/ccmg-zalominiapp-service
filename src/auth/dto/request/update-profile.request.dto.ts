@@ -1,5 +1,11 @@
 // src/user/dto/update-profile.dto.ts
-import { IsString, IsOptional, IsEnum, IsDateString, Matches } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsDateString,
+  Matches,
+} from 'class-validator';
 import { Gender } from '../../../user/schemas/user.schema';
 
 export class UpdateProfileRequestDto {

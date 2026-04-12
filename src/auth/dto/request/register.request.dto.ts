@@ -1,7 +1,12 @@
 // src/auth/dto/register.dto.ts
 import {
-  IsEmail, IsString, IsEnum, IsDateString,
-  MinLength, IsOptional, Matches,
+  IsEmail,
+  IsString,
+  IsEnum,
+  IsDateString,
+  MinLength,
+  IsOptional,
+  Matches,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Gender } from '../../../user/schemas/user.schema';

@@ -1,11 +1,20 @@
-import { Controller, Get, Param, Query, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { TopicService } from './services/topic.service';
 import { TopicQueryRequestDto } from './dto/request/topic-query.request.dto';
 import { ApiResponse as AppApiResponse } from '../common/response/api-response';
 
 @ApiTags('topics')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('courses/:courseId/topics')
 export class TopicController {
   constructor(private readonly topicService: TopicService) {}

@@ -1,7 +1,9 @@
 // src/auth/auth.service.ts
 import {
-  Injectable, UnauthorizedException,
-  ConflictException, BadRequestException,
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -41,7 +43,7 @@ export class AuthService {
 
     const user = await this.userRepository.createEmailUser({
       email: dto.email,
-      password : passwordHash,
+      password: passwordHash,
       name: dto.name,
       phoneNumber: dto.phoneNumber,
       gender: dto.gender,
@@ -73,7 +75,9 @@ export class AuthService {
     let zaloInfo = dto.userInfo;
 
     if (!zaloInfo?.zaloId) {
-      const fetched = await this.zaloService.getUserInfoFromToken(dto.accessToken);
+      const fetched = await this.zaloService.getUserInfoFromToken(
+        dto.accessToken,
+      );
       if (!fetched) {
         throw new UnauthorizedException('Không thể xác thực tài khoản Zalo');
       }
@@ -83,14 +87,20 @@ export class AuthService {
     let phoneNumber: string | undefined;
     if (dto.phoneToken) {
       phoneNumber =
-        (await this.zaloService.getPhoneNumber(dto.accessToken, dto.phoneToken)) ?? undefined;
+        (await this.zaloService.getPhoneNumber(
+          dto.accessToken,
+          dto.phoneToken,
+        )) ?? undefined;
     }
 
-    const user = await this.userRepository.createOrUpdateZaloUser(zaloInfo.zaloId, {
-      name: zaloInfo.name,
-      avatar: zaloInfo.avatar,
-      ...(phoneNumber && { phoneNumber }),
-    });
+    const user = await this.userRepository.createOrUpdateZaloUser(
+      zaloInfo.zaloId,
+      {
+        name: zaloInfo.name,
+        avatar: zaloInfo.avatar,
+        ...(phoneNumber && { phoneNumber }),
+      },
+    );
 
     const tokens = await this.generateAndStoreTokens(user);
     return { user: this.mapToUserDto(user), tokens };
@@ -105,11 +115,16 @@ export class AuthService {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Refresh token không hợp lệ hoặc đã hết hạn');
+      throw new UnauthorizedException(
+        'Refresh token không hợp lệ hoặc đã hết hạn',
+      );
     }
 
     const hashedToken = await bcrypt.hash(dto.refreshToken, this.SALT_ROUNDS);
-    const isValid = await this.userRepository.hasRefreshToken(payload.sub, hashedToken);
+    const isValid = await this.userRepository.hasRefreshToken(
+      payload.sub,
+      hashedToken,
+    );
     if (!isValid) {
       throw new UnauthorizedException('Refresh token đã bị thu hồi');
     }
@@ -149,8 +164,14 @@ export class AuthService {
     });
 
     // Lưu hashed refresh token
-    const hashedRefreshToken = await bcrypt.hash(refreshToken, this.SALT_ROUNDS);
-    await this.userRepository.addRefreshToken(user._id.toString(), hashedRefreshToken);
+    const hashedRefreshToken = await bcrypt.hash(
+      refreshToken,
+      this.SALT_ROUNDS,
+    );
+    await this.userRepository.addRefreshToken(
+      user._id.toString(),
+      hashedRefreshToken,
+    );
 
     return {
       accessToken,

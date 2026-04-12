@@ -18,6 +18,7 @@ import { ExamsModule } from './exams/exams.module';
 import { EssayModule } from './essay/essay.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { DictionariesModule } from './dictionaries/dictionaries.module';
+import { FlashcardModule } from './flashcards/flashcard.module';
 import { RolesModule } from './roles/roles.module';
 
 @Module({
@@ -55,6 +56,7 @@ import { RolesModule } from './roles/roles.module';
     EssayModule,
     AnnouncementsModule,
     DictionariesModule,
+    FlashcardModule,
     RolesModule,
   ],
   controllers: [AppController],
