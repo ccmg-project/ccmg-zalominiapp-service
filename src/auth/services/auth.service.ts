@@ -1,7 +1,9 @@
 // src/auth/auth.service.ts
 import {
-  Injectable, UnauthorizedException,
-  ConflictException, BadRequestException,
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -14,6 +16,7 @@ import { ZaloLoginRequestDto } from '../dto/request/zalo-login.request.dto';
 import { RefreshTokenRequestDto } from '../dto/request/refresh-token.request.dto';
 import { UserDocument } from 'src/user/schemas/user.schema';
 import * as bcrypt from 'bcrypt';
+import { mapToUserDto } from 'src/user/mappers/user.mapper';
 
 @Injectable()
 export class AuthService {
@@ -36,11 +39,11 @@ export class AuthService {
       throw new ConflictException('EMAIL_IN_USE');
     }
 
-    const password = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
+    const passwordHash = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
 
     const user = await this.userRepository.createEmailUser({
       email: dto.email,
-      password,
+      password: passwordHash,
       name: dto.name,
       phoneNumber: dto.phoneNumber,
       gender: dto.gender,
@@ -48,7 +51,7 @@ export class AuthService {
     });
 
     const tokens = await this.generateAndStoreTokens(user);
-    return { user: this.mapToUserDto(user), tokens };
+    return { user: mapToUserDto(user), tokens };
   }
 
   async login(dto: LoginRequestDto): Promise<AuthResponse> {
@@ -63,7 +66,12 @@ export class AuthService {
     }
 
     const tokens = await this.generateAndStoreTokens(user);
-    return { user: this.mapToUserDto(user), tokens };
+    const { roles, permissions } =
+      await this.userRepository.getRolesAndPermissions(user._id.toString());
+    return {
+      user: mapToUserDto(user, { roles, permissions }),
+      tokens,
+    };
   }
 
   // ── Zalo Auth ───────────────────────────────────────────────────────────
@@ -72,7 +80,9 @@ export class AuthService {
     let zaloInfo = dto.userInfo;
 
     if (!zaloInfo?.zaloId) {
-      const fetched = await this.zaloService.getUserInfoFromToken(dto.accessToken);
+      const fetched = await this.zaloService.getUserInfoFromToken(
+        dto.accessToken,
+      );
       if (!fetched) {
         throw new UnauthorizedException('Không thể xác thực tài khoản Zalo');
       }
@@ -82,17 +92,23 @@ export class AuthService {
     let phoneNumber: string | undefined;
     if (dto.phoneToken) {
       phoneNumber =
-        (await this.zaloService.getPhoneNumber(dto.accessToken, dto.phoneToken)) ?? undefined;
+        (await this.zaloService.getPhoneNumber(
+          dto.accessToken,
+          dto.phoneToken,
+        )) ?? undefined;
     }
 
-    const user = await this.userRepository.createOrUpdateZaloUser(zaloInfo.zaloId, {
-      name: zaloInfo.name,
-      avatar: zaloInfo.avatar,
-      ...(phoneNumber && { phoneNumber }),
-    });
+    const user = await this.userRepository.createOrUpdateZaloUser(
+      zaloInfo.zaloId,
+      {
+        name: zaloInfo.name,
+        avatar: zaloInfo.avatar,
+        ...(phoneNumber && { phoneNumber }),
+      },
+    );
 
     const tokens = await this.generateAndStoreTokens(user);
-    return { user: this.mapToUserDto(user), tokens };
+    return { user: mapToUserDto(user), tokens };
   }
 
   // ── Token Operations ────────────────────────────────────────────────────
@@ -104,11 +120,16 @@ export class AuthService {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Refresh token không hợp lệ hoặc đã hết hạn');
+      throw new UnauthorizedException(
+        'Refresh token không hợp lệ hoặc đã hết hạn',
+      );
     }
 
     const hashedToken = await bcrypt.hash(dto.refreshToken, this.SALT_ROUNDS);
-    const isValid = await this.userRepository.hasRefreshToken(payload.sub, hashedToken);
+    const isValid = await this.userRepository.hasRefreshToken(
+      payload.sub,
+      hashedToken,
+    );
     if (!isValid) {
       throw new UnauthorizedException('Refresh token đã bị thu hồi');
     }
@@ -118,7 +139,7 @@ export class AuthService {
       throw new UnauthorizedException('Người dùng không tồn tại');
     }
 
-    // Rotate: xóa token cũ, cấp token mới
+    // Rotate: remove old token, issue new pair
     await this.userRepository.removeRefreshToken(payload.sub, hashedToken);
     return this.generateAndStoreTokens(user);
   }
@@ -131,40 +152,36 @@ export class AuthService {
   // ── Helpers ─────────────────────────────────────────────────────────────
 
   private async generateAndStoreTokens(user: UserDocument): Promise<TokenPair> {
-    const payload = { sub: user._id.toString(), provider: user.provider };
+    const payload = {
+      sub: user._id.toString(),
+      provider: user.provider,
+    };
 
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: this.ACCESS_TOKEN_EXPIRES,
     });
 
-    const refreshToken = this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-      expiresIn: this.REFRESH_TOKEN_EXPIRES,
-    });
+    const refreshToken = this.jwtService.sign(
+      { sub: payload.sub },
+      {
+        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        expiresIn: this.REFRESH_TOKEN_EXPIRES,
+      },
+    );
 
-    // Lưu hashed refresh token
-    const hashedRefreshToken = await bcrypt.hash(refreshToken, this.SALT_ROUNDS);
-    await this.userRepository.addRefreshToken(user._id.toString(), hashedRefreshToken);
+    const hashedRefreshToken = await bcrypt.hash(
+      refreshToken,
+      this.SALT_ROUNDS,
+    );
+    await this.userRepository.addRefreshToken(
+      user._id.toString(),
+      hashedRefreshToken,
+    );
 
     return {
       accessToken,
       refreshToken,
       expiresIn: this.ACCESS_TOKEN_EXPIRES,
-    };
-  }
-
-  mapToUserDto(user: UserDocument): UserDto{
-    return {
-      uid: user._id.toString(),
-      email: user.email,
-      name: user.name,
-      phoneNumber: user.phoneNumber,
-      gender: user.gender,
-      bod: user.bod,
-      avatar: user.avatar,
-      provider: user.provider,
-      zaloId: user.zaloId,
-      createdAt: (user as any).createdAt,
     };
   }
 }

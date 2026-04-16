@@ -7,4 +7,4 @@ import { AuthModule } from '../auth/auth.module';
   providers: [NotificationGateway],
   exports: [NotificationGateway],
 })
-export class NotificationModule { }
+export class NotificationModule {}

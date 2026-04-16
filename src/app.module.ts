@@ -20,12 +20,12 @@ import { AnnouncementsModule } from './announcements/announcements.module';
 import { DictionariesModule } from './dictionaries/dictionaries.module';
 import { FlashcardModule } from './flashcards/flashcard.module';
 import { RolesModule } from './roles/roles.module';
+import { UserRoleModule } from './user-roles/user-role.module';
+import { PermissionModule } from './permissions/permission.module';
+import { UserModule } from './user/user.module';
 
 @Module({
   imports: [
-    CoursesModule,
-    TopicsModule,
-    LessonsModule,
     CacheModule.register({
       isGlobal: true,
       ttl: 60000,
@@ -48,8 +48,12 @@ import { RolesModule } from './roles/roles.module';
       }),
       inject: [ConfigService],
     }),
-    AuthModule,
     ScheduleModule.forRoot(),
+    CoursesModule,
+    TopicsModule,
+    LessonsModule,
+    AuthModule,
+    UserModule,
     NotificationModule,
     QuestionModule,
     ExamsModule,
@@ -58,6 +62,8 @@ import { RolesModule } from './roles/roles.module';
     DictionariesModule,
     FlashcardModule,
     RolesModule,
+    UserRoleModule,
+    PermissionModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],

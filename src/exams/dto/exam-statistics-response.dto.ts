@@ -1,5 +1,5 @@
 export class ExamStatisticsResponseDto {
-  totalExams: number;      
-  averageScore: number;    
-  passRate: number;        
+  totalExams: number;
+  averageScore: number;
+  passRate: number;
 }

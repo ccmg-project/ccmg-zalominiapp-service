@@ -7,7 +7,10 @@ export class QueryCourseRequestDto {
   @IsString()
   ids?: string;
 
-  @ApiPropertyOptional({ example: 'true', description: 'Filter courses that have exams' })
+  @ApiPropertyOptional({
+    example: 'true',
+    description: 'Filter courses that have exams',
+  })
   @IsOptional()
   @IsBooleanString()
   hasExams?: string;

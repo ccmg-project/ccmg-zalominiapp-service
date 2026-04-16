@@ -1,24 +1,40 @@
 // src/auth/auth.module.ts
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { MongooseModule } from '@nestjs/mongoose';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { AuthService } from './auth.service';
+import { APP_GUARD } from '@nestjs/core';
+
 import { AuthController } from './auth.controller';
 import { ZaloService } from './services/zalo.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { UserRepository } from '../user/repositories/user.repository';
 
-import { User, UserSchema } from '../user/schemas/user.schema';
+import { UserModule } from '../user/user.module'; // ← UserRepository từ đây
 import { NotificationModule } from '../notifications/notification.module';
-import { UserService } from 'src/user/user.service';
-import { RolesModule } from '../roles/roles.module';
+import { Role, RoleSchema } from '../roles/schemas/role.schema';
+import {
+  UserRole,
+  UserRoleSchema,
+} from '../user-roles/schemas/user-role.schema';
+import {
+  Permission,
+  PermissionSchema,
+} from '../permissions/schemas/permission.schema';
+import { PermissionModule } from 'src/permissions/permission.module';
+import { RolesModule } from 'src/roles/roles.module';
+import { UserRoleModule } from 'src/user-roles/user-role.module';
+import { AuthService } from './services/auth.service';
 
 @Module({
   imports: [
     HttpModule,
-    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    ConfigModule,
+    MongooseModule.forFeature([
+      { name: Role.name, schema: RoleSchema },
+      { name: UserRole.name, schema: UserRoleSchema },
+      { name: Permission.name, schema: PermissionSchema },
+    ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -27,11 +43,21 @@ import { RolesModule } from '../roles/roles.module';
         signOptions: { expiresIn: '1h' },
       }),
     }),
+    UserModule,
     NotificationModule,
-    forwardRef(() => RolesModule),
+    PermissionModule,
+    RolesModule,
+    UserRoleModule,
   ],
-  providers: [AuthService, ZaloService, UserRepository, UserService, JwtAuthGuard],
+  providers: [
+    AuthService,
+    ZaloService,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+  ],
   controllers: [AuthController],
-  exports: [AuthService, UserRepository, JwtAuthGuard, JwtModule],
+  exports: [AuthService, JwtModule, UserModule],
 })
 export class AuthModule {}

@@ -14,7 +14,7 @@ import { FlashcardSetRepository } from './repositories/flashcard-set.repository'
 import { UserFlashcardDataRepository } from './repositories/user-flashcard-data.repository';
 import { FlashcardService } from './services/flashcard.service';
 import { FlashcardController } from './flashcard.controller';
-import { AuthModule } from '../auth/auth.module';
+// import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -23,7 +23,7 @@ import { AuthModule } from '../auth/auth.module';
       { name: FlashcardSet.name, schema: FlashcardSetSchema },
       { name: UserFlashcardData.name, schema: UserFlashcardDataSchema },
     ]),
-    AuthModule,
+    // AuthModule,
   ],
   controllers: [FlashcardController],
   providers: [

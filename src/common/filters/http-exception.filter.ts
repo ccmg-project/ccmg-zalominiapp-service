@@ -36,7 +36,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       exception instanceof Error ? exception.stack : undefined,
     );
 
-    response.status(statusCode).json(ApiResponse.error(statusCode, message, path));
+    response
+      .status(statusCode)
+      .json(ApiResponse.error(statusCode, message, path));
   }
 
   // ─── Resolve ─────────────────────────────────────────────────────────────

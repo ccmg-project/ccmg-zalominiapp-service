@@ -1,35 +1,35 @@
 import { IsDateString, IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
 export class ExamHistoryResponseDto {
-    @IsNotEmpty()
-    @IsString()
-    id: string;
+  @IsNotEmpty()
+  @IsString()
+  id: string;
 
-    @IsNotEmpty()
-    @IsString()
-    examId: string;
+  @IsNotEmpty()
+  @IsString()
+  examId: string;
 
-    @IsNotEmpty()
-    @IsString()
-    examName: string;
+  @IsNotEmpty()
+  @IsString()
+  examName: string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    score: number;
-    
-    @IsNotEmpty()
-    @IsNumber()
-    totalQuestions: number;
+  @IsNotEmpty()
+  @IsNumber()
+  score: number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    correctCount: number;
+  @IsNotEmpty()
+  @IsNumber()
+  totalQuestions: number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    timeTakenSeconds: number;
+  @IsNotEmpty()
+  @IsNumber()
+  correctCount: number;
 
-    @IsNotEmpty()
-    @IsDateString()
-    submissionTime: Date;
+  @IsNotEmpty()
+  @IsNumber()
+  timeTakenSeconds: number;
+
+  @IsNotEmpty()
+  @IsDateString()
+  submissionTime: Date;
 }

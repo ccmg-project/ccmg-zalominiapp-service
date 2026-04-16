@@ -7,13 +7,11 @@ import { CourseRepository } from './repositories/course.repository';
 import { CourseService } from './services/course.service';
 import { CourseController } from './courses.controller';
 
-import { AuthModule } from '../auth/auth.module';
-
-import { PermissionsGuard } from '../auth/guards/permissions.guard';
+// import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
-    AuthModule,
+    //AuthModule,
     MongooseModule.forFeature([
       { name: Course.name, schema: CourseSchema },
       { name: Exam.name, schema: ExamSchema },
@@ -21,7 +19,7 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
     ]),
   ],
   controllers: [CourseController],
-  providers: [CourseService, CourseRepository, PermissionsGuard],
-  exports: [CourseRepository],
+  providers: [CourseService, CourseRepository],
+  exports: [CourseService, CourseRepository],
 })
 export class CoursesModule {}

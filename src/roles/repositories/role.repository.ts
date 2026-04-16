@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Role, RoleDocument } from '../schemas/role.schema';
 
 @Injectable()
@@ -37,5 +37,13 @@ export class RoleRepository {
 
   async delete(id: string): Promise<RoleDocument | null> {
     return this.roleModel.findByIdAndDelete(id).exec();
+  }
+
+  async findByIds(ids: Types.ObjectId[]) {
+    return this.roleModel
+      .find({
+        _id: { $in: ids },
+      })
+      .lean();
   }
 }

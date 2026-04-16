@@ -11,7 +11,6 @@ import { map } from 'rxjs/operators';
 import { Request, Response } from 'express';
 import { ApiResponseShape } from 'src/common/response/api-response';
 
-
 /**
  * Wrap toàn bộ success response về format chuẩn.
  *
@@ -24,9 +23,10 @@ import { ApiResponseShape } from 'src/common/response/api-response';
  * thì interceptor sẽ pass-through, không wrap lại để tránh double-wrap.
  */
 @Injectable()
-export class ResponseInterceptor<T>
-  implements NestInterceptor<T, ApiResponseShape<T>>
-{
+export class ResponseInterceptor<T> implements NestInterceptor<
+  T,
+  ApiResponseShape<T>
+> {
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,

@@ -15,8 +15,6 @@ export enum AuthProvider {
   ZALO = 'zalo',
 }
 
-import { Permission } from '../../auth/enums/permission.enum';
-
 @Schema({ timestamps: true })
 export class User {
   // --- Common fields ---
@@ -47,9 +45,6 @@ export class User {
 
   @Prop({ type: [String], default: ['user'] })
   roles: string[];
-
-  @Prop({ type: [String], enum: Permission, default: [] })
-  permissions: Permission[]; // Extra permissions for specific user
 
   // --- Zalo-specific fields ---
   @Prop({ unique: true, sparse: true }) // sparse: true cho phép nhiều null
