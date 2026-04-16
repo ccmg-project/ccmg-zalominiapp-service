@@ -1,10 +1,8 @@
 // src/auth/interfaces/auth.interface.ts
 import { Gender, AuthProvider } from '../../user/schemas/user.schema';
 
-import { Permission } from '../enums/permission.enum';
-
 export interface UserDto {
-  uid: string;
+  id: string;
   email?: string;
   name: string;
   phoneNumber?: string;
@@ -12,8 +10,6 @@ export interface UserDto {
   bod?: Date;
   avatar?: string;
   provider: AuthProvider;
-  roles?: string[];
-  permissions?: Permission[];
   zaloId?: string;
   createdAt?: Date;
 }

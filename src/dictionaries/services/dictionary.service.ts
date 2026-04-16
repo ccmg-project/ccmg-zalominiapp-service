@@ -12,7 +12,9 @@ export class DictionaryService {
 
   async findOne(id: string) {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Dictionary with ID ${id} not found (Invalid ID)`);
+      throw new NotFoundException(
+        `Dictionary with ID ${id} not found (Invalid ID)`,
+      );
     }
     const dictionary = await this.dictionaryRepository.findById(id);
     if (!dictionary) {

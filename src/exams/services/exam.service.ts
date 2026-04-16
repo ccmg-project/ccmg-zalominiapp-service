@@ -79,20 +79,35 @@ export class ExamService {
     return this.examRepository.delete(id);
   }
 
-  async submitExam(userId: string, targetExamId: string, submitExamDto: SubmitExamDto) {
-    const { userAnswers, startedAt, correctCount, totalQuestions, timeTakenSeconds } = submitExamDto;
+  async submitExam(
+    userId: string,
+    targetExamId: string,
+    submitExamDto: SubmitExamDto,
+  ) {
+    const {
+      userAnswers,
+      startedAt,
+      correctCount,
+      totalQuestions,
+      timeTakenSeconds,
+    } = submitExamDto;
     const examId = targetExamId;
 
     // Validate ObjectIDs
-    if (!Types.ObjectId.isValid(userId)) throw new BadRequestException('Invalid User ID');
-    if (!Types.ObjectId.isValid(examId)) throw new BadRequestException('Invalid Exam ID');
+    if (!Types.ObjectId.isValid(userId))
+      throw new BadRequestException('Invalid User ID');
+    if (!Types.ObjectId.isValid(examId))
+      throw new BadRequestException('Invalid Exam ID');
 
     // 1. Fetch Exam
     const exam = await this.examRepository.findById(examId);
     if (!exam) throw new NotFoundException('Exam not found');
 
     // 2. Score Calculation (Trusting client counts as per "Firebase structure" requirement, but saving evaluated answers for detail)
-    const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    const score =
+      totalQuestions > 0
+        ? Math.round((correctCount / totalQuestions) * 100)
+        : 0;
 
     // Optional: Evaluate answers for history detail if userAnswers is provided
     const evaluatedAnswers = userAnswers.map((answer) => ({
@@ -131,7 +146,7 @@ export class ExamService {
       timeTakenSeconds,
     };
   }
-  
+
   async getMyHistory(userId: string): Promise<ExamHistoryResponseDto[]> {
     if (!Types.ObjectId.isValid(userId)) return [];
 
@@ -157,8 +172,12 @@ export class ExamService {
     });
   }
 
-  async getMyHistoryByExam(userId: string, examId: string): Promise<ExamHistoryResponseDto[]> {
-    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(examId)) return [];
+  async getMyHistoryByExam(
+    userId: string,
+    examId: string,
+  ): Promise<ExamHistoryResponseDto[]> {
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(examId))
+      return [];
 
     const histories = await this.examHistoryModel
       .find({
@@ -171,7 +190,7 @@ export class ExamService {
 
     return histories.map((history) => {
       const exam = history.examId as any;
-      return { 
+      return {
         id: history._id.toString(),
         examId: exam?._id?.toString() || history.examId.toString(),
         examName: exam?.name || 'Deleted Exam',

@@ -15,10 +15,7 @@ export class EssayRepository {
   }
 
   async findByCategory(category: ExamCategory): Promise<EssayDocument[]> {
-    return this.essayModel
-      .find({ category })
-      .sort({ createdAt: -1 })
-      .exec();
+    return this.essayModel.find({ category }).sort({ createdAt: -1 }).exec();
   }
 
   async findById(id: string): Promise<EssayDocument | null> {
@@ -30,7 +27,10 @@ export class EssayRepository {
     return newItem.save();
   }
 
-  async update(id: string, data: Partial<Essay>): Promise<EssayDocument | null> {
+  async update(
+    id: string,
+    data: Partial<Essay>,
+  ): Promise<EssayDocument | null> {
     return this.essayModel
       .findByIdAndUpdate(id, { $set: data }, { new: true })
       .exec();

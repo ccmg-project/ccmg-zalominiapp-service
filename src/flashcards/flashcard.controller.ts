@@ -32,7 +32,7 @@ import { ApiResponse } from '../common/response/api-response';
 
 @ApiTags('Flashcards')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+// @UseGuards(JwtAuthGuard)
 @Controller('v1/flashcards')
 export class FlashcardController {
   constructor(private readonly flashcardService: FlashcardService) {}

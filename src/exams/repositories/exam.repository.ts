@@ -101,7 +101,9 @@ export class ExamRepository {
             score: { $first: history.score },
             totalQuestions: { $first: '$totalQuestions' },
             correctQuestions: { $first: history.correctQuestions },
-            questionOrder: { $first: { $literal: history.questionOrder || null } },
+            questionOrder: {
+              $first: { $literal: history.questionOrder || null },
+            },
             details: {
               $push: {
                 questionId: '$questions.questionId',

@@ -1,14 +1,30 @@
 // src/user/repositories/user.repository.ts
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { User, UserDocument, AuthProvider } from '../schemas/user.schema';
 import { UpdateProfileRequestDto } from 'src/auth/dto/request/update-profile.request.dto';
 import { UserPaginationRequestDto } from '../dto/request/user-pagination.request.dto';
+import {
+  UserRole,
+  UserRoleDocument,
+} from 'src/user-roles/schemas/user-role.schema';
+import { Role, RoleDocument } from 'src/roles/schemas/role.schema';
+import {
+  Permission,
+  PermissionDocument,
+} from 'src/permissions/schemas/permission.schema';
 
 @Injectable()
 export class UserRepository {
-  constructor(@InjectModel(User.name) private userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(UserRole.name)
+    private readonly userRoleModel: Model<UserRoleDocument>,
+    @InjectModel(Role.name) private readonly roleModel: Model<RoleDocument>,
+    @InjectModel(Permission.name)
+    private readonly permissionModel: Model<PermissionDocument>,
+  ) {}
 
   async findById(id: string): Promise<UserDocument | null> {
     return this.userModel.findById(id).exec();
@@ -111,6 +127,34 @@ export class UserRepository {
     return this.userModel
       .findByIdAndUpdate(userId, { $set: updateData }, { new: true })
       .exec();
+  }
+
+  async getRolesAndPermissions(userId: string): Promise<{
+    roles: string[];
+    permissions: string[];
+  }> {
+    const userRoles = await this.userRoleModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .lean<{ roleId: Types.ObjectId }[]>();
+    if (!userRoles.length) return { roles: [], permissions: [] };
+
+    const roleIds = userRoles.map((ur) => ur.roleId);
+
+    const roles = await this.roleModel
+      .find({ _id: { $in: roleIds } })
+      .lean<{ name: string }[]>(); // ✅ type hint
+
+    const roleNames = roles.map((r) => r.name);
+
+    const permissions = await this.permissionModel
+      .find({ roleId: { $in: roleIds }, allowed: true })
+      .lean<{ action: string; resource: string }[]>(); // ✅ type hint
+
+    const permissionStrings: string[] = permissions.map(
+      (p) => `${p.action}:${p.resource}`,
+    );
+
+    return { roles: roleNames, permissions: permissionStrings };
   }
 
   // Refresh token management

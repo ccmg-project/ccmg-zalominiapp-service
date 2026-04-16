@@ -14,24 +14,22 @@ import { Types } from 'mongoose';
 export class CourseService {
   constructor(private readonly courseRepository: CourseRepository) {}
 
-  async createCourse(data: Partial<Course>) : Promise<Course> {
+  async createCourse(data: Partial<Course>): Promise<Course> {
     return this.courseRepository.create(data);
   }
 
-  async getAllCourses(
-    query?: QueryCourseRequestDto,
-  ) : Promise<Course[]> {
+  async getAllCourses(query?: QueryCourseRequestDto): Promise<Course[]> {
     return this.courseRepository.findAll(query);
   }
 
-  async checkCourseHasExams(courseId: string) : Promise<boolean> {
+  async checkCourseHasExams(courseId: string): Promise<boolean> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
     return this.courseRepository.checkCourseHasExams(courseId);
   }
 
-  async getExamsByCourse(courseId: string) : Promise<Exam[]> {
+  async getExamsByCourse(courseId: string): Promise<Exam[]> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -43,7 +41,7 @@ export class CourseService {
     return this.courseRepository.getExamsByCourse(courseId);
   }
 
-  async getExamDetails(courseId: string, examId: string) : Promise<Exam> {
+  async getExamDetails(courseId: string, examId: string): Promise<Exam> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -57,7 +55,7 @@ export class CourseService {
     return exam;
   }
 
-  async getQuestionsByCourse(courseId: string) : Promise<Question[]> {
+  async getQuestionsByCourse(courseId: string): Promise<Question[]> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -68,7 +66,7 @@ export class CourseService {
     return this.courseRepository.getQuestionsByCourse(courseId);
   }
 
-  async getCourseById(id: string) : Promise<Course> {
+  async getCourseById(id: string): Promise<Course> {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -80,7 +78,7 @@ export class CourseService {
 
     return course;
   }
-  async updateCourse(id: string, data: Partial<Course>) : Promise<Course> {
+  async updateCourse(id: string, data: Partial<Course>): Promise<Course> {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -93,7 +91,7 @@ export class CourseService {
     return updated;
   }
 
-  async deleteCourse(id: string) : Promise<void> {
+  async deleteCourse(id: string): Promise<void> {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }

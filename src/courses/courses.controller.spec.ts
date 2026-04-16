@@ -69,7 +69,12 @@ describe('CourseController', () => {
 
       const result = await controller.create(mockReq, dto);
       expect(result).toEqual(
-        ApiResponse.success(mockCourse, 'Tạo khóa học thành công', HttpStatus.CREATED, mockReq.url),
+        ApiResponse.success(
+          mockCourse,
+          'Tạo khóa học thành công',
+          HttpStatus.CREATED,
+          mockReq.url,
+        ),
       );
       expect(service.createCourse).toHaveBeenCalledWith(dto);
     });
@@ -83,7 +88,12 @@ describe('CourseController', () => {
 
       const result = await controller.findAll(mockReq, query);
       expect(result).toEqual(
-        ApiResponse.success(mockResult, 'Lấy danh sách khóa học thành công', HttpStatus.OK, mockReq.url),
+        ApiResponse.success(
+          mockResult,
+          'Lấy danh sách khóa học thành công',
+          HttpStatus.OK,
+          mockReq.url,
+        ),
       );
       expect(service.getAllCourses).toHaveBeenCalledWith(query);
     });
@@ -95,7 +105,12 @@ describe('CourseController', () => {
 
       const result = await controller.findOne(mockReq, '12345');
       expect(result).toEqual(
-        ApiResponse.success(mockCourse, 'Lấy thông tin khóa học thành công', HttpStatus.OK, mockReq.url),
+        ApiResponse.success(
+          mockCourse,
+          'Lấy thông tin khóa học thành công',
+          HttpStatus.OK,
+          mockReq.url,
+        ),
       );
       expect(service.getCourseById).toHaveBeenCalledWith('12345');
     });
@@ -109,7 +124,12 @@ describe('CourseController', () => {
 
       const result = await controller.update(mockReq, '12345', dto);
       expect(result).toEqual(
-        ApiResponse.success(updatedCourse, 'Cập nhật khóa học thành công', HttpStatus.OK, mockReq.url),
+        ApiResponse.success(
+          updatedCourse,
+          'Cập nhật khóa học thành công',
+          HttpStatus.OK,
+          mockReq.url,
+        ),
       );
       expect(service.updateCourse).toHaveBeenCalledWith('12345', dto);
     });
@@ -121,7 +141,12 @@ describe('CourseController', () => {
 
       const result = await controller.remove(mockReq, '12345');
       expect(result).toEqual(
-        ApiResponse.success(undefined, 'Xóa khóa học thành công', HttpStatus.OK, mockReq.url),
+        ApiResponse.success(
+          undefined,
+          'Xóa khóa học thành công',
+          HttpStatus.OK,
+          mockReq.url,
+        ),
       );
       expect(service.deleteCourse).toHaveBeenCalledWith('12345');
     });
