@@ -11,7 +11,6 @@ import {
   HttpStatus,
   HttpCode,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -20,12 +19,11 @@ import { UpdateCourseRequestDto } from './dto/update-course.request.dto';
 import { QueryCourseRequestDto } from './dto/query-course.request.dto';
 import { CourseService } from './services/course.service';
 import { ApiResponse } from '../common/response/api-response';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Permissions } from 'src/permissions/decorators/permission.decorator';
 
 @ApiTags('Courses')
 @ApiBearerAuth()
 @Controller('v1/courses')
-// @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}
 
@@ -33,7 +31,7 @@ export class CourseController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  // @RequirePermissions(Permission.COURSE_CREATE)
+  @Permissions('courses:create')
   async create(
     @Req() req: Request,
     @Body() createCourseDto: CreateCourseRequestDto,
@@ -50,7 +48,7 @@ export class CourseController {
   @Get()
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  // @RequirePermissions(Permission.COURSE_READ)
+  @Permissions('courses:read')
   async findAll(@Req() req: Request, @Query() query: QueryCourseRequestDto) {
     const result = await this.courseService.getAllCourses(query);
     return ApiResponse.success(
@@ -64,7 +62,7 @@ export class CourseController {
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  // @RequirePermissions(Permission.COURSE_READ)
+  @Permissions('courses:read')
   async findOne(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.getCourseById(id);
     return ApiResponse.success(
@@ -77,7 +75,7 @@ export class CourseController {
 
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.COURSE_UPDATE)
+  @Permissions('courses:update')
   async update(
     @Req() req: Request,
     @Param('id') id: string,
@@ -94,7 +92,7 @@ export class CourseController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.COURSE_DELETE)
+  @Permissions('courses:delete')
   async remove(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.deleteCourse(id);
     return ApiResponse.success(
@@ -109,7 +107,7 @@ export class CourseController {
 
   @Get(':id/exams/exists')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.COURSE_READ)
+  @Permissions('courses:read')
   async checkHasExams(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.checkCourseHasExams(id);
     const message = result
@@ -121,7 +119,7 @@ export class CourseController {
   @Get(':id/exams')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  // @RequirePermissions(Permission.COURSE_READ)
+  @Permissions('courses:read')
   async getExams(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.getExamsByCourse(id);
     return ApiResponse.success(

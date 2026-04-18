@@ -14,7 +14,6 @@ import { ApiResponse as AppApiResponse } from '../common/response/api-response';
 
 @ApiTags('lessons')
 @ApiBearerAuth()
-// @UseGuards(JwtAuthGuard)
 @Controller('courses/:courseId/topics/:topicId/lessons')
 export class LessonController {
   constructor(private readonly lessonService: LessonService) {}
