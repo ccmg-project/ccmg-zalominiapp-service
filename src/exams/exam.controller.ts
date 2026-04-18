@@ -9,7 +9,6 @@ import {
   Query,
   Put,
   Req,
-  UseGuards,
   UseInterceptors,
   HttpStatus,
   HttpCode,
@@ -21,24 +20,18 @@ import { ExamService } from './services/exam.service';
 import { CreateExamDto } from './dto/create-exam.dto';
 import { UpdateExamDto } from './dto/update-exam.dto';
 import { ExamCategory } from './schemas/exam.schema';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-// import { PermissionsGuard } from '../auth/guards/permissions.guard';
-// import { RequirePermissions } from '../auth/decorators/permission.decorator';
-// import { Permission } from '../auth/enums/permission.enum';
 import { ApiResponse } from '../common/response/api-response';
-import { PermissionGuard } from 'src/permissions/guards/permissions.guard';
 import { Permissions } from 'src/permissions/decorators/permission.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth()
 @Controller('v1')
-// @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class ExamController {
   constructor(private readonly examService: ExamService) {}
 
   @Post('exams')
   @HttpCode(HttpStatus.CREATED)
-  // @RequirePermissions(Permission.EXAM_CREATE)
+  @Permissions('exams:create')
   async create(@Req() req: Request, @Body() createExamDto: CreateExamDto) {
     const result = await this.examService.create(createExamDto);
     return ApiResponse.success(
@@ -52,7 +45,7 @@ export class ExamController {
   @Get('exams')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  //  @RequirePermissions(Permission.EXAM_READ)
+  @Permissions('exams:read')
   async findAll(
     @Req() req: Request,
     @Query('category') category?: ExamCategory,
@@ -72,8 +65,8 @@ export class ExamController {
   }
 
   @Get('users/me/exam-history')
+  @Permissions('exams:read')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.EXAM_READ)
   async getMyHistory(@Req() req: any) {
     const userId = req.user.sub;
     const result = await this.examService.getMyHistory(userId);
@@ -87,7 +80,7 @@ export class ExamController {
 
   @Get('exams/statistics')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.EXAM_READ)
+  @Permissions('exams:read')
   async getStats(@Req() req: any) {
     const result = await this.examService.getExamStatistics(req.user.sub);
     return ApiResponse.success(
@@ -100,7 +93,7 @@ export class ExamController {
 
   @Post('exams/:examId/submit')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.EXAM_READ)
+  @Permissions('exams:read') // Tạm thời chỉ cần quyền đọc đề thi để nộp bài, có thể điều chỉnh sau nếu cần
   async submit(
     @Req() req: any,
     @Param('examId') examId: string,
@@ -123,7 +116,7 @@ export class ExamController {
   @Get('exams/:id')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  // @RequirePermissions(Permission.EXAM_READ)
+  @Permissions('exams:read')
   async findOne(@Req() req: Request, @Param('id') id: string) {
     const result = await this.examService.findOne(id);
     return ApiResponse.success(
@@ -136,7 +129,7 @@ export class ExamController {
 
   @Get('exams/:examId/history')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.EXAM_READ)
+  @Permissions('exams:read')
   async getExamHistory(@Req() req: any, @Param('examId') examId: string) {
     const result = await this.examService.getMyHistoryByExam(
       req.user.sub,
@@ -169,7 +162,7 @@ export class ExamController {
 
   @Delete('exams/:id')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.EXAM_DELETE)
+  @Permissions('exams:delete')
   async remove(@Req() req: Request, @Param('id') id: string) {
     const result = await this.examService.remove(id);
     return ApiResponse.success(
@@ -182,7 +175,7 @@ export class ExamController {
 
   @Get('exams/history/:id')
   @HttpCode(HttpStatus.OK)
-  // @RequirePermissions(Permission.EXAM_READ)
+  @Permissions('exams:read')
   async getHistoryDetail(@Req() req: any, @Param('id') id: string) {
     const result = await this.examService.getHistoryDetail(id, req.user.sub);
     return ApiResponse.success(
