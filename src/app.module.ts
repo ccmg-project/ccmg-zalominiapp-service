@@ -15,7 +15,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './notifications/notification.module';
 import { QuestionModule } from './question/question.module';
 import { ExamsModule } from './exams/exams.module';
-import { EssayModule } from './essay/essay.module';
+import { EssayModule } from './essays/essay.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { DictionariesModule } from './dictionaries/dictionaries.module';
 import { FlashcardModule } from './flashcards/flashcard.module';
