@@ -28,9 +28,18 @@ export class Essay {
 
   @Prop({ default: false })
   isLawUpdating: boolean;
+
+  @Prop({ default: false })
+  isDeleted: boolean;
+
+  @Prop({ type: Date, default: null })
+  deletedAt: Date | null;
+
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export const EssaySchema = SchemaFactory.createForClass(Essay);
 
-// Index for search
+// Full-text search index
 EssaySchema.index({ content: 'text', keywords: 'text' });

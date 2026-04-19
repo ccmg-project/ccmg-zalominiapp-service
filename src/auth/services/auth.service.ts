@@ -66,10 +66,9 @@ export class AuthService {
     }
 
     const tokens = await this.generateAndStoreTokens(user);
-    const { roles, permissions } =
-      await this.userRepository.getRolesAndPermissions(user._id.toString());
+   
     return {
-      user: mapToUserDto(user, { roles, permissions }),
+      user: mapToUserDto(user),
       tokens,
     };
   }

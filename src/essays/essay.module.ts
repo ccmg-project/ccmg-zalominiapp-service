@@ -11,6 +11,6 @@ import { Essay, EssaySchema } from './schemas/essay.schema';
   ],
   controllers: [EssayController],
   providers: [EssayService, EssayRepository],
-  exports: [EssayService, EssayRepository],
+  exports: [EssayService],
 })
 export class EssayModule {}
