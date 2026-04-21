@@ -175,7 +175,7 @@ export class EssayController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Permissions('essays:create')
+  @Permissions('create:essays')
   @ApiOperation({
     summary: 'Tạo bài luận mới',
     description: 'Tạo một bài luận mới. Yêu cầu quyền `essays:create`.',
@@ -221,7 +221,7 @@ export class EssayController {
   // ─────────────────────────────────────────────────────────────────────────────
 
   @Patch(':id')
-  @Permissions('essays:update')
+  @Permissions('update:essays')
   @ApiOperation({
     summary: 'Cập nhật bài luận',
     description:
@@ -259,7 +259,7 @@ export class EssayController {
   // ─────────────────────────────────────────────────────────────────────────────
 
   @Delete(':id')
-  @Permissions('essays:delete')
+  @Permissions('delete:essays')
   @ApiOperation({
     summary: 'Xóa bài luận (soft delete)',
     description:
