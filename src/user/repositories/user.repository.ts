@@ -183,4 +183,35 @@ export class UserRepository {
     });
     return !!user;
   }
+
+  async findOneBy(
+    filter: Record<string, unknown>,
+  ): Promise<UserDocument | null> {
+    return this.userModel.findOne(filter).exec();
+  }
+
+  async updateById(
+    id: string,
+    update: Partial<Record<string, unknown>>,
+  ): Promise<UserDocument | null> {
+    return this.userModel
+      .findByIdAndUpdate(
+        id,
+        { $set: update },
+        { new: true, runValidators: true },
+      )
+      .lean()
+      .exec();
+  }
+
+  async createSocialUser(data: {
+    googleId?: string;
+    facebookId?: string;
+    email?: string;
+    name: string;
+    avatar?: string;
+    provider: AuthProvider;
+  }): Promise<UserDocument> {
+    return this.userModel.create(data);
+  }
 }

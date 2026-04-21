@@ -33,6 +33,8 @@ import { CurrentUser } from './decorators/current-user.decorator';
 
 import { ApiResponse } from '../common/response/api-response';
 import { AuthService } from './services/auth.service';
+import { SocialLoginRequestDto } from './dto/request/social-login.request.dto';
+import { SocialAuthService } from './services/social-auth.service';
 
 @ApiTags('Auth')
 @Controller('v1')
@@ -40,6 +42,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly userService: UserService,
+    private readonly socialAuthService: SocialAuthService,
   ) {}
 
   // =====================================================
@@ -316,6 +319,22 @@ export class AuthController {
     return ApiResponse.success(
       updated,
       'Cập nhật thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  @IsPublic()
+  @Post('auth/social-login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Đăng nhập bằng Google hoặc Facebook' })
+  @ApiBody({ type: SocialLoginRequestDto })
+  @ApiOkResponse({ description: 'Đăng nhập thành công' })
+  async socialLogin(@Req() req: Request, @Body() dto: SocialLoginRequestDto) {
+    const result = await this.socialAuthService.socialLogin(dto);
+    return ApiResponse.success(
+      result,
+      'Đăng nhập thành công',
       HttpStatus.OK,
       req.url,
     );
