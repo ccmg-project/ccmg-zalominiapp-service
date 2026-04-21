@@ -25,13 +25,13 @@ import { Permissions } from 'src/permissions/decorators/permission.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth()
-@Controller('v1')
+@Controller('v1') 
 export class ExamController {
   constructor(private readonly examService: ExamService) {}
 
   @Post('exams')
   @HttpCode(HttpStatus.CREATED)
-  @Permissions('exams:create')
+  @Permissions('create:exams')
   async create(@Req() req: Request, @Body() createExamDto: CreateExamDto) {
     const result = await this.examService.create(createExamDto);
     return ApiResponse.success(
@@ -45,7 +45,7 @@ export class ExamController {
   @Get('exams')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  @Permissions('exams:read')
+  @Permissions('read:exams')
   async findAll(
     @Req() req: Request,
     @Query('category') category?: ExamCategory,
@@ -65,7 +65,7 @@ export class ExamController {
   }
 
   @Get('users/me/exam-history')
-  @Permissions('exams:read')
+  @Permissions('read:exams')
   @HttpCode(HttpStatus.OK)
   async getMyHistory(@Req() req: any) {
     const userId = req.user.sub;
@@ -80,7 +80,7 @@ export class ExamController {
 
   @Get('exams/statistics')
   @HttpCode(HttpStatus.OK)
-  @Permissions('exams:read')
+  @Permissions('read:exams')
   async getStats(@Req() req: any) {
     const result = await this.examService.getExamStatistics(req.user.sub);
     return ApiResponse.success(
@@ -93,7 +93,7 @@ export class ExamController {
 
   @Post('exams/:examId/submit')
   @HttpCode(HttpStatus.OK)
-  @Permissions('exams:read') // Tạm thời chỉ cần quyền đọc đề thi để nộp bài, có thể điều chỉnh sau nếu cần
+  @Permissions('read:exams') // Tạm thời chỉ cần quyền đọc đề thi để nộp bài, có thể điều chỉnh sau nếu cần
   async submit(
     @Req() req: any,
     @Param('examId') examId: string,
@@ -116,7 +116,7 @@ export class ExamController {
   @Get('exams/:id')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  @Permissions('exams:read')
+  @Permissions('read:exams')
   async findOne(@Req() req: Request, @Param('id') id: string) {
     const result = await this.examService.findOne(id);
     return ApiResponse.success(
@@ -129,7 +129,7 @@ export class ExamController {
 
   @Get('exams/:examId/history')
   @HttpCode(HttpStatus.OK)
-  @Permissions('exams:read')
+  @Permissions('read:exams')
   async getExamHistory(@Req() req: any, @Param('examId') examId: string) {
     const result = await this.examService.getMyHistoryByExam(
       req.user.sub,
@@ -145,7 +145,7 @@ export class ExamController {
 
   @Put('exams/:id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('exams:update')
+  @Permissions('update:exams')
   async update(
     @Req() req: Request,
     @Param('id') id: string,
@@ -162,7 +162,7 @@ export class ExamController {
 
   @Delete('exams/:id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('exams:delete')
+  @Permissions('delete:exams')
   async remove(@Req() req: Request, @Param('id') id: string) {
     const result = await this.examService.remove(id);
     return ApiResponse.success(
@@ -175,7 +175,7 @@ export class ExamController {
 
   @Get('exams/history/:id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('exams:read')
+  @Permissions('read:exams')
   async getHistoryDetail(@Req() req: any, @Param('id') id: string) {
     const result = await this.examService.getHistoryDetail(id, req.user.sub);
     return ApiResponse.success(

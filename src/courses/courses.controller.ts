@@ -31,7 +31,7 @@ export class CourseController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Permissions('courses:create')
+  @Permissions('create:courses')
   async create(
     @Req() req: Request,
     @Body() createCourseDto: CreateCourseRequestDto,
@@ -48,7 +48,7 @@ export class CourseController {
   @Get()
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  @Permissions('courses:read')
+  @Permissions('read:courses')
   async findAll(@Req() req: Request, @Query() query: QueryCourseRequestDto) {
     const result = await this.courseService.getAllCourses(query);
     return ApiResponse.success(
@@ -62,7 +62,7 @@ export class CourseController {
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  @Permissions('courses:read')
+  @Permissions('read:courses')
   async findOne(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.getCourseById(id);
     return ApiResponse.success(
@@ -75,7 +75,7 @@ export class CourseController {
 
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('courses:update')
+  @Permissions('update:courses')
   async update(
     @Req() req: Request,
     @Param('id') id: string,
@@ -92,7 +92,7 @@ export class CourseController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('courses:delete')
+  @Permissions('delete:courses')
   async remove(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.deleteCourse(id);
     return ApiResponse.success(
@@ -107,7 +107,7 @@ export class CourseController {
 
   @Get(':id/exams/exists')
   @HttpCode(HttpStatus.OK)
-  @Permissions('courses:read')
+  @Permissions('read:courses')
   async checkHasExams(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.checkCourseHasExams(id);
     const message = result
@@ -119,7 +119,7 @@ export class CourseController {
   @Get(':id/exams')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  @Permissions('courses:read')
+  @Permissions('read:courses')
   async getExams(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.getExamsByCourse(id);
     return ApiResponse.success(
@@ -133,7 +133,7 @@ export class CourseController {
   @Get(':id/exams/:examId')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  // @RequirePermissions(Permission.COURSE_READ)
+  @Permissions('read:courses')
   async getExamDetails(
     @Req() req: Request,
     @Param('id') id: string,
@@ -151,7 +151,7 @@ export class CourseController {
   @Get(':id/questions')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  // @RequirePermissions(Permission.COURSE_READ)
+  @Permissions('read:courses')
   async getQuestions(@Req() req: Request, @Param('id') id: string) {
     const result = await this.courseService.getQuestionsByCourse(id);
     return ApiResponse.success(
