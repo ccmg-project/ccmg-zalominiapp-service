@@ -66,7 +66,7 @@ export class AuthService {
     }
 
     const tokens = await this.generateAndStoreTokens(user);
-   
+
     return {
       user: mapToUserDto(user),
       tokens,
@@ -150,7 +150,7 @@ export class AuthService {
 
   // ── Helpers ─────────────────────────────────────────────────────────────
 
-  private async generateAndStoreTokens(user: UserDocument): Promise<TokenPair> {
+  async generateAndStoreTokens(user: UserDocument): Promise<TokenPair> {
     const payload = {
       sub: user._id.toString(),
       provider: user.provider,

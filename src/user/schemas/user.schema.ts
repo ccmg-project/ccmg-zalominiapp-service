@@ -13,8 +13,9 @@ export enum Gender {
 export enum AuthProvider {
   EMAIL = 'email',
   ZALO = 'zalo',
+  GOOGLE = 'google',     
+  FACEBOOK = 'facebook', 
 }
-
 @Schema({ timestamps: true })
 export class User {
   // --- Common fields ---
@@ -43,12 +44,16 @@ export class User {
   @Prop({ type: String, enum: AuthProvider, required: true })
   provider: AuthProvider;
 
-  @Prop({ type: [String], default: ['user'] })
-  roles: string[];
 
   // --- Zalo-specific fields ---
   @Prop({ unique: true, sparse: true }) // sparse: true cho phép nhiều null
   zaloId?: string;
+
+  @Prop({ unique: true, sparse: true })
+  googleId?: string;
+
+  @Prop({ unique: true, sparse: true })
+  facebookId?: string;
 
   // --- Token management ---
   @Prop({ type: [String], default: [] })

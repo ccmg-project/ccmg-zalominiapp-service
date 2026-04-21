@@ -25,6 +25,7 @@ import { PermissionModule } from 'src/permissions/permission.module';
 import { RolesModule } from 'src/roles/roles.module';
 import { UserRoleModule } from 'src/user-roles/user-role.module';
 import { AuthService } from './services/auth.service';
+import { SocialAuthService } from './services/social-auth.service';
 
 @Module({
   imports: [
@@ -52,12 +53,13 @@ import { AuthService } from './services/auth.service';
   providers: [
     AuthService,
     ZaloService,
+    SocialAuthService,
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
   ],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule, UserModule],
+  exports: [AuthService, JwtModule, UserModule, SocialAuthService],
 })
 export class AuthModule {}
