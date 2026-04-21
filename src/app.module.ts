@@ -23,6 +23,7 @@ import { RolesModule } from './roles/roles.module';
 import { UserRoleModule } from './user-roles/user-role.module';
 import { PermissionModule } from './permissions/permission.module';
 import { UserModule } from './user/user.module';
+import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { UserModule } from './user/user.module';
     RolesModule,
     UserRoleModule,
     PermissionModule,
+    WrongQuestionsModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],

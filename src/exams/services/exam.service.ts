@@ -6,7 +6,7 @@ import {
 import { ExamRepository } from '../repositories/exam.repository';
 import { CreateExamDto } from '../dto/create-exam.dto';
 import { UpdateExamDto } from '../dto/update-exam.dto';
-import { ExamCategory } from '../schemas/exam.schema';
+import { Exam, ExamCategory } from '../schemas/exam.schema';
 import { Types, Model } from 'mongoose';
 import { SubmitExamDto } from '../dto/submit-exam.dto';
 import { ExamHistoryResponseDto } from '../dto/get-exam-history.dto';
@@ -20,6 +20,7 @@ import {
   ExamHistoryDocument,
 } from '../schemas/exam-history.schema';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
+import { WrongQuestionsService } from 'src/wrong-questions/services/wrong-questions/wrong-questions.service';
 
 @Injectable()
 export class ExamService {
@@ -28,9 +29,10 @@ export class ExamService {
     @InjectModel(Question.name) private questionModel: Model<QuestionDocument>,
     @InjectModel(ExamHistory.name)
     private examHistoryModel: Model<ExamHistoryDocument>,
+    private readonly wrongQuestionsService: WrongQuestionsService,
   ) {}
 
-  create(createExamDto: CreateExamDto) {
+  async createExam(createExamDto: CreateExamDto): Promise<Exam> {
     const examData = {
       ...createExamDto,
       questions: createExamDto.questions.map((q) => ({
@@ -41,24 +43,28 @@ export class ExamService {
     return this.examRepository.create(examData);
   }
 
-  findAll() {
+  async getAllExams(): Promise<Exam[]> {
     return this.examRepository.findAll();
   }
 
-  findByCategory(category: ExamCategory) {
+  async getExamsByCategory(category: ExamCategory): Promise<Exam[]> {
     return this.examRepository.findByCategory(category);
   }
 
-  findOne(id: string) {
+  async getExamById(id: string): Promise<Exam> {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+      throw new BadRequestException('ID đề thi không hợp lệ');
     }
-    return this.examRepository.findById(id);
+    const exam = await this.examRepository.findById(id);
+    if (!exam) {
+      throw new NotFoundException(`Không tìm thấy đề thi với ID ${id}`);
+    }
+    return exam;
   }
 
-  update(id: string, updateExamDto: UpdateExamDto) {
+  async updateExam(id: string, updateExamDto: UpdateExamDto): Promise<Exam> {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+      throw new BadRequestException('ID đề thi không hợp lệ');
     }
     const updateData: any = { ...updateExamDto };
 
@@ -69,62 +75,83 @@ export class ExamService {
       }));
     }
 
-    return this.examRepository.update(id, updateData);
+    const updated = await this.examRepository.update(id, updateData);
+    if (!updated) {
+      throw new NotFoundException(`Không tìm thấy đề thi với ID ${id}`);
+    }
+    return updated;
   }
 
-  remove(id: string) {
+  async deleteExam(id: string): Promise<void> {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+      throw new BadRequestException('ID đề thi không hợp lệ');
     }
-    return this.examRepository.delete(id);
+    const result = await this.examRepository.delete(id);
+    if (!result) {
+      throw new NotFoundException(`Không tìm thấy đề thi với ID ${id}`);
+    }
   }
 
   async submitExam(
     userId: string,
     targetExamId: string,
     submitExamDto: SubmitExamDto,
-  ) {
+  ): Promise<any> {
     const {
       userAnswers,
       startedAt,
-      correctCount,
-      totalQuestions,
+      correctCount, // Lấy trực tiếp từ client
+      totalQuestions, // Lấy trực tiếp từ client
       timeTakenSeconds,
     } = submitExamDto;
     const examId = targetExamId;
 
-    // Validate ObjectIDs
     if (!Types.ObjectId.isValid(userId))
-      throw new BadRequestException('Invalid User ID');
+      throw new BadRequestException('ID người dùng không hợp lệ');
     if (!Types.ObjectId.isValid(examId))
-      throw new BadRequestException('Invalid Exam ID');
+      throw new BadRequestException('ID đề thi không hợp lệ');
 
-    // 1. Fetch Exam
     const exam = await this.examRepository.findById(examId);
-    if (!exam) throw new NotFoundException('Exam not found');
+    if (!exam) throw new NotFoundException('Không tìm thấy đề thi');
 
-    // 2. Score Calculation (Trusting client counts as per "Firebase structure" requirement, but saving evaluated answers for detail)
-    const score =
-      totalQuestions > 0
-        ? Math.round((correctCount / totalQuestions) * 100)
-        : 0;
+    // Tính điểm dựa trên số liệu client gửi lên (Firebase style)
+    const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
 
-    // Optional: Evaluate answers for history detail if userAnswers is provided
-    const evaluatedAnswers = userAnswers.map((answer) => ({
-      questionId: new Types.ObjectId(answer.questionId),
-      chosenOption: answer.chosenOption,
-      isCorrect: false, // We'd need to fetch questions to verify this properly
-      displayOrder: answer.displayOrder || [],
-    }));
+    // Vẫn cần check DB để biết chính xác CÂU NÀO sai để đưa vào Mistake Bank
+    const questionIds = userAnswers.map(a => new Types.ObjectId(a.questionId));
+    const questions = await this.questionModel.find({ _id: { $in: questionIds } }).exec();
+    const questionMap = new Map(questions.map(q => [q._id.toString(), q]));
+    
+    const missingQuestions: string[] = [];
+    const evaluatedAnswers = userAnswers.map((answer) => {
+      const dbQuestion = questionMap.get(answer.questionId);
+      
+      // Kiểm tra đáp án đúng từ mảng options
+      const isCorrect = dbQuestion?.options.find(o => o.key === answer.chosenOption)?.isCorrect === true;
+      
+      if (!isCorrect) missingQuestions.push(answer.questionId);
 
-    // 3. Save History
+      return {
+        questionId: new Types.ObjectId(answer.questionId),
+        chosenOption: answer.chosenOption,
+        isCorrect,
+        displayOrder: answer.displayOrder || [],
+      };
+    });
+
+    // Lưu các câu sai vào Mistake Bank
+    if (missingQuestions.length > 0) {
+      await this.wrongQuestionsService.addWrongQuestions(userId, missingQuestions, examId);
+    }
+
+    // Lưu lịch sử
     const history = new this.examHistoryModel({
       userId: new Types.ObjectId(userId),
       examId: new Types.ObjectId(examId),
       score,
-      totalQuestions: totalQuestions,
+      totalQuestions,
       correctQuestions: correctCount,
-      timeTakenSeconds: timeTakenSeconds,
+      timeTakenSeconds,
       answers: evaluatedAnswers,
       startedAt: startedAt ? new Date(startedAt) : new Date(),
       submittedAt: new Date(),
@@ -135,7 +162,6 @@ export class ExamService {
 
     await history.save();
 
-    // 4. Return Result
     return {
       examId: examId,
       examName: exam.name,
@@ -148,7 +174,9 @@ export class ExamService {
   }
 
   async getMyHistory(userId: string): Promise<ExamHistoryResponseDto[]> {
-    if (!Types.ObjectId.isValid(userId)) return [];
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    }
 
     const histories = await this.examHistoryModel
       .find({ userId: new Types.ObjectId(userId) })
@@ -176,8 +204,10 @@ export class ExamService {
     userId: string,
     examId: string,
   ): Promise<ExamHistoryResponseDto[]> {
-    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(examId))
-      return [];
+    if (!Types.ObjectId.isValid(userId))
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    if (!Types.ObjectId.isValid(examId))
+      throw new BadRequestException('ID đề thi không hợp lệ');
 
     const histories = await this.examHistoryModel
       .find({
@@ -205,7 +235,7 @@ export class ExamService {
 
   async getExamStatistics(userId: string): Promise<ExamStatisticsResponseDto> {
     if (!Types.ObjectId.isValid(userId)) {
-      return { totalExams: 0, averageScore: 0, passRate: 0 };
+      throw new BadRequestException('ID người dùng không hợp lệ');
     }
 
     const stats = await this.examHistoryModel.aggregate([
@@ -236,7 +266,7 @@ export class ExamService {
     };
   }
 
-  async getHistoryDetail(historyId: string, userId: string) {
+  async getHistoryDetail(historyId: string, userId: string): Promise<any> {
     if (!Types.ObjectId.isValid(historyId)) {
       throw new BadRequestException('ID lịch sử bài làm không hợp lệ');
     }
@@ -258,3 +288,4 @@ export class ExamService {
     return result[0];
   }
 }
+

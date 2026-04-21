@@ -52,7 +52,7 @@ export class AuthService {
 
     const tokens = await this.generateAndStoreTokens(user);
     return { user: mapToUserDto(user), tokens };
-  }
+  } 
 
   async login(dto: LoginRequestDto): Promise<AuthResponse> {
     const user = await this.userRepository.findByEmail(dto.email);
