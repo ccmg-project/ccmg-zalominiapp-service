@@ -13,7 +13,7 @@ export class WrongQuestionsController {
   @Get()
   @ApiOperation({ summary: 'Lấy danh sách các câu hỏi hay làm sai' })
   @ApiOkResponse({ description: 'Lấy danh sách thành công' })
-  async getMyMistakes(@Req() req: any, @CurrentUser('id') userId: string) {
+  async getMyMistakes(@Req() req: Request, @CurrentUser('id') userId: string) {
     const result = await this.service.getMyWrongQuestions(userId);
     return ApiResponse.success(result, 'Lấy danh sách câu hỏi sai thành công', HttpStatus.OK, req.url);
   }
@@ -21,7 +21,7 @@ export class WrongQuestionsController {
   @Get('statistics')
   @ApiOperation({ summary: 'Lấy thống kê Mistake Bank' })
   @ApiOkResponse({ description: 'Lấy thống kê thành công' })
-  async getStats(@Req() req: any, @CurrentUser('id') userId: string) {
+  async getStats(@Req() req: Request, @CurrentUser('id') userId: string) {
     const result = await this.service.getMyStatistics(userId);
     return ApiResponse.success(result, 'Lấy thống kê thành công', HttpStatus.OK, req.url);
   }
@@ -31,7 +31,7 @@ export class WrongQuestionsController {
   @ApiOperation({ summary: 'Làm lại một câu hỏi sai' })
   @ApiParam({ name: 'id', description: 'ID của bản ghi WrongQuestion (không phải ID của Question gốc)' })
   async submitRetry(
-    @Req() req: any,
+    @Req() req: Request,
     @CurrentUser('id') userId: string,
     @Param('id') id: string,
     @Body('chosenOption') chosenOption: string,
@@ -47,7 +47,7 @@ export class WrongQuestionsController {
 
   @Post('sync')
   @ApiOperation({ summary: 'Đồng bộ câu hỏi sai từ lịch sử thi cũ' })
-  async syncOldData(@Req() req: any) {
+  async syncOldData(@Req() req: Request) {
     const result = await this.service.syncFromExistingHistory();
     return ApiResponse.success(result, 'Đồng bộ dữ liệu thành công', HttpStatus.OK, req.url);
   }
