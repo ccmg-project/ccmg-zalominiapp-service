@@ -68,7 +68,7 @@ export class ExamController {
   @Permissions('read:exams')
   @HttpCode(HttpStatus.OK)
   async getMyHistory(@Req() req: any) {
-    const userId = req.user.sub;
+    const userId = req.user.id;
     const result = await this.examService.getMyHistory(userId);
     return ApiResponse.success(
       result,
@@ -82,7 +82,7 @@ export class ExamController {
   @HttpCode(HttpStatus.OK)
   @Permissions('read:exams')
   async getStats(@Req() req: any) {
-    const result = await this.examService.getExamStatistics(req.user.sub);
+    const result = await this.examService.getExamStatistics(req.user.id);
     return ApiResponse.success(
       result,
       'Lấy thống kê thi thành công',
@@ -99,7 +99,7 @@ export class ExamController {
     @Param('examId') examId: string,
     @Body() submitExamDto: SubmitExamDto,
   ) {
-    const userId = req.user.sub;
+    const userId = req.user.id;
     const result = await this.examService.submitExam(
       userId,
       examId,
@@ -132,7 +132,7 @@ export class ExamController {
   @Permissions('read:exams')
   async getExamHistory(@Req() req: any, @Param('examId') examId: string) {
     const result = await this.examService.getMyHistoryByExam(
-      req.user.sub,
+      req.user.id,
       examId,
     );
     return ApiResponse.success(
@@ -177,7 +177,7 @@ export class ExamController {
   @HttpCode(HttpStatus.OK)
   @Permissions('read:exams')
   async getHistoryDetail(@Req() req: any, @Param('id') id: string) {
-    const result = await this.examService.getHistoryDetail(id, req.user.sub);
+    const result = await this.examService.getHistoryDetail(id, req.user.id);
     return ApiResponse.success(
       result,
       'Lấy chi tiết lịch sử thi thành công',

@@ -18,7 +18,7 @@ class AnswerDto {
 
   @ApiProperty({ example: 'A', description: 'Đáp án người dùng chọn' })
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   chosenOption: string;
 
   @ApiPropertyOptional({
