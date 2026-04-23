@@ -93,8 +93,8 @@ const RESOURCES = [
   'permissions',
 ] as const;
 
-type Action = typeof ACTIONS[number];
-type Resource = typeof RESOURCES[number];
+type Action = (typeof ACTIONS)[number];
+type Resource = (typeof RESOURCES)[number];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -124,7 +124,10 @@ async function seedRoles(): Promise<{ adminRole: any; userRole: any }> {
 
   const [adminRole, userRole] = await Promise.all(
     roleDefs.map((r) =>
-      RoleModel.findOneAndUpdate({ name: r.name }, r, { upsert: true, new: true }),
+      RoleModel.findOneAndUpdate({ name: r.name }, r, {
+        upsert: true,
+        new: true,
+      }),
     ),
   );
 
@@ -134,14 +137,26 @@ async function seedRoles(): Promise<{ adminRole: any; userRole: any }> {
   return { adminRole, userRole };
 }
 
-async function seedPermissions(adminRoleId: Types.ObjectId, userRoleId: Types.ObjectId) {
+async function seedPermissions(
+  adminRoleId: Types.ObjectId,
+  userRoleId: Types.ObjectId,
+) {
   section('Permissions');
 
   // Admin: full CRUD on every resource
-  const adminPerms: { roleId: Types.ObjectId; action: Action; resource: Resource; allowed: boolean }[] =
-    RESOURCES.flatMap((resource) =>
-      ACTIONS.map((action) => ({ roleId: adminRoleId, action, resource, allowed: true })),
-    );
+  const adminPerms: {
+    roleId: Types.ObjectId;
+    action: Action;
+    resource: Resource;
+    allowed: boolean;
+  }[] = RESOURCES.flatMap((resource) =>
+    ACTIONS.map((action) => ({
+      roleId: adminRoleId,
+      action,
+      resource,
+      allowed: true,
+    })),
+  );
 
   // User: read-only on every resource
   const userPerms = RESOURCES.map((resource) => ({
@@ -160,9 +175,18 @@ async function seedPermissions(adminRoleId: Types.ObjectId, userRoleId: Types.Ob
   }));
 
   const result = await PermissionModel.bulkWrite(ops);
-  log('✅', `admin permissions upserted: ${ACTIONS.length * RESOURCES.length} (full CRUD × ${RESOURCES.length} resources)`);
-  log('✅', `user  permissions upserted: ${RESOURCES.length} (read × ${RESOURCES.length} resources)`);
-  log('📊', `bulkWrite → upserted: ${result.upsertedCount}, modified: ${result.modifiedCount}`);
+  log(
+    '✅',
+    `admin permissions upserted: ${ACTIONS.length * RESOURCES.length} (full CRUD × ${RESOURCES.length} resources)`,
+  );
+  log(
+    '✅',
+    `user  permissions upserted: ${RESOURCES.length} (read × ${RESOURCES.length} resources)`,
+  );
+  log(
+    '📊',
+    `bulkWrite → upserted: ${result.upsertedCount}, modified: ${result.modifiedCount}`,
+  );
 }
 
 async function seedUsers(): Promise<{
@@ -184,11 +208,15 @@ async function seedUsers(): Promise<{
       phoneNumber: '0900000001',
       gender: 'male',
       provider: 'email',
-      avatar: 'https://ui-avatars.com/api/?name=Admin&background=FF6B35&color=fff',
+      avatar:
+        'https://ui-avatars.com/api/?name=Admin&background=FF6B35&color=fff',
     },
     { upsert: true, new: true },
   );
-  log('✅', `admin user  → ${adminUser!._id}  (email: admin@ccmg.vn / Admin@123)`);
+  log(
+    '✅',
+    `admin user  → ${adminUser!._id}  (email: admin@ccmg.vn / Admin@123)`,
+  );
 
   const emailUser = await UserModel.findOneAndUpdate(
     { email: 'nguyen.van.an@gmail.com' },
@@ -200,11 +228,15 @@ async function seedUsers(): Promise<{
       gender: 'male',
       bod: new Date('2000-05-15'),
       provider: 'email',
-      avatar: 'https://ui-avatars.com/api/?name=Nguyen+Van+An&background=4A90E2&color=fff',
+      avatar:
+        'https://ui-avatars.com/api/?name=Nguyen+Van+An&background=4A90E2&color=fff',
     },
     { upsert: true, new: true },
   );
-  log('✅', `email user  → ${emailUser!._id}  (email: nguyen.van.an@gmail.com / User@123)`);
+  log(
+    '✅',
+    `email user  → ${emailUser!._id}  (email: nguyen.van.an@gmail.com / User@123)`,
+  );
 
   const zaloUser = await UserModel.findOneAndUpdate(
     { zaloId: 'zalo_sample_001' },
@@ -215,7 +247,8 @@ async function seedUsers(): Promise<{
       gender: 'female',
       bod: new Date('1998-08-20'),
       provider: 'zalo',
-      avatar: 'https://ui-avatars.com/api/?name=Tran+Thi+Binh&background=7ED321&color=fff',
+      avatar:
+        'https://ui-avatars.com/api/?name=Tran+Thi+Binh&background=7ED321&color=fff',
     },
     { upsert: true, new: true },
   );
@@ -234,9 +267,21 @@ async function seedUserRoles(
   section('UserRoles');
 
   const mappings = [
-    { userId: adminUser._id, roleId: adminRole._id, label: 'admin → admin role' },
-    { userId: emailUser._id, roleId: userRole._id,  label: 'emailUser → user role' },
-    { userId: zaloUser._id,  roleId: userRole._id,  label: 'zaloUser  → user role' },
+    {
+      userId: adminUser._id,
+      roleId: adminRole._id,
+      label: 'admin → admin role',
+    },
+    {
+      userId: emailUser._id,
+      roleId: userRole._id,
+      label: 'emailUser → user role',
+    },
+    {
+      userId: zaloUser._id,
+      roleId: userRole._id,
+      label: 'zaloUser  → user role',
+    },
   ];
 
   const ops = mappings.map((m) => ({

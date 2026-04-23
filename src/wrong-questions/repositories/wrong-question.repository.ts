@@ -31,14 +31,31 @@ export class WrongQuestionRepository {
     );
   }
 
-  async findPendingByUser(userId: string): Promise<WrongQuestion[]> {
-    return this.model
-      .find({
+  async findPendingByUser(
+    userId: string,
+    page: number = 1,
+    limit: number = 20,
+  ): Promise<{ data: WrongQuestion[]; total: number }> {
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.model
+        .find({
+          userId: new Types.ObjectId(userId),
+          status: WrongQuestionStatus.PENDING,
+        })
+        .populate('questionId')
+        .sort({ createdAt: -1 }) // Sắp xếp mới nhất lên đầu
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments({
         userId: new Types.ObjectId(userId),
         status: WrongQuestionStatus.PENDING,
-      })
-      .populate('questionId')
-      .exec();
+      }),
+    ]);
+
+    return { data, total };
   }
 
   async incrementAttempts(id: string): Promise<void> {
@@ -51,15 +68,11 @@ export class WrongQuestionRepository {
     });
   }
 
-  async delete(id: string): Promise<void> {
-    await this.model.findByIdAndDelete(id);
-  }
-
   async findById(id: string): Promise<WrongQuestionDocument | null> {
     return this.model.findById(id).populate('questionId').exec();
   }
 
-  async getStatistics(userId: string) {
+  async getStatistics(userId: string): Promise<{ total: number; pending: number; solved: number }> {
     const stats = await this.model.aggregate([
       { $match: { userId: new Types.ObjectId(userId) } },
       {
