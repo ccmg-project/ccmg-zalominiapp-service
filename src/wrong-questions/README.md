@@ -9,7 +9,7 @@ Module này quản lý "Ngân hàng câu hỏi sai" (Mistake Bank), giúp ngư�
 - Tự động lưu các câu hỏi trả lời sai sau khi nộp bài thi (`ExamService`).
 - Cung cấp danh sách các câu hỏi đang bị sai (trạng thái `PENDING`).
 - Cho phép người dùng làm lại (Retry) các câu hỏi này.
-- Nếu trả lời đúng khi làm lại, câu hỏi sẽ được xóa khỏi ngân hàng câu hỏi sai (hoặc đánh dấu là hoàn thành).
+- Nếu trả lời đúng khi làm lại, câu hỏi sẽ được đánh dấu là hoàn thành (`SOLVED`).
 - Theo dõi số lần làm lại của từng câu hỏi.
 - Thống kê số lượng câu hỏi sai và đã giải quyết.
 
@@ -19,6 +19,8 @@ Module này quản lý "Ngân hàng câu hỏi sai" (Mistake Bank), giúp ngư�
 
 ```
 wrong-questions/
+├── dto/
+│   └── submit-answer.dto.ts
 ├── repositories/
 │   └── wrong-question.repository.ts
 ├── schemas/
@@ -40,11 +42,17 @@ Base URL: `http://localhost:8001/v1/wrong-questions`
 Tất cả các endpoint yêu cầu `Authorization: Bearer <access_token>`.
 
 ### GET `/` 🔒
-Lấy danh sách các câu hỏi đang bị sai của người dùng hiện tại.
+Lấy danh sách các câu hỏi đang bị sai của người dùng hiện tại (có phân trang).
+
+- **Permissions**: `read:wrong-questions`
+- **Query Params**:
+  - `page`: Số trang (mặc định: 1)
+  - `limit`: Số bản ghi mỗi trang (mặc định: 20, tối đa: 100)
 
 **Response `200`**
 ```json
 {
+    "statusCode": 200,
     "success": true,
     "data": [
         {
@@ -57,9 +65,15 @@ Lấy danh sách các câu hỏi đang bị sai của người dùng hiện tạ
             },
             "attempts": 2,
             "status": "PENDING",
-            "createdAt": "2024-04-22T..."
+            "createdAt": "2024-04-22T...",
+            "originalExamId": "..."
         }
     ],
+    "meta": {
+        "total": 50,
+        "page": 1,
+        "limit": 20
+    },
     "message": "Lấy danh sách câu hỏi sai thành công"
 }
 ```
@@ -69,9 +83,12 @@ Lấy danh sách các câu hỏi đang bị sai của người dùng hiện tạ
 ### GET `/statistics` 🔒
 Lấy thống kê về Mistake Bank của người dùng.
 
+- **Permissions**: `read:wrong-questions`
+
 **Response `200`**
 ```json
 {
+    "statusCode": 200,
     "success": true,
     "data": {
         "total": 15,
@@ -87,7 +104,8 @@ Lấy thống kê về Mistake Bank của người dùng.
 ### POST `/:id/submit` 🔒
 Làm lại một câu hỏi sai.
 
-- `id`: Là ID của bản ghi `WrongQuestion` (không phải ID của Question gốc).
+- **Permissions**: `update:wrong-questions`
+- **Params**: `id` là ID của bản ghi `WrongQuestion` (không phải ID của Question gốc).
 
 **Request body**
 ```json
@@ -99,6 +117,7 @@ Làm lại một câu hỏi sai.
 **Response `200` (Nếu đúng)**
 ```json
 {
+    "statusCode": 200,
     "success": true,
     "data": {
         "success": true,
@@ -108,26 +127,17 @@ Làm lại một câu hỏi sai.
 }
 ```
 
-**Response `200` (Nếu sai)**
-```json
-{
-    "success": true,
-    "data": {
-        "success": false,
-        "message": "Rất tiếc, bạn vẫn chọn chưa đúng. Hãy thử lại nhé!"
-    },
-    "message": "Câu trả lời chưa chính xác"
-}
-```
-
 ---
 
 ### POST `/sync` 🔒
-Đồng bộ câu hỏi sai từ lịch sử thi cũ (`ExamHistory`). Hữu ích khi hệ thống mới được triển khai và cần nạp dữ liệu từ các bài thi trước đó.
+Đồng bộ câu hỏi sai từ lịch sử thi cũ (`ExamHistory`).
+
+- **Permissions**: `update:wrong-questions` (Dành cho Admin/Hệ thống)
 
 **Response `200`**
 ```json
 {
+    "statusCode": 200,
     "success": true,
     "data": {
         "success": true,
@@ -143,10 +153,11 @@ Làm lại một câu hỏi sai.
 ## Logics Đặc biệt
 
 ### Upsert Logic
-Mỗi `(userId, questionId)` là duy nhất trong Mistake Bank. Nếu người dùng làm sai cùng một câu hỏi ở nhiều bài thi khác nhau, hệ thống sẽ chỉ cập nhật `originalExamId` lần cuối cùng chứ không tạo bản ghi mới.
+Mỗi `(userId, questionId)` là duy nhất trong Mistake Bank. Nếu người dùng làm sai cùng một câu hỏi ở nhiều bài thi khác nhau, hệ thống sẽ chỉ cập nhật `originalExamId` lần cuối cùng chứ không tạo bản ghi mới. Điều này giúp tránh làm loãng danh sách câu hỏi sai.
 
 ### Tự động hóa
 Trong `ExamService.submitExam`, sau khi đánh giá bài làm, hệ thống sẽ tự động gọi `wrongQuestionsService.addWrongQuestions()` để đẩy các câu sai vào bank.
 
-### Hoàn thành câu hỏi
-Hiện tại, khi người dùng trả lời đúng ở chế độ Retry, hệ thống sẽ **xóa (Delete)** bản ghi khỏi bank để người dùng tập trung vào các câu còn lại. (Có thể thay đổi thành chuyển sang trạng thái `SOLVED` nếu cần lưu dấu vết).
+### Trạng thái câu hỏi
+- **PENDING**: Câu hỏi đang đợi người dùng giải quyết.
+- **SOLVED**: Người dùng đã trả lời đúng ở chế độ Retry. Khi ở trạng thái này, câu hỏi sẽ không xuất hiện trong danh sách luyện tập thông thường nhưng vẫn lưu lại dấu vết để thống kê.
