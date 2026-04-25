@@ -18,6 +18,9 @@ export class ExamHistoryResponseDto {
   score: number;
 
   @IsNotEmpty()
+  isPassed: boolean;
+
+  @IsNotEmpty()
   @IsNumber()
   totalQuestions: number;
 
