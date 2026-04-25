@@ -286,7 +286,7 @@ export class ExamService {
           totalExams: { $sum: 1 },
           avgScore: { $avg: '$score' },
           passedExams: {
-            $sum: { $cond: [{ $gte: ['$score', 70] }, 1, 0] },
+            $sum: { $cond: [{ $eq: ['$isPassed', true] }, 1, 0] },
           },
         },
       },

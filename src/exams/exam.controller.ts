@@ -119,10 +119,6 @@ export class ExamController {
       },
     },
   })
-
-  @Get('exams/statistics')
-  @HttpCode(HttpStatus.OK)
-  @Permissions('read:exams')
   async getStats(@Req() req: Request, @CurrentUser('id') userId: string) {
     const result = await this.examService.getExamStatistics(userId);
     return ApiResponse.success(

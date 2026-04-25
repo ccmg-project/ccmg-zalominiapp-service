@@ -35,6 +35,7 @@ export class Exam {
         questionId: { type: Types.ObjectId, ref: 'Question', required: true },
       },
     ],
+    required: true,
   })
   questions: { order: number; questionId: Types.ObjectId }[];
 }
