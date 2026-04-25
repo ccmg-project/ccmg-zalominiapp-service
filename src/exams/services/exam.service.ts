@@ -6,7 +6,7 @@ import {
 import { ExamRepository } from '../repositories/exam.repository';
 import { CreateExamDto } from '../dto/create-exam.dto';
 import { UpdateExamDto } from '../dto/update-exam.dto';
-import { ExamCategory } from '../schemas/exam.schema';
+import { Exam, ExamCategory } from '../schemas/exam.schema';
 import { Types, Model } from 'mongoose';
 import { SubmitExamDto } from '../dto/submit-exam.dto';
 import { ExamHistoryResponseDto } from '../dto/get-exam-history.dto';
@@ -30,7 +30,7 @@ export class ExamService {
     private examHistoryModel: Model<ExamHistoryDocument>,
   ) {}
 
-  create(createExamDto: CreateExamDto) {
+  async createExam(createExamDto: CreateExamDto): Promise<Exam> {
     const examData = {
       ...createExamDto,
       questions: createExamDto.questions.map((q) => ({
@@ -41,24 +41,28 @@ export class ExamService {
     return this.examRepository.create(examData);
   }
 
-  findAll() {
+  async getAllExams(): Promise<Exam[]> {
     return this.examRepository.findAll();
   }
 
-  findByCategory(category: ExamCategory) {
+  async getExamsByCategory(category: ExamCategory): Promise<Exam[]> {
     return this.examRepository.findByCategory(category);
   }
 
-  findOne(id: string) {
+  async getExamById(id: string): Promise<Exam> {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+      throw new BadRequestException('ID đề thi không hợp lệ');
     }
-    return this.examRepository.findById(id);
+    const exam = await this.examRepository.findById(id);
+    if (!exam) {
+      throw new NotFoundException(`Không tìm thấy đề thi với ID ${id}`);
+    }
+    return exam;
   }
 
-  update(id: string, updateExamDto: UpdateExamDto) {
+  async updateExam(id: string, updateExamDto: UpdateExamDto): Promise<Exam> {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+      throw new BadRequestException('ID đề thi không hợp lệ');
     }
     const updateData: any = { ...updateExamDto };
 
@@ -69,78 +73,136 @@ export class ExamService {
       }));
     }
 
-    return this.examRepository.update(id, updateData);
+    const updated = await this.examRepository.update(id, updateData);
+    if (!updated) {
+      throw new NotFoundException(`Không tìm thấy đề thi với ID ${id}`);
+    }
+    return updated;
   }
 
-  remove(id: string) {
+  async deleteExam(id: string): Promise<void> {
     if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(`Exam with ID ${id} not found (Invalid ID)`);
+      throw new BadRequestException('ID đề thi không hợp lệ');
     }
-    return this.examRepository.delete(id);
+    const result = await this.examRepository.delete(id);
+    if (!result) {
+      throw new NotFoundException(`Không tìm thấy đề thi với ID ${id}`);
+    }
   }
 
   async submitExam(
     userId: string,
     targetExamId: string,
     submitExamDto: SubmitExamDto,
-  ) {
-    const {
-      userAnswers,
-      startedAt,
-      correctCount,
-      totalQuestions,
-      timeTakenSeconds,
-    } = submitExamDto;
+  ): Promise<any> {
+    const { userAnswers, startedAt, timeTakenSeconds, questionOrder } =
+      submitExamDto;
     const examId = targetExamId;
 
-    // Validate ObjectIDs
-    if (!Types.ObjectId.isValid(userId))
-      throw new BadRequestException('Invalid User ID');
-    if (!Types.ObjectId.isValid(examId))
-      throw new BadRequestException('Invalid Exam ID');
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    }
+    if (!Types.ObjectId.isValid(examId)) {
+      throw new BadRequestException('ID đề thi không hợp lệ');
+    }
 
-    // 1. Fetch Exam
     const exam = await this.examRepository.findById(examId);
-    if (!exam) throw new NotFoundException('Exam not found');
+    if (!exam) {
+      throw new NotFoundException('Không tìm thấy đề thi');
+    }
 
-    // 2. Score Calculation (Trusting client counts as per "Firebase structure" requirement, but saving evaluated answers for detail)
+    // Lấy danh sách câu hỏi thực tế từ DB để đảm bảo tính chính xác (Snapshot)
+    // Ưu tiên lấy theo questionOrder nếu có, nếu không lấy theo cấu trúc đề thi
+    // Thu thập tất cả ID câu hỏi liên quan để truy vấn một lần
+    const userAnswerIds = userAnswers.map((a) => a.questionId);
+    const orderIds = questionOrder || [];
+    const examQuestionIds = exam.questions.map((q) => q.questionId.toString());
+
+    // Sử dụng Set để lấy danh sách ID duy nhất
+    const uniqueIds = Array.from(
+      new Set([...userAnswerIds, ...orderIds, ...examQuestionIds]),
+    ).filter((id) => Types.ObjectId.isValid(id));
+
+    const dbQuestions = await this.questionModel
+      .find({ _id: { $in: uniqueIds.map((id) => new Types.ObjectId(id)) } })
+      .lean()
+      .exec();
+
+    const questionMap = new Map(
+      dbQuestions.map((q) => [q._id.toString(), q]),
+    );
+
+    const targetQuestionIds =
+      questionOrder && questionOrder.length > 0
+        ? questionOrder.map((id) => new Types.ObjectId(id))
+        : exam.questions.map((q) => q.questionId);
+
+    const targetQuestionIdSet = new Set(
+      targetQuestionIds.map((id) => id.toString()),
+    );
+
+    let correctCount = 0;
+    const evaluatedAnswers = userAnswers.map((answer) => {
+      const dbQuestion = questionMap.get(answer.questionId);
+      if (!dbQuestion) {
+        throw new BadRequestException(
+          `Câu hỏi ${answer.questionId} không tồn tại trong hệ thống`,
+        );
+      }
+
+      const correctOption = dbQuestion.options.find((o) => o.isCorrect);
+      const isCorrect = answer.chosenOption === correctOption?.key;
+
+      // Chỉ tính điểm nếu câu hỏi này nằm trong danh sách câu hỏi của đề thi/phiên thi này
+      if (isCorrect && targetQuestionIdSet.has(answer.questionId)) {
+        correctCount++;
+      }
+
+      // Tạo snapshot cho câu hỏi tại thời điểm làm bài
+      return {
+        questionId: dbQuestion._id,
+        chosenOption: answer.chosenOption || '',
+        isCorrect,
+        displayOrder: answer.displayOrder || [],
+        questionSnapshot: {
+          content: dbQuestion.content,
+          options: dbQuestion.options.map((o) => ({
+            key: o.key,
+            text: o.text,
+            isCorrect: o.isCorrect,
+          })),
+          explanation: dbQuestion.explanation,
+        },
+      };
+    });
+
+
+    const totalQuestions = targetQuestionIds.length;
     const score =
-      totalQuestions > 0
-        ? Math.round((correctCount / totalQuestions) * 100)
-        : 0;
+      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    const isPassed = score >= 70;
 
-    // Optional: Evaluate answers for history detail if userAnswers is provided
-    const evaluatedAnswers = userAnswers.map((answer) => ({
-      questionId: new Types.ObjectId(answer.questionId),
-      chosenOption: answer.chosenOption,
-      isCorrect: false, // We'd need to fetch questions to verify this properly
-      displayOrder: answer.displayOrder || [],
-    }));
-
-    // 3. Save History
     const history = new this.examHistoryModel({
       userId: new Types.ObjectId(userId),
       examId: new Types.ObjectId(examId),
       score,
-      totalQuestions: totalQuestions,
+      totalQuestions,
       correctQuestions: correctCount,
-      timeTakenSeconds: timeTakenSeconds,
+      isPassed,
+      timeTakenSeconds,
       answers: evaluatedAnswers,
       startedAt: startedAt ? new Date(startedAt) : new Date(),
       submittedAt: new Date(),
-      questionOrder: submitExamDto.questionOrder
-        ? submitExamDto.questionOrder.map((id) => new Types.ObjectId(id))
-        : undefined,
+      questionOrder: targetQuestionIds,
     });
 
     await history.save();
 
-    // 4. Return Result
     return {
       examId: examId,
       examName: exam.name,
       score,
-      isPassed: score >= 70,
+      isPassed,
       correctCount,
       totalQuestions,
       timeTakenSeconds,
@@ -148,7 +210,9 @@ export class ExamService {
   }
 
   async getMyHistory(userId: string): Promise<ExamHistoryResponseDto[]> {
-    if (!Types.ObjectId.isValid(userId)) return [];
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    }
 
     const histories = await this.examHistoryModel
       .find({ userId: new Types.ObjectId(userId) })
@@ -164,6 +228,7 @@ export class ExamService {
         examId: exam?._id?.toString() || history.examId.toString(),
         examName: exam?.name || 'Deleted Exam',
         score: history.score,
+        isPassed: history.isPassed,
         totalQuestions: history.totalQuestions,
         correctCount: history.correctQuestions,
         timeTakenSeconds: history.timeTakenSeconds || 0,
@@ -176,8 +241,10 @@ export class ExamService {
     userId: string,
     examId: string,
   ): Promise<ExamHistoryResponseDto[]> {
-    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(examId))
-      return [];
+    if (!Types.ObjectId.isValid(userId))
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    if (!Types.ObjectId.isValid(examId))
+      throw new BadRequestException('ID đề thi không hợp lệ');
 
     const histories = await this.examHistoryModel
       .find({
@@ -195,6 +262,7 @@ export class ExamService {
         examId: exam?._id?.toString() || history.examId.toString(),
         examName: exam?.name || 'Deleted Exam',
         score: history.score,
+        isPassed: history.isPassed,
         totalQuestions: history.totalQuestions,
         correctCount: history.correctQuestions,
         timeTakenSeconds: history.timeTakenSeconds || 0,
@@ -205,7 +273,7 @@ export class ExamService {
 
   async getExamStatistics(userId: string): Promise<ExamStatisticsResponseDto> {
     if (!Types.ObjectId.isValid(userId)) {
-      return { totalExams: 0, averageScore: 0, passRate: 0 };
+      throw new BadRequestException('ID người dùng không hợp lệ');
     }
 
     const stats = await this.examHistoryModel.aggregate([
@@ -236,7 +304,7 @@ export class ExamService {
     };
   }
 
-  async getHistoryDetail(historyId: string, userId: string) {
+  async getHistoryDetail(historyId: string, userId: string): Promise<any> {
     if (!Types.ObjectId.isValid(historyId)) {
       throw new BadRequestException('ID lịch sử bài làm không hợp lệ');
     }
