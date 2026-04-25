@@ -8,7 +8,7 @@ class AnswerHistory {
   @Prop({ type: Types.ObjectId, ref: 'Question', required: true })
   questionId: Types.ObjectId;
 
-  @Prop({ required: true })
+  @Prop({ required: false, default: '' })
   chosenOption: string;
 
   @Prop({ required: true })
