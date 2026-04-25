@@ -31,8 +31,8 @@ import { CreateExamDto } from './dto/create-exam.dto';
 import { UpdateExamDto } from './dto/update-exam.dto';
 import { ExamCategory } from './schemas/exam.schema';
 import { ApiResponse } from '../common/response/api-response';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from 'src/permissions/decorators/permission.decorator';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth()
@@ -119,6 +119,10 @@ export class ExamController {
       },
     },
   })
+
+  @Get('exams/statistics')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:exams')
   async getStats(@Req() req: Request, @CurrentUser('id') userId: string) {
     const result = await this.examService.getExamStatistics(userId);
     return ApiResponse.success(
@@ -256,7 +260,10 @@ export class ExamController {
     @CurrentUser('id') userId: string,
     @Param('examId') examId: string,
   ) {
-    const result = await this.examService.getMyHistoryByExam(userId, examId);
+    const result = await this.examService.getMyHistoryByExam(
+      userId,
+      examId,
+    );
     return ApiResponse.success(
       result,
       'Lấy lịch sử của đề thi thành công',
