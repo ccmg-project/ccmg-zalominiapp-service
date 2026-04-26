@@ -225,7 +225,7 @@ export class ExamService {
 
       return {
         id: history._id.toString(),
-        examId: exam?._id?.toString() || history.examId.toString(),
+        examId: exam?._id?.toString() || history.examId?.toString(),
         examName: exam?.name || 'Deleted Exam',
         score: history.score,
         isPassed: history.isPassed,
@@ -259,7 +259,7 @@ export class ExamService {
       const exam = history.examId as any;
       return {
         id: history._id.toString(),
-        examId: exam?._id?.toString() || history.examId.toString(),
+        examId: exam?._id?.toString() || history.examId?.toString(),
         examName: exam?.name || 'Deleted Exam',
         score: history.score,
         isPassed: history.isPassed,
