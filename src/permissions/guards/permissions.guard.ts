@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
@@ -66,10 +67,16 @@ export class PermissionGuard implements CanActivate {
 
     // ── 4. Admin bypass via User.roles[] string array (set at register/seed) ─
     //   Avoids an extra Role collection query for the common admin case.
-    const roleIds = await this.userRoleRepo.findRoleIdsByUserId(userId);
+    let roleIds = await this.userRoleRepo.findRoleIdsByUserId(userId);
 
-    if (!roleIds.length) {
-      throw new ForbiddenException('Người dùng chưa được gán vai trò');
+    if (!roleIds || roleIds.length < 1) {
+      const userRole = await this.roleRepo.findByName('user');
+      if (!userRole) {
+        throw new InternalServerErrorException(
+          'Vai trò người dùng chưa được tạo!',
+        );
+      }
+      roleIds = [userRole._id];
     }
 
     const roles = await this.roleRepo.findByIds(roleIds);
