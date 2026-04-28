@@ -97,67 +97,105 @@ export class ExamService {
     targetExamId: string,
     submitExamDto: SubmitExamDto,
   ): Promise<any> {
-    const {
-      userAnswers,
-      startedAt,
-      correctCount, // Lấy trực tiếp từ client
-      totalQuestions, // Lấy trực tiếp từ client
-      timeTakenSeconds,
-    } = submitExamDto;
+    const { userAnswers, startedAt, timeTakenSeconds, questionOrder } =
+      submitExamDto;
     const examId = targetExamId;
 
-    if (!Types.ObjectId.isValid(userId))
+    if (!Types.ObjectId.isValid(userId)) {
       throw new BadRequestException('ID người dùng không hợp lệ');
-    if (!Types.ObjectId.isValid(examId))
+    }
+    if (!Types.ObjectId.isValid(examId)) {
       throw new BadRequestException('ID đề thi không hợp lệ');
+    }
 
     const exam = await this.examRepository.findById(examId);
-    if (!exam) throw new NotFoundException('Không tìm thấy đề thi');
+    if (!exam) {
+      throw new NotFoundException('Không tìm thấy đề thi');
+    }
 
-    // Tính điểm dựa trên số liệu client gửi lên (Firebase style)
-    const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    // Lấy danh sách câu hỏi thực tế từ DB để đảm bảo tính chính xác (Snapshot)
+    // Ưu tiên lấy theo questionOrder nếu có, nếu không lấy theo cấu trúc đề thi
+    // Thu thập tất cả ID câu hỏi liên quan để truy vấn một lần
+    const userAnswerIds = userAnswers.map((a) => a.questionId);
+    const orderIds = questionOrder || [];
+    const examQuestionIds = exam.questions.map((q) => q.questionId.toString());
 
-    // Vẫn cần check DB để biết chính xác CÂU NÀO sai để đưa vào Mistake Bank
-    const questionIds = userAnswers.map(a => new Types.ObjectId(a.questionId));
-    const questions = await this.questionModel.find({ _id: { $in: questionIds } }).exec();
-    const questionMap = new Map(questions.map(q => [q._id.toString(), q]));
-    
-    const missingQuestions: string[] = [];
+    // Sử dụng Set để lấy danh sách ID duy nhất
+    const uniqueIds = Array.from(
+      new Set([...userAnswerIds, ...orderIds, ...examQuestionIds]),
+    ).filter((id) => Types.ObjectId.isValid(id));
+
+    const dbQuestions = await this.questionModel
+      .find({ _id: { $in: uniqueIds.map((id) => new Types.ObjectId(id)) } })
+      .lean()
+      .exec();
+
+    const questionMap = new Map(
+      dbQuestions.map((q) => [q._id.toString(), q]),
+    );
+
+    const targetQuestionIds =
+      questionOrder && questionOrder.length > 0
+        ? questionOrder.map((id) => new Types.ObjectId(id))
+        : exam.questions.map((q) => q.questionId);
+
+    const targetQuestionIdSet = new Set(
+      targetQuestionIds.map((id) => id.toString()),
+    );
+
+    let correctCount = 0;
     const evaluatedAnswers = userAnswers.map((answer) => {
       const dbQuestion = questionMap.get(answer.questionId);
-      
-      // Kiểm tra đáp án đúng từ mảng options
-      const isCorrect = dbQuestion?.options.find(o => o.key === answer.chosenOption)?.isCorrect === true;
-      
-      if (!isCorrect) missingQuestions.push(answer.questionId);
+      if (!dbQuestion) {
+        throw new BadRequestException(
+          `Câu hỏi ${answer.questionId} không tồn tại trong hệ thống`,
+        );
+      }
 
+      const correctOption = dbQuestion.options.find((o) => o.isCorrect);
+      const isCorrect = answer.chosenOption === correctOption?.key;
+
+      // Chỉ tính điểm nếu câu hỏi này nằm trong danh sách câu hỏi của đề thi/phiên thi này
+      if (isCorrect && targetQuestionIdSet.has(answer.questionId)) {
+        correctCount++;
+      }
+
+      // Tạo snapshot cho câu hỏi tại thời điểm làm bài
       return {
-        questionId: new Types.ObjectId(answer.questionId),
-        chosenOption: answer.chosenOption,
+        questionId: dbQuestion._id,
+        chosenOption: answer.chosenOption || '',
         isCorrect,
         displayOrder: answer.displayOrder || [],
+        questionSnapshot: {
+          content: dbQuestion.content,
+          options: dbQuestion.options.map((o) => ({
+            key: o.key,
+            text: o.text,
+            isCorrect: o.isCorrect,
+          })),
+          explanation: dbQuestion.explanation,
+        },
       };
     });
 
-    // Lưu các câu sai vào Mistake Bank
-    if (missingQuestions.length > 0) {
-      await this.wrongQuestionsService.addWrongQuestions(userId, missingQuestions, examId);
-    }
 
-    // Lưu lịch sử
+    const totalQuestions = targetQuestionIds.length;
+    const score =
+      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    const isPassed = score >= 70;
+
     const history = new this.examHistoryModel({
       userId: new Types.ObjectId(userId),
       examId: new Types.ObjectId(examId),
       score,
       totalQuestions,
       correctQuestions: correctCount,
+      isPassed,
       timeTakenSeconds,
       answers: evaluatedAnswers,
       startedAt: startedAt ? new Date(startedAt) : new Date(),
       submittedAt: new Date(),
-      questionOrder: submitExamDto.questionOrder
-        ? submitExamDto.questionOrder.map((id) => new Types.ObjectId(id))
-        : undefined,
+      questionOrder: targetQuestionIds,
     });
 
     await history.save();
@@ -166,7 +204,7 @@ export class ExamService {
       examId: examId,
       examName: exam.name,
       score,
-      isPassed: score >= 70,
+      isPassed,
       correctCount,
       totalQuestions,
       timeTakenSeconds,
@@ -189,9 +227,10 @@ export class ExamService {
 
       return {
         id: history._id.toString(),
-        examId: exam?._id?.toString() || history.examId.toString(),
+        examId: exam?._id?.toString() || history.examId?.toString(),
         examName: exam?.name || 'Deleted Exam',
         score: history.score,
+        isPassed: history.isPassed,
         totalQuestions: history.totalQuestions,
         correctCount: history.correctQuestions,
         timeTakenSeconds: history.timeTakenSeconds || 0,
@@ -222,9 +261,10 @@ export class ExamService {
       const exam = history.examId as any;
       return {
         id: history._id.toString(),
-        examId: exam?._id?.toString() || history.examId.toString(),
+        examId: exam?._id?.toString() || history.examId?.toString(),
         examName: exam?.name || 'Deleted Exam',
         score: history.score,
+        isPassed: history.isPassed,
         totalQuestions: history.totalQuestions,
         correctCount: history.correctQuestions,
         timeTakenSeconds: history.timeTakenSeconds || 0,
@@ -248,7 +288,7 @@ export class ExamService {
           totalExams: { $sum: 1 },
           avgScore: { $avg: '$score' },
           passedExams: {
-            $sum: { $cond: [{ $gte: ['$score', 70] }, 1, 0] },
+            $sum: { $cond: [{ $eq: ['$isPassed', true] }, 1, 0] },
           },
         },
       },
