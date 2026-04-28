@@ -6,7 +6,6 @@ import { Exam, ExamSchema } from './schemas/exam.schema';
 import { ExamController } from './exam.controller';
 import { ExamHistory, ExamHistorySchema } from './schemas/exam-history.schema';
 import { Question, QuestionSchema } from '../question/schemas/question.schema';
-// import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -15,7 +14,6 @@ import { Question, QuestionSchema } from '../question/schemas/question.schema';
       { name: ExamHistory.name, schema: ExamHistorySchema },
       { name: Question.name, schema: QuestionSchema },
     ]),
-    // AuthModule,
   ],
   controllers: [ExamController],
   providers: [ExamRepository, ExamService],

@@ -17,6 +17,8 @@ import { RefreshTokenRequestDto } from '../dto/request/refresh-token.request.dto
 import { UserDocument } from 'src/user/schemas/user.schema';
 import * as bcrypt from 'bcrypt';
 import { mapToUserDto } from 'src/user/mappers/user.mapper';
+import { RoleRepository } from 'src/roles/repositories/role.repository';
+import { UserRoleRepository } from 'src/user-roles/repositories/user-role.repository';
 
 @Injectable()
 export class AuthService {
@@ -26,6 +28,8 @@ export class AuthService {
 
   constructor(
     private readonly userRepository: UserRepository,
+    private readonly userRoleRepository: UserRoleRepository,
+    private readonly roleRepository: RoleRepository,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly zaloService: ZaloService,
@@ -49,6 +53,22 @@ export class AuthService {
       gender: dto.gender,
       bod: dto.bod ? new Date(dto.bod) : undefined,
     });
+
+    const defaultRole = await this.roleRepository.findByName('user');
+    if (defaultRole) {
+      const existedUserRole =
+        await this.userRoleRepository.existsByUserIdAndRoleId(
+          user._id,
+          defaultRole._id,
+        );
+
+      if (!existedUserRole) {
+        await this.userRoleRepository.create({
+          userId: user._id,
+          roleId: defaultRole._id,
+        });
+      }
+    }
 
     const tokens = await this.generateAndStoreTokens(user);
     return { user: mapToUserDto(user), tokens };
@@ -105,6 +125,22 @@ export class AuthService {
         ...(phoneNumber && { phoneNumber }),
       },
     );
+
+    const defaultRole = await this.roleRepository.findByName('user');
+    if (defaultRole) {
+      const existedUserRole =
+        await this.userRoleRepository.existsByUserIdAndRoleId(
+          user._id,
+          defaultRole._id,
+        );
+
+      if (!existedUserRole) {
+        await this.userRoleRepository.create({
+          userId: user._id,
+          roleId: defaultRole._id,
+        });
+      }
+    }
 
     const tokens = await this.generateAndStoreTokens(user);
     return { user: mapToUserDto(user), tokens };

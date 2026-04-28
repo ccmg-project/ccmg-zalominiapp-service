@@ -59,78 +59,35 @@ export class ExamRepository {
     const history = await this.examModel.db
       .collection('examhistories')
       .findOne(query);
+
     if (!history) return [];
 
-    const examId = history.examId;
+    // Chuyển đổi dữ liệu từ snapshot để khớp với format cũ cho Frontend
+    const details = history.answers.map((answer: any) => ({
+      questionId: answer.questionId,
+      content: answer.questionSnapshot?.content || 'Câu hỏi đã bị xoá',
+      options: answer.questionSnapshot?.options || [],
+      explanation: answer.questionSnapshot?.explanation || null,
+      chosenOption: answer.chosenOption,
+      isCorrect: answer.isCorrect,
+      isSkipped: !answer.chosenOption,
+      displayOrder: answer.displayOrder,
+    }));
 
-    return await this.examModel.db
-      .collection('exams')
-      .aggregate([
-        { $match: { _id: examId } },
-
-        { $unwind: '$questions' },
-
-        {
-          $lookup: {
-            from: 'questions',
-            localField: 'questions.questionId',
-            foreignField: '_id',
-            as: 'qDetail',
-          },
-        },
-        { $unwind: { path: '$qDetail', preserveNullAndEmptyArrays: true } },
-
-        {
-          $lookup: {
-            from: 'examhistories',
-            let: { qId: '$questions.questionId' },
-            pipeline: [
-              { $match: { _id: hId } },
-              { $unwind: '$answers' },
-              { $match: { $expr: { $eq: ['$answers.questionId', '$$qId'] } } },
-            ],
-            as: 'userAnswer',
-          },
-        },
-        { $unwind: { path: '$userAnswer', preserveNullAndEmptyArrays: true } },
-
-        {
-          $group: {
-            _id: hId,
-            examId: { $first: '$_id' },
-            score: { $first: history.score },
-            totalQuestions: { $first: '$totalQuestions' },
-            correctQuestions: { $first: history.correctQuestions },
-            questionOrder: {
-              $first: { $literal: history.questionOrder || null },
-            },
-            details: {
-              $push: {
-                questionId: '$questions.questionId',
-                content: { $ifNull: ['$qDetail.content', 'Câu hỏi đã bị xoá'] },
-                options: { $ifNull: ['$qDetail.options', []] },
-                explanation: { $ifNull: ['$qDetail.explanation', null] },
-
-                chosenOption: {
-                  $ifNull: ['$userAnswer.answers.chosenOption', null],
-                },
-                isCorrect: {
-                  $ifNull: ['$userAnswer.answers.isCorrect', false],
-                },
-                isSkipped: {
-                  $eq: [
-                    { $ifNull: ['$userAnswer.answers.chosenOption', null] },
-                    null,
-                  ],
-                },
-                displayOrder: {
-                  $ifNull: ['$userAnswer.answers.displayOrder', null],
-                },
-              },
-            },
-          },
-        },
-      ])
-      .toArray();
+    return [
+      {
+        _id: history._id,
+        examId: history.examId,
+        score: history.score,
+        totalQuestions: history.totalQuestions,
+        correctQuestions: history.correctQuestions,
+        isPassed: history.isPassed,
+        questionOrder: history.questionOrder,
+        details: details,
+        startedAt: history.startedAt,
+        submittedAt: history.submittedAt,
+        timeTakenSeconds: history.timeTakenSeconds,
+      },
+    ];
   }
 }
