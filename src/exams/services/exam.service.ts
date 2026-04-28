@@ -200,6 +200,26 @@ export class ExamService {
 
     await history.save();
 
+    const wrongQuestionIds = Array.from(
+      new Set(
+        evaluatedAnswers 
+          .filter(
+            (answer) =>
+              answer.isCorrect === false &&
+              targetQuestionIdSet.has(answer.questionId.toString()),
+          )
+          .map((answer) => answer.questionId.toString()),
+      ),
+    );
+
+    if (wrongQuestionIds.length > 0) {
+      await this.wrongQuestionsService.addWrongQuestions(
+        userId,
+        wrongQuestionIds,
+        examId,
+      );
+    }
+
     return {
       examId: examId,
       examName: exam.name,

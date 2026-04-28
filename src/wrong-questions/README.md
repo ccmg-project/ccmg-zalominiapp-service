@@ -1,6 +1,6 @@
 # Wrong Questions Module (Mistake Bank)
 
-Module này quản lý "Ngân hàng câu hỏi sai" (Mistake Bank), giúp người dùng xem lại và luyện tập các câu hỏi họ đã làm sai trong các bài thi trước đó.
+Module này quản lý "Ngân hàng câu hỏi sai" (Mistake Bank), giúp người dùng xem lại và luyện tập các câu hỏi đã trả lời sai trong quá trình làm bài thi.
 
 ---
 
@@ -129,34 +129,13 @@ Làm lại một câu hỏi sai.
 
 ---
 
-### POST `/sync` 🔒
-Đồng bộ câu hỏi sai từ lịch sử thi cũ (`ExamHistory`).
-
-- **Permissions**: `update:wrong-questions` (Dành cho Admin/Hệ thống)
-
-**Response `200`**
-```json
-{
-    "statusCode": 200,
-    "success": true,
-    "data": {
-        "success": true,
-        "totalMigrated": 45,
-        "totalHistoriesProcessed": 20
-    },
-    "message": "Đồng bộ dữ liệu thành công"
-}
-```
-
----
-
 ## Logics Đặc biệt
 
 ### Upsert Logic
 Mỗi `(userId, questionId)` là duy nhất trong Mistake Bank. Nếu người dùng làm sai cùng một câu hỏi ở nhiều bài thi khác nhau, hệ thống sẽ chỉ cập nhật `originalExamId` lần cuối cùng chứ không tạo bản ghi mới. Điều này giúp tránh làm loãng danh sách câu hỏi sai.
 
 ### Tự động hóa
-Trong `ExamService.submitExam`, sau khi đánh giá bài làm, hệ thống sẽ tự động gọi `wrongQuestionsService.addWrongQuestions()` để đẩy các câu sai vào bank.
+Trong `ExamService.submitExam`, sau khi lưu `ExamHistory`, hệ thống sẽ tự động gọi `wrongQuestionsService.addWrongQuestions()` để đưa các câu sai của lần nộp bài hiện tại vào Mistake Bank. Vì vậy không cần API đồng bộ thủ công riêng nữa.
 
 ### Trạng thái câu hỏi
 - **PENDING**: Câu hỏi đang đợi người dùng giải quyết.

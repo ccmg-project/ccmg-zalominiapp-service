@@ -69,31 +69,4 @@ export class WrongQuestionsService {
     );
     await Promise.all(promises);
   }
-
-  // Lấy các câu sai từ dữ liệu lịch sử cũ
-  async syncFromExistingHistory(): Promise<{ success: boolean; totalMigrated: number; totalHistoriesProcessed: number }> {
-    const histories = await this.examHistoryModel.find().exec();
-    let totalMigrated = 0;
-
-    for (const history of histories) {
-      const wrongQuestionIds = history.answers
-        .filter(a => a.isCorrect === false)
-        .map(a => a.questionId.toString());
-
-      if (wrongQuestionIds.length > 0) {
-        await this.addWrongQuestions(
-          history.userId.toString(),
-          wrongQuestionIds,
-          history.examId.toString()
-        );
-        totalMigrated += (new Set(wrongQuestionIds)).size;
-      }
-    }
-
-    return { 
-      success: true, 
-      totalMigrated, 
-      totalHistoriesProcessed: histories.length 
-    };
-  }
 }

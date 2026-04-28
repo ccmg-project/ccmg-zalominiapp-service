@@ -61,11 +61,4 @@ export class WrongQuestionsController {
     );
   }
 
-  @Post('sync')
-  @Permissions('update:wrong-questions')
-  @ApiOperation({ summary: 'Đồng bộ câu hỏi sai từ lịch sử thi cũ' })
-  async syncOldData(@Req() req: Request) {
-    const result = await this.service.syncFromExistingHistory();
-    return ApiResponse.success(result, 'Đồng bộ dữ liệu thành công', HttpStatus.OK, req.url);
-  }
 }
