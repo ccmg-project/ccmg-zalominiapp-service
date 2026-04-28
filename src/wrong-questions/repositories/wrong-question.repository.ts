@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { WrongQuestion, WrongQuestionDocument, WrongQuestionStatus } from '../schemas/wrong-question.schema';
+import { QuestionSnapshot } from 'src/exams/schemas/exam-history.schema';
 
 @Injectable()
 export class WrongQuestionRepository {
@@ -14,6 +15,7 @@ export class WrongQuestionRepository {
     userId: string,
     questionId: string,
     examId?: string,
+    questionSnapshot?: QuestionSnapshot,
   ): Promise<void> {
     await this.model.findOneAndUpdate(
       {
@@ -24,6 +26,7 @@ export class WrongQuestionRepository {
         $set: {
           originalExamId: examId ? new Types.ObjectId(examId) : undefined,
           status: WrongQuestionStatus.PENDING,
+          questionSnapshot,
         },
         $setOnInsert: { attempts: 0 },
       },

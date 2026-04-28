@@ -4,7 +4,7 @@ import { Document, Types } from 'mongoose';
 export type ExamHistoryDocument = ExamHistory & Document;
 
 @Schema({ _id: false })
-class OptionSnapshot {
+export class OptionSnapshot {
   @Prop({ required: true })
   key: string;
 
@@ -16,7 +16,7 @@ class OptionSnapshot {
 }
 
 @Schema({ _id: false })
-class QuestionSnapshot {
+export class QuestionSnapshot {
   @Prop({ required: true })
   content: string;
 

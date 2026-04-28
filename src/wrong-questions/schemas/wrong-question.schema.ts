@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import { QuestionSnapshot } from 'src/exams/schemas/exam-history.schema';
 
 export type WrongQuestionDocument = WrongQuestion & Document;
 
@@ -29,6 +30,9 @@ export class WrongQuestion {
     index: true,
   })
   status: WrongQuestionStatus;
+
+  @Prop({ type: QuestionSnapshot })
+  questionSnapshot?: QuestionSnapshot;
 }
 
 export const WrongQuestionSchema = SchemaFactory.createForClass(WrongQuestion);

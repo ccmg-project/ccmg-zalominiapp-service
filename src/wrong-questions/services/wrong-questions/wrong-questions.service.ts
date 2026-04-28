@@ -1,7 +1,7 @@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { WrongQuestionRepository } from 'src/wrong-questions/repositories/wrong-question.repository';
-import { ExamHistory, ExamHistoryDocument } from 'src/exams/schemas/exam-history.schema';
+import { ExamHistory, ExamHistoryDocument, QuestionSnapshot } from 'src/exams/schemas/exam-history.schema';
 import { WrongQuestion } from '../../schemas/wrong-question.schema';
 import { Question } from 'src/question/schemas/question.schema';
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
@@ -42,7 +42,7 @@ export class WrongQuestionsService {
       throw new NotFoundException('Không tìm thấy bản ghi hoặc bạn không có quyền');
     }
 
-    const question = record.questionId as unknown as Question;
+    const question = record.questionSnapshot || (record.questionId as unknown as Question);
     // Tìm trong mảng options của câu hỏi xem key user chọn có isCorrect = true không
     const isCorrect = question?.options?.find((o) => o.key === chosenOption)?.isCorrect === true;
 
@@ -62,10 +62,18 @@ export class WrongQuestionsService {
     }
   }
 
-  // Phương thức dùng nội bộ để cứu câu sai từ ExamService
-  async addWrongQuestions(userId: string, questionIds: string[], examId: string): Promise<void> {
-    const promises = questionIds.map(qId => 
-      this.repository.upsertWrongQuestion(userId, qId, examId)
+  async addWrongQuestions(
+    userId: string,
+    wrongData: { questionId: string; snapshot: QuestionSnapshot }[],
+    examId: string,
+  ): Promise<void> {
+    const promises = wrongData.map((data) =>
+      this.repository.upsertWrongQuestion(
+        userId,
+        data.questionId,
+        examId,
+        data.snapshot,
+      ),
     );
     await Promise.all(promises);
   }
