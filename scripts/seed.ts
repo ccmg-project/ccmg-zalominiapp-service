@@ -91,6 +91,7 @@ const RESOURCES = [
   'users',
   'roles',
   'permissions',
+  'wrong-questions',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];
