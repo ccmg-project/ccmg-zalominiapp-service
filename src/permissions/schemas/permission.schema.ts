@@ -20,6 +20,7 @@ export enum PermissionResource {
   USERS = 'users',
   ROLES = 'roles',
   PERMISSIONS = 'permissions',
+  WRONG_QUESTIONS = 'wrong-questions',
 }
 
 @Schema({ timestamps: true })

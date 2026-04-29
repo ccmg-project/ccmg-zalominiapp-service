@@ -2,6 +2,7 @@ export interface ApiResponseShape<T> {
   statusCode: number;
   success: boolean;
   data: T | null;
+  meta?: any; // Thêm trường meta để chứa phân trang
   message: string;
   timestamp: string;
   path: string;
@@ -13,11 +14,13 @@ export class ApiResponse {
     message: string,
     statusCode: number = 200,
     path: string = '',
+    meta?: any, // Nhận thêm meta
   ): ApiResponseShape<T> {
     return {
       statusCode,
       success: true,
       data,
+      meta, // Gán vào kết quả trả về
       message,
       timestamp: new Date().toISOString(),
       path,

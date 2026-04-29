@@ -20,6 +20,7 @@ import {
   ExamHistoryDocument,
 } from '../schemas/exam-history.schema';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
+import { WrongQuestionsService } from 'src/wrong-questions/services/wrong-questions/wrong-questions.service';
 
 @Injectable()
 export class ExamService {
@@ -28,6 +29,7 @@ export class ExamService {
     @InjectModel(Question.name) private questionModel: Model<QuestionDocument>,
     @InjectModel(ExamHistory.name)
     private examHistoryModel: Model<ExamHistoryDocument>,
+    private readonly wrongQuestionsService: WrongQuestionsService,
   ) {}
 
   async createExam(createExamDto: CreateExamDto): Promise<Exam> {
@@ -198,6 +200,25 @@ export class ExamService {
 
     await history.save();
 
+    const wrongData = evaluatedAnswers
+      .filter(
+        (answer) =>
+          answer.isCorrect === false &&
+          targetQuestionIdSet.has(answer.questionId.toString()),
+      )
+      .map((answer) => ({
+        questionId: answer.questionId.toString(),
+        snapshot: answer.questionSnapshot,
+      }));
+
+    if (wrongData.length > 0) {
+      await this.wrongQuestionsService.addWrongQuestions(
+        userId,
+        wrongData,
+        examId,
+      );
+    }
+
     return {
       examId: examId,
       examName: exam.name,
@@ -326,3 +347,4 @@ export class ExamService {
     return result[0];
   }
 }
+
