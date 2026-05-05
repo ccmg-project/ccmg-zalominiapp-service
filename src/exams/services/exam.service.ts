@@ -49,12 +49,15 @@ export class ExamService {
     return this.examRepository.create(examData);
   }
 
-  async getAllExams(): Promise<Exam[]> {
-    return this.examRepository.findAll();
+  async getAllExams(category?: ExamCategory, status?: string): Promise<Exam[]> {
+    return this.examRepository.findAll(category, status);
   }
 
-  async getExamsByCategory(category: ExamCategory): Promise<Exam[]> {
-    return this.examRepository.findByCategory(category);
+  async getExamsByCategory(
+    category: ExamCategory,
+    status?: string,
+  ): Promise<Exam[]> {
+    return this.examRepository.findByCategory(category, status);
   }
 
   async getExamById(id: string): Promise<Exam> {
@@ -136,9 +139,7 @@ export class ExamService {
       .lean()
       .exec();
 
-    const questionMap = new Map(
-      dbQuestions.map((q) => [q._id.toString(), q]),
-    );
+    const questionMap = new Map(dbQuestions.map((q) => [q._id.toString(), q]));
 
     const targetQuestionIds =
       questionOrder && questionOrder.length > 0
@@ -181,13 +182,15 @@ export class ExamService {
           })),
           explanation: dbQuestion.explanation,
         },
+        questionStatus: dbQuestion.status,
       };
     });
 
-
     const totalQuestions = targetQuestionIds.length;
     const score =
-      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+      totalQuestions > 0
+        ? Math.round((correctCount / totalQuestions) * 100)
+        : 0;
     const isPassed = score >= 70;
 
     const history = new this.examHistoryModel({
@@ -202,6 +205,7 @@ export class ExamService {
       startedAt: startedAt ? new Date(startedAt) : new Date(),
       submittedAt: new Date(),
       questionOrder: targetQuestionIds,
+      examStatus: exam.status,
     });
 
     await history.save();
@@ -357,4 +361,3 @@ export class ExamService {
     return result[0];
   }
 }
-

@@ -15,10 +15,13 @@ export class ExamRepository {
     return newExam.save();
   }
 
-  async findAll(): Promise<ExamDocument[]> {
+  async findAll(category?: ExamCategory, status?: string): Promise<ExamDocument[]> {
+    const filter: any = {};
+    if (category) filter.category = category;
+    if (status) filter.status = status;
+
     return this.examModel
-      .find()
-      .populate('questions.questionId')
+      .find(filter)
       .sort({ createdAt: 1 })
       .exec();
   }
@@ -27,10 +30,12 @@ export class ExamRepository {
     return this.examModel.findById(id).populate('questions.questionId').exec();
   }
 
-  async findByCategory(category: ExamCategory): Promise<ExamDocument[]> {
+  async findByCategory(category: ExamCategory, status?: string): Promise<ExamDocument[]> {
+    const filter: any = { category };
+    if (status) filter.status = status;
+    
     return this.examModel
-      .find({ category })
-      .populate('questions.questionId')
+      .find(filter)
       .sort({ createdAt: 1 })
       .exec();
   }

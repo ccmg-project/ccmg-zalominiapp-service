@@ -29,7 +29,8 @@ import { SubmitExamDto } from './dto/submit-exam.dto';
 import { ExamService } from './services/exam.service';
 import { CreateExamDto } from './dto/create-exam.dto';
 import { UpdateExamDto } from './dto/update-exam.dto';
-import { ExamCategory } from './schemas/exam.schema';
+import { ExamCategory, ExamStatus } from './schemas/exam.schema';
+import { GetExamsQueryDto } from './dto/get-exams-query.dto';
 import { ApiResponse } from '../common/response/api-response';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from 'src/permissions/decorators/permission.decorator';
@@ -81,14 +82,13 @@ export class ExamController {
   @UseInterceptors(CacheInterceptor)
   @Permissions('read:exams')
   @ApiOperation({ summary: 'Lấy danh sách đề thi' })
-  @ApiQuery({ name: 'category', enum: ExamCategory, required: false })
-  @ApiOkResponse({ description: 'Lấy danh sách đề thi thành công' })
-  async findAll(@Req() req: Request, @Query('category') category?: ExamCategory) {
+  async findAll(@Req() req: Request, @Query() query: GetExamsQueryDto) {
+    const { category, status } = query;
     let result;
     if (category) {
-      result = await this.examService.getExamsByCategory(category);
+      result = await this.examService.getExamsByCategory(category, status);
     } else {
-      result = await this.examService.getAllExams();
+      result = await this.examService.getAllExams(category, status);
     }
     return ApiResponse.success(
       result,
