@@ -62,7 +62,7 @@ export class WrongQuestionsController {
   }
 
   @Delete()
-  @Permissions('update:wrong-questions')
+  @Permissions('delete:wrong-questions')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Xóa toàn bộ danh sách câu hỏi sai' })
   async clearAll(
