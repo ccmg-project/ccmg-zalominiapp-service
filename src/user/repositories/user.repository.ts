@@ -160,7 +160,12 @@ export class UserRepository {
   // Refresh token management
   async addRefreshToken(userId: string, hashedToken: string): Promise<void> {
     await this.userModel.findByIdAndUpdate(userId, {
-      $push: { refreshTokens: hashedToken },
+      $push: {
+        refreshTokens: {
+          $each: [hashedToken],
+          $slice: -10, // Chỉ giữ lại 10 token mới nhất (LIFO)
+        },
+      },
     });
   }
 
