@@ -210,6 +210,7 @@ export class ExamService {
       .filter(
         (answer) =>
           answer.isCorrect === false &&
+          answer.chosenOption !== '' && // Chỉ lưu vào danh sách sai nếu user thực sự có chọn đáp án
           targetQuestionIdSet.has(answer.questionId.toString()),
       )
       .map((answer) => ({
