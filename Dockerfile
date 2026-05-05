@@ -1,24 +1,25 @@
-# Production stage
-FROM node:20-alpine
+# stage 1: Build
+FROM node:20-alpine AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Copy package.json file
 COPY package*.json ./
-
-# Install dependencies
 RUN npm install
 
-# Copy the rest of the project
 COPY . .
-
-
-# BUILD NESTJS
 RUN npm run build
 
-# Expose port
+# stage 2: Production
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Chỉ copy những thứ cần thiết từ giai đoạn builder
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+
 EXPOSE 8001
 
-# Start application
-CMD ["node", "dist/main.js"]
+# Chạy file main.js từ thư mục dist đã copy sang
+CMD ["node", "dist/src/main.js"]
