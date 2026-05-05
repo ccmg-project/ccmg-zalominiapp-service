@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, HttpStatus, HttpCode, Req, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, HttpStatus, HttpCode, Req, Query, Delete } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse, ApiParam } from '@nestjs/swagger';
 import { WrongQuestionsService } from './services/wrong-questions/wrong-questions.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -59,6 +59,18 @@ export class WrongQuestionsController {
       HttpStatus.OK, 
       req.url
     );
+  }
+
+  @Delete()
+  @Permissions('update:wrong-questions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Xóa toàn bộ danh sách câu hỏi sai' })
+  async clearAll(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+  ) {
+    await this.service.clearMyWrongQuestions(userId);
+    return ApiResponse.success(null, 'Xóa toàn bộ câu hỏi sai thành công', HttpStatus.OK, req.url);
   }
 
 }

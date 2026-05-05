@@ -77,4 +77,7 @@ export class WrongQuestionsService {
     );
     await Promise.all(promises);
   }
+  async clearMyWrongQuestions(userId: string): Promise<void> {
+    await this.repository.deleteAllByUser(userId);
+  }
 }
