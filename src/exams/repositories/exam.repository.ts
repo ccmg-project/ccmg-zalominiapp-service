@@ -72,6 +72,7 @@ export class ExamRepository {
       isCorrect: answer.isCorrect,
       isSkipped: !answer.chosenOption,
       displayOrder: answer.displayOrder,
+      questionStatus: answer.questionStatus || 'active',
     }));
 
     return [
@@ -87,6 +88,7 @@ export class ExamRepository {
         startedAt: history.startedAt,
         submittedAt: history.submittedAt,
         timeTakenSeconds: history.timeTakenSeconds,
+        examStatus: history.examStatus || 'active',
       },
     ];
   }
