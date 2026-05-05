@@ -22,6 +22,12 @@ import {
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
 import { WrongQuestionsService } from 'src/wrong-questions/services/wrong-questions/wrong-questions.service';
 
+// Interface dành riêng cho dữ liệu Exam sau khi được populate
+interface PopulatedExam {
+  _id: Types.ObjectId;
+  name: string;
+}
+
 @Injectable()
 export class ExamService {
   constructor(
@@ -242,7 +248,8 @@ export class ExamService {
       .exec();
 
     return histories.map((history) => {
-      const exam = history.examId as any;
+      // Ép kiểu examId sang PopulatedExam để TypeScript hiểu
+      const exam = history.examId as unknown as PopulatedExam;
 
       return {
         id: history._id.toString(),
@@ -254,6 +261,7 @@ export class ExamService {
         correctCount: history.correctQuestions,
         timeTakenSeconds: history.timeTakenSeconds || 0,
         submissionTime: history.submittedAt,
+        examStatus: history.examStatus || 'active',
       };
     });
   }
@@ -277,7 +285,7 @@ export class ExamService {
       .exec();
 
     return histories.map((history) => {
-      const exam = history.examId as any;
+      const exam = history.examId as unknown as PopulatedExam;
       return {
         id: history._id.toString(),
         examId: exam?._id?.toString() || history.examId?.toString(),
@@ -288,6 +296,7 @@ export class ExamService {
         correctCount: history.correctQuestions,
         timeTakenSeconds: history.timeTakenSeconds || 0,
         submissionTime: history.submittedAt,
+        examStatus: history.examStatus || 'active',
       };
     });
   }

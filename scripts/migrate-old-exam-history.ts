@@ -149,7 +149,7 @@ async function main() {
     }
   }
 
-  console.log(`\n完成! (Finished)`);
+  console.log(`\n Finished`);
   console.log(`Successfully migrated: ${successCount}`);
   console.log(`Errors: ${errorCount}`);
 

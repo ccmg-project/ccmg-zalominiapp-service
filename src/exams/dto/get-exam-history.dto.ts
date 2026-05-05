@@ -35,4 +35,8 @@ export class ExamHistoryResponseDto {
   @IsNotEmpty()
   @IsDateString()
   submissionTime: Date;
+
+  @IsString()
+  examStatus: string;
 }
+

@@ -14,5 +14,8 @@ export interface ExamHistoryDetailResponse {
     explanation: string;
     chosenOption: string;
     isCorrect: boolean;
+    questionStatus: string;
   }[];
+  examStatus: string;
 }
+

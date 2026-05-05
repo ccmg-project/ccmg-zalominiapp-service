@@ -3,6 +3,13 @@ import { Document, Types } from 'mongoose';
 
 export type ExamHistoryDocument = ExamHistory & Document;
 
+export enum ExamHistoryStatus {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+  OUTDATE = 'outDate',
+}
+
+
 @Schema({ _id: false })
 export class OptionSnapshot {
   @Prop({ required: true })
@@ -43,7 +50,16 @@ class AnswerHistory {
 
   @Prop({ type: QuestionSnapshot, required: true })
   questionSnapshot: QuestionSnapshot;
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamHistoryStatus),
+    default: ExamHistoryStatus.ACTIVE,
+  })
+  questionStatus: string;
 }
+
+
 
 @Schema({ timestamps: true })
 export class ExamHistory {
@@ -83,7 +99,16 @@ export class ExamHistory {
     default: [],
   })
   questionOrder: Types.ObjectId[];
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamHistoryStatus),
+    default: ExamHistoryStatus.ACTIVE,
+  })
+  examStatus: string;
 }
+
+
 
 export const ExamHistorySchema = SchemaFactory.createForClass(ExamHistory);
 // Đánh index để truy vấn nhanh
