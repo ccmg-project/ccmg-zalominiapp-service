@@ -98,4 +98,9 @@ export class WrongQuestionRepository {
 
     return stats[0] || { total: 0, pending: 0, solved: 0 };
   }
+  async deleteAllByUser(userId: string): Promise<void> {
+    await this.model.deleteMany({
+      userId: new Types.ObjectId(userId),
+    });
+  }
 }
