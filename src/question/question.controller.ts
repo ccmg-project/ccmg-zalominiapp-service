@@ -53,6 +53,41 @@ export class QuestionController {
     );
   }
 
+  // ── Bookmark endpoints (phải khai báo TRƯỚC :id để tránh conflict) ────────
+
+  @Get('bookmarked')
+  @UseInterceptors(CacheInterceptor)
+  getBookmarked(
+    @CurrentUser('id') userId: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+    return this.questionService.getBookmarkedQuestions(userId, page, limit);
+  }
+
+  @Post(':id/bookmark')
+  @HttpCode(HttpStatus.OK)
+  async bookmarkQuestion(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    await this.questionService.bookmarkQuestion(userId, id);
+    return { bookmarked: true };
+  }
+
+  @Delete(':id/bookmark')
+  @HttpCode(HttpStatus.OK)
+  async unbookmarkQuestion(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    await this.questionService.unbookmarkQuestion(userId, id);
+    return { bookmarked: false };
+  }
+
+  // ── CRUD endpoints ────────────────────────────────────────────────────────
+
   @Get()
   @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
