@@ -10,6 +10,7 @@ import {
   HttpStatus,
   Req,
   UseInterceptors,
+  HttpCode,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -28,6 +29,8 @@ import { UpdateQuestionDto } from './dto/request/update-question.request.dto';
 import { ApiResponse } from '../common/response/api-response';
 import { Permissions } from 'src/permissions/decorators/permission.decorator';
 import { GetQuestionsQueryDto } from './dto/request/get-questions-query.request.dto';
+import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 
 @ApiTags('Questions')
 @ApiBearerAuth()

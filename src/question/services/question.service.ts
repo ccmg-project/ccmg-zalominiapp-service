@@ -8,11 +8,11 @@ import {
   BookmarkRepository,
   PaginatedBookmarks,
 } from '../repositories/bookmark.repository';
-import { CreateQuestionDto } from '../dto/create-question.dto';
-import { UpdateQuestionDto } from '../dto/update-question.dto';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { Types } from 'mongoose';
 import { QuestionDocument } from '../schemas/question.schema';
+import { CreateQuestionDto } from '../dto/request/create-question.request.dto';
+import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
 
 interface PaginationMeta {
   total: number;
