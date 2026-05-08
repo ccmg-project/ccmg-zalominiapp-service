@@ -24,6 +24,8 @@ import { UserRoleModule } from './user-roles/user-role.module';
 import { PermissionModule } from './permissions/permission.module';
 import { UserModule } from './user/user.module';
 import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
+import { StorageModule } from './common/storage/storage.module';
+import { RegistrationModule } from './registration/registration.module';
 
 @Module({
   imports: [
@@ -66,6 +68,8 @@ import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
     UserRoleModule,
     PermissionModule,
     WrongQuestionsModule,
+    StorageModule,
+    RegistrationModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
