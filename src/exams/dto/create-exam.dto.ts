@@ -9,7 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ExamCategory } from '../schemas/exam.schema';
+import { ExamCategory, ExamStatus } from '../schemas/exam.schema';
 
 class ExamQuestionDto {
   @IsNotEmpty()
@@ -48,4 +48,8 @@ export class CreateExamDto {
   @ValidateNested({ each: true })
   @Type(() => ExamQuestionDto)
   questions: ExamQuestionDto[];
+
+  @IsOptional()
+  @IsEnum(ExamStatus)
+  status?: ExamStatus;
 }

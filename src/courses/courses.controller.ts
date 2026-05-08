@@ -158,7 +158,7 @@ export class CourseController {
       result,
       'Lấy danh sách câu hỏi thành công',
       HttpStatus.OK,
-      req.url,
+      req.url,  
     );
   }
 }

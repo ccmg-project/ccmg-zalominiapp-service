@@ -18,8 +18,29 @@ export class QuestionRepository {
     return newQuestion.save();
   }
 
-  async findAll(): Promise<QuestionDocument[]> {
-    return this.questionModel.find().sort({ createdAt: -1 }).exec();
+  async findAll(
+    category?: ExamCategory,
+    status?: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ data: QuestionDocument[]; total: number }> {
+    const query: Partial<Question> = {};
+    if (category) query.category = category;
+    if (status) query.status = status;
+
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.questionModel
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.questionModel.countDocuments(query).exec(),
+    ]);
+
+    return { data, total };
   }
 
   async findById(id: string): Promise<QuestionDocument | null> {
