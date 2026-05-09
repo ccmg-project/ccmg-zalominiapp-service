@@ -3,6 +3,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
+import appleSignin from 'apple-signin-auth';
 import { firstValueFrom } from 'rxjs';
 
 import { UserRepository } from '../../user/repositories/user.repository';
@@ -42,13 +43,35 @@ export class SocialAuthService {
   }
 
   async socialLogin(dto: SocialLoginRequestDto): Promise<AuthResponse> {
-    const profile =
-      dto.provider === SocialProvider.GOOGLE
-        ? await this.verifyGoogle(dto.token)
-        : await this.verifyFacebook(dto.token);
+  let profile: SocialProfile;
 
-    return this.findOrCreateUser(dto.provider, profile);
+  if (dto.provider === SocialProvider.GOOGLE) {
+    profile = await this.verifyGoogle(dto.token);
+  } else if (dto.provider === SocialProvider.FACEBOOK) {
+    profile = await this.verifyFacebook(dto.token);
+  } else {
+    profile = await this.verifyApple(dto.token, dto.name);   
   }
+
+  return this.findOrCreateUser(dto.provider, profile);
+}
+
+// Trong verifyApple(), ưu tiên name từ Flutter nếu có:
+private async verifyApple(
+  identityToken: string,
+  nameFromClient?: string,
+): Promise<SocialProfile> {
+  const payload = await appleSignin.verifyIdToken(identityToken, {
+    audience: this.configService.get<string>('APPLE_CLIENT_ID'),
+    ignoreExpiration: false,
+  });
+
+  return {
+    providerId: payload.sub,
+    email: payload.email,
+    name: nameFromClient ?? payload.email?.split('@')[0] ?? 'Apple User',
+  };
+}
 
   // ── Google ──────────────────────────────────────────────────────────────
 
@@ -115,12 +138,17 @@ export class SocialAuthService {
     provider: SocialProvider,
     profile: SocialProfile,
   ): Promise<AuthResponse> {
-    const providerIdField =
-      provider === SocialProvider.GOOGLE ? 'googleId' : 'facebookId';
-    const authProvider =
-      provider === SocialProvider.GOOGLE
-        ? AuthProvider.GOOGLE
-        : AuthProvider.FACEBOOK;
+     const providerIdField = {
+    [SocialProvider.GOOGLE]: 'googleId',
+    [SocialProvider.FACEBOOK]: 'facebookId',
+    [SocialProvider.APPLE]: 'appleId',          
+  }[provider];
+
+    const authProvider = {
+      [SocialProvider.GOOGLE]: AuthProvider.GOOGLE,
+      [SocialProvider.FACEBOOK]: AuthProvider.FACEBOOK,
+      [SocialProvider.APPLE]: AuthProvider.APPLE,  
+    }[provider];
 
     // 1. Find by provider-specific ID
     let user = await this.userRepository.findOneBy({

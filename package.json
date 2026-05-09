@@ -38,6 +38,7 @@
     "@nestjs/throttler": "^6.5.0",
     "@nestjs/websockets": "^11.1.13",
     "@types/cron": "^2.0.1",
+    "apple-signin-auth": "^2.0.0",
     "axios": "^1.13.4",
     "bcrypt": "^6.0.0",
     "cache-manager": "^7.2.8",
