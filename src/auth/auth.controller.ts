@@ -325,18 +325,42 @@ export class AuthController {
   }
 
   @IsPublic()
-  @Post('auth/social-login')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Đăng nhập bằng Google hoặc Facebook' })
-  @ApiBody({ type: SocialLoginRequestDto })
-  @ApiOkResponse({ description: 'Đăng nhập thành công' })
-  async socialLogin(@Req() req: Request, @Body() dto: SocialLoginRequestDto) {
-    const result = await this.socialAuthService.socialLogin(dto);
-    return ApiResponse.success(
-      result,
-      'Đăng nhập thành công',
-      HttpStatus.OK,
-      req.url,
-    );
-  }
+@Post('auth/social-login')
+@HttpCode(HttpStatus.OK)
+@ApiOperation({
+  summary: 'Đăng nhập bằng Google, Facebook hoặc Apple',
+  description: `
+Social login endpoint hỗ trợ:
+- google
+- facebook
+- apple
+
+### Apple Sign In lưu ý đặc biệt
+Apple chỉ trả **full name** duy nhất ở lần đăng nhập đầu tiên.
+
+Với provider = "apple":
+- FE bắt buộc gửi \`name\` ở lần login đầu tiên nếu nhận được từ Apple
+- Các lần sau có thể không cần gửi \`name\`
+- Backend dùng \`token\` (Apple identityToken) để verify và lấy:
+  - apple user id (sub)
+  - email (nếu Apple cung cấp)
+
+Nếu FE không gửi \`name\` ở lần đầu, backend sẽ không thể lấy lại tên user sau này.
+`,
+})
+@ApiBody({ type: SocialLoginRequestDto })
+@ApiOkResponse({ description: 'Đăng nhập thành công' })
+async socialLogin(
+  @Req() req: Request,
+  @Body() dto: SocialLoginRequestDto,
+) {
+  const result = await this.socialAuthService.socialLogin(dto);
+
+  return ApiResponse.success(
+    result,
+    'Đăng nhập thành công',
+    HttpStatus.OK,
+    req.url,
+  );
+}
 }

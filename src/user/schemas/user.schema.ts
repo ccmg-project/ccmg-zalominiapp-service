@@ -15,6 +15,7 @@ export enum AuthProvider {
   ZALO = 'zalo',
   GOOGLE = 'google',     
   FACEBOOK = 'facebook', 
+  APPLE = 'apple',
 }
 @Schema({ timestamps: true })
 export class User {
@@ -54,6 +55,9 @@ export class User {
 
   @Prop({ unique: true, sparse: true })
   facebookId?: string;
+
+  @Prop({ unique: true, sparse: true })
+  appleId?: string;
 
   // --- Token management ---
   @Prop({ type: [String], default: [] })
