@@ -45,7 +45,7 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'production' && 'production' || 'development' }}
+    environment: ${{ github.ref_name == 'production' && 'production' || 'production-v2' }}
     
     steps:
       - name: Deploy to VPS
