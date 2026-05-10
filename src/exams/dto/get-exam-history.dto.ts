@@ -1,36 +1,42 @@
-import { IsArray, IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsDateString, IsNotEmpty, IsNumber, IsString } from 'class-validator';
 
-export class ExamHistoryResponseDto{
-    @IsNotEmpty()
-    @IsString()
-    id: string;
+export class ExamHistoryResponseDto {
+  @IsNotEmpty()
+  @IsString()
+  id: string;
 
-    @IsNotEmpty()
-    @IsString()
-    examName: string;
+  @IsNotEmpty()
+  @IsString()
+  examId: string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    score: number;
-    
-    @IsNotEmpty()
-    @IsNumber()
-    totalQuestions: number;
+  @IsNotEmpty()
+  @IsString()
+  examName: string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    correctQuestions: number;
+  @IsNotEmpty()
+  @IsNumber()
+  score: number;
 
-    @IsNotEmpty()
-    @IsNumber()
-    wrongQuestions: number;
+  @IsNotEmpty()
+  isPassed: boolean;
 
-    @IsNotEmpty()
-    @IsDateString()
-    startedAt: Date;
+  @IsNotEmpty()
+  @IsNumber()
+  totalQuestions: number;
 
-    @IsNotEmpty()
-    @IsDateString()
-    submittedAt: Date;
+  @IsNotEmpty()
+  @IsNumber()
+  correctCount: number;
+
+  @IsNotEmpty()
+  @IsNumber()
+  timeTakenSeconds: number;
+
+  @IsNotEmpty()
+  @IsDateString()
+  submissionTime: Date;
+
+  @IsString()
+  examStatus: string;
 }
 

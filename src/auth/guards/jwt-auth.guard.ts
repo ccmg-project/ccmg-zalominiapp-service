@@ -1,45 +1,79 @@
+// src/auth/guards/jwt-auth.guard.ts
 import {
   CanActivate,
   ExecutionContext,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
+import { Request } from 'express';
 import { UserRepository } from '../../user/repositories/user.repository';
+import { IS_PUBLIC_KEY } from '../decorators/is-public.decorator';
+import { UserDto } from '../interfaces/auth.interface';
+import { AuthProvider } from '../../user/schemas/user.schema';
+// ─── JWT payload shape stored in the signed token ───────────────────────────
+export interface JwtPayload {
+  sub: string;
+  provider: AuthProvider;
+  iat: number;
+  exp: number;
+}
 
+// ─── Guard ───────────────────────────────────────────────────────────────────
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
-    private jwtService: JwtService,
-    private configService: ConfigService,
-    private userRepository: UserRepository,
+    private readonly reflector: Reflector,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+    private readonly userRepository: UserRepository,
   ) {}
-
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
+    // ── 1. Allow public routes ────────────────────────────────────────────────
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+    // ── 2. Extract & verify token ─────────────────────────────────────────────
+    const request = context.switchToHttp().getRequest<Request>();
     const token = this.extractTokenFromHeader(request);
     if (!token) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Token không được cung cấp');
     }
+    let payload: JwtPayload;
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
-        secret:
-          this.configService.get<string>('JWT_SECRET') || 'fallback_secret',
+      payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
+        secret: this.configService.get<string>('JWT_SECRET'),
       });
-      // Verify user still exists in DB (prevents zombie sessions after deletion)
-      const user = await this.userRepository.findByZaloId(payload.zaloId);
-      if (!user) {
-        throw new UnauthorizedException('User no longer exists');
-      }
-      request['user'] = payload;
     } catch {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     }
+    // ── 3. Validate user still exists ─────────────────────────────────────────
+    const user = await this.userRepository.findById(payload.sub);
+    if (!user) {
+      throw new UnauthorizedException('Người dùng không còn tồn tại');
+    }
+    // ── 4. Build UserDto and attach to request ────────────────────────────────
+    //   Using the JWT payload for roles/permissions avoids extra DB joins on
+    //   every request; re-issue the token when roles change.
+    const userDto: UserDto = {
+      id: payload.sub,
+      email: user.email,
+      name: user.name,
+      phoneNumber: user.phoneNumber,
+      gender: user.gender,
+      bod: user.bod,
+      avatar: user.avatar,
+      provider: payload.provider,
+      zaloId: user.zaloId,
+    };
+    request['user'] = userDto; // consumed by @CurrentUser()
+    request['jwtPayload'] = payload; // consumed by PermissionGuard
     return true;
   }
-
   private extractTokenFromHeader(request: Request): string | undefined {
     const [type, token] = request.headers.authorization?.split(' ') ?? [];
     return type === 'Bearer' ? token : undefined;

@@ -6,6 +6,12 @@ export enum ExamCategory {
   CHUYEN_MON = 'CHUYEN_MON',
 }
 
+export enum ExamStatus {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+  OUTDATE = 'outDate',
+}
+
 export type ExamDocument = Exam & Document;
 
 @Schema({ timestamps: true })
@@ -22,6 +28,9 @@ export class Exam {
   })
   category: ExamCategory;
 
+  @Prop({ type: Types.ObjectId, ref: 'Course', index: true })
+  courseId: Types.ObjectId;
+
   @Prop({ required: true })
   time: number;
 
@@ -32,8 +41,16 @@ export class Exam {
         questionId: { type: Types.ObjectId, ref: 'Question', required: true },
       },
     ],
+    required: true,
   })
   questions: { order: number; questionId: Types.ObjectId }[];
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamStatus),
+    default: ExamStatus.ACTIVE,
+  })
+  status: string;
 }
 
 export const ExamSchema = SchemaFactory.createForClass(Exam);

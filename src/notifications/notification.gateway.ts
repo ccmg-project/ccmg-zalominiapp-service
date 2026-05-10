@@ -14,11 +14,12 @@ import { JwtService } from '@nestjs/jwt';
   },
 })
 export class NotificationGateway
-  implements OnGatewayConnection, OnGatewayDisconnect {
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   private logger = new Logger(NotificationGateway.name);
 
   // Inject JwtService
-  constructor(private readonly jwtService: JwtService) { }
+  constructor(private readonly jwtService: JwtService) {}
 
   @WebSocketServer()
   server: Server;
@@ -29,13 +30,16 @@ export class NotificationGateway
   handleConnection(client: Socket) {
     const userIdQuery = client.handshake.query.userId as string;
     // Extract token from auth (preferred) or headers
-    let token = client.handshake.auth?.token || client.handshake.headers?.authorization;
+    let token =
+      client.handshake.auth?.token || client.handshake.headers?.authorization;
 
     if (!token) {
-      this.logger.warn(`⚠️ Client connected without token. UserId: ${userIdQuery}`);
+      this.logger.warn(
+        `⚠️ Client connected without token. UserId: ${userIdQuery}`,
+      );
       // Option: Disconnect if strict. For now, allow but maybe don't register push if no token?
       // Review says "Add token". Security best practice: Disconnect.
-      // client.disconnect(); 
+      // client.disconnect();
       // return;
     }
 
@@ -56,7 +60,9 @@ export class NotificationGateway
         }
       }
     } catch (err) {
-      this.logger.error(`❌ Invalid token for user ${userIdQuery}: ${err.message}`);
+      this.logger.error(
+        `❌ Invalid token for user ${userIdQuery}: ${err.message}`,
+      );
       // client.disconnect(); // Strict mode
     }
 
@@ -72,7 +78,9 @@ export class NotificationGateway
       // So I MUST NOT TRUST userIdQuery alone.
 
       // If no valid token, DO NOT Register the socket for notifications to that user.
-      this.logger.warn(`⚠️ Connection refused for ${userIdQuery}: No valid token.`);
+      this.logger.warn(
+        `⚠️ Connection refused for ${userIdQuery}: No valid token.`,
+      );
       // client.disconnect();
     }
   }

@@ -1,3 +1,6 @@
+import { CoursesModule } from './courses/courses.module';
+import { TopicsModule } from './topics/topics.module';
+import { LessonsModule } from './lessons/lessons.module';
 import { Module } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -12,9 +15,17 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './notifications/notification.module';
 import { QuestionModule } from './question/question.module';
 import { ExamsModule } from './exams/exams.module';
-import { EssayModule } from './essay/essay.module';
+import { EssayModule } from './essays/essay.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { DictionariesModule } from './dictionaries/dictionaries.module';
+import { FlashcardModule } from './flashcards/flashcard.module';
+import { RolesModule } from './roles/roles.module';
+import { UserRoleModule } from './user-roles/user-role.module';
+import { PermissionModule } from './permissions/permission.module';
+import { UserModule } from './user/user.module';
+import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
+import { StorageModule } from './common/storage/storage.module';
+import { RegistrationModule } from './registration/registration.module';
 
 @Module({
   imports: [
@@ -22,10 +33,12 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
       isGlobal: true,
       ttl: 60000,
     }),
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
@@ -33,19 +46,30 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
 
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
+      useFactory: (configService: ConfigService) => ({
         uri: configService.get<string>('MONGODB_URL'),
       }),
       inject: [ConfigService],
     }),
-    AuthModule,
     ScheduleModule.forRoot(),
+    CoursesModule,
+    TopicsModule,
+    LessonsModule,
+    AuthModule,
+    UserModule,
     NotificationModule,
     QuestionModule,
     ExamsModule,
     EssayModule,
     AnnouncementsModule,
     DictionariesModule,
+    FlashcardModule,
+    RolesModule,
+    UserRoleModule,
+    PermissionModule,
+    WrongQuestionsModule,
+    StorageModule,
+    RegistrationModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
@@ -57,4 +81,4 @@ import { DictionariesModule } from './dictionaries/dictionaries.module';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

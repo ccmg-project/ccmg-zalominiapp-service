@@ -1,13 +1,12 @@
-name: Deploy app-ccmg-be to GHCR
+name: Deploy app-ccmg-be
 
 on:
   push:
-    branches: [production]
+    branches: [production, main]
 
-# Định nghĩa biến môi trường
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }} # Tự động lấy tên repo
+  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   build-and-push:
@@ -20,7 +19,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      # 1. Đăng nhập vào GHCR (Dùng token được lưu trong GitHub Actions)
       - name: Log in to the Container registry
         uses: docker/login-action@v2
         with:
@@ -28,18 +26,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 2. Build và Push lên GHCR
+      - name: Set Image Tag
+        id: vars
+        run: |
+          if [ "${{ github.ref_name }}" = "production" ]; then
+            echo "tag=latest" >> $GITHUB_OUTPUT
+          else
+            echo "tag=dev" >> $GITHUB_OUTPUT
+          fi
       - name: Build and push Docker image
         uses: docker/build-push-action@v4
         with:
           context: .
           push: true
           no-cache: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.tag }}
 
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'production' && 'production' || 'production-v2' }}
+    
     steps:
       - name: Deploy to VPS
         uses: appleboy/ssh-action@master
@@ -51,22 +58,21 @@ jobs:
           script: |
             echo "${{ secrets.VPS_GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-            # Pull image mới
-            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            TAG=${{ github.ref_name == 'production' && 'latest' || 'dev' }}
+            CONTAINER_NAME="${{ vars.CONTAINER_NAME }}"
+            
+            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:$TAG
 
-            # Tạo network nếu chưa có
             docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
 
-            # Stop & remove backend cũ
-            docker stop ccmg-zalominiapp-be || true
-            docker rm ccmg-zalominiapp-be || true
+            docker stop $CONTAINER_NAME || true
+            docker rm $CONTAINER_NAME || true
 
-            # Run backend mới trong network app-network
             docker run -d \
-              --name ccmg-zalominiapp-be \
+              --name $CONTAINER_NAME \
               --network app-network \
-              -p 8001:8001 \
-              --env-file /home/phattran0123/projects/app-ccmg/envs/be.env \
-              ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+              -p ${{ vars.PORT_MAPPING }} \
+              --env-file ${{ vars.ENV_FILE_PATH }} \
+              ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:$TAG
 
             docker image prune -f

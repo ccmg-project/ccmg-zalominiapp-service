@@ -3,49 +3,114 @@ import { Document, Types } from 'mongoose';
 
 export type ExamHistoryDocument = ExamHistory & Document;
 
-@Schema({ _id: false })
-class AnswerHistory {
-    @Prop({ type: Types.ObjectId, ref: 'Question', required: true })
-    questionId: Types.ObjectId;
-
-    @Prop({ required: true })
-    chosenOption: string;
-
-    @Prop({ required: true })
-    isCorrect: boolean;
-
-    @Prop({ type: [String], required: false })
-    displayOrder?: string[];
+export enum ExamHistoryStatus {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+  OUTDATE = 'outDate',
 }
+
+
+@Schema({ _id: false })
+export class OptionSnapshot {
+  @Prop({ required: true })
+  key: string;
+
+  @Prop({ required: true })
+  text: string;
+
+  @Prop({ required: true })
+  isCorrect: boolean;
+}
+
+@Schema({ _id: false })
+export class QuestionSnapshot {
+  @Prop({ required: true })
+  content: string;
+
+  @Prop({ type: [OptionSnapshot], required: true })
+  options: OptionSnapshot[];
+
+  @Prop()
+  explanation?: string;
+}
+
+@Schema() // Cho phép tạo _id cho từng câu trả lời để dễ quản lý trong code
+class AnswerHistory {
+  @Prop({ type: Types.ObjectId, ref: 'Question', required: true })
+  questionId: Types.ObjectId;
+
+  @Prop({ required: false, default: '' })
+  chosenOption: string;
+
+  @Prop({ required: true })
+  isCorrect: boolean;
+
+  @Prop({ type: [String], required: true })
+  displayOrder: string[];
+
+  @Prop({ type: QuestionSnapshot, required: true })
+  questionSnapshot: QuestionSnapshot;
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamHistoryStatus),
+    default: ExamHistoryStatus.ACTIVE,
+  })
+  questionStatus: string;
+}
+
+
 
 @Schema({ timestamps: true })
 export class ExamHistory {
-    @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
-    userId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
+  userId: Types.ObjectId;
 
-    @Prop({ type: Types.ObjectId, ref: 'Exam', required: true, index: true })
-    examId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'Exam', required: true, index: true })
+  examId: Types.ObjectId;
 
-    @Prop({ required: true })
-    score: number;
+  @Prop({ required: true })
+  score: number;
 
-    @Prop({ required: true })
-    totalQuestions: number;
+  @Prop({ required: true })
+  totalQuestions: number;
 
-    @Prop({ required: true })
-    correctQuestions: number;
+  @Prop({ required: true })
+  correctQuestions: number;
 
-    @Prop({ type: [AnswerHistory], required: true })
-    answers: AnswerHistory[];
+  @Prop({ required: true, default: false })
+  isPassed: boolean;
 
-    @Prop({ required: true })
-    startedAt: Date;
+  @Prop({ type: [AnswerHistory], required: true, default: [] })
+  answers: AnswerHistory[];
 
-    @Prop({ required: true })
-    submittedAt: Date;
+  @Prop({ required: true, type: Date })
+  startedAt: Date;
 
-    @Prop({ type: [{ type: Types.ObjectId, ref: 'Question' }], required: false })
-    questionOrder?: Types.ObjectId[];
+  @Prop({ required: true, type: Date })
+  submittedAt: Date;
+
+  @Prop({ required: true })
+  timeTakenSeconds: number;
+
+  @Prop({
+    type: [{ type: Types.ObjectId, ref: 'Question' }],
+    required: true,
+    default: [],
+  })
+  questionOrder: Types.ObjectId[];
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamHistoryStatus),
+    default: ExamHistoryStatus.ACTIVE,
+  })
+  examStatus: string;
 }
 
+
+
 export const ExamHistorySchema = SchemaFactory.createForClass(ExamHistory);
+// Đánh index để truy vấn nhanh
+ExamHistorySchema.index({ userId: 1, submittedAt: -1 });
+ExamHistorySchema.index({ examId: 1, userId: 1 });

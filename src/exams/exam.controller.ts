@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import {
   Controller,
   Get,
@@ -8,83 +9,279 @@ import {
   Query,
   Put,
   Req,
-  UseGuards,
   UseInterceptors,
+  HttpStatus,
+  HttpCode,
 } from '@nestjs/common';
 import { CacheInterceptor } from '@nestjs/cache-manager';
+import {
+  ApiBearerAuth,
+  ApiTags,
+  ApiOperation,
+  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiBadRequestResponse,
+  ApiParam,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { SubmitExamDto } from './dto/submit-exam.dto';
 import { ExamService } from './services/exam.service';
 import { CreateExamDto } from './dto/create-exam.dto';
 import { UpdateExamDto } from './dto/update-exam.dto';
-import { ExamCategory } from './schemas/exam.schema';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ExamCategory, ExamStatus } from './schemas/exam.schema';
+import { GetExamsQueryDto } from './dto/get-exams-query.dto';
+import { ApiResponse } from '../common/response/api-response';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Permissions } from 'src/permissions/decorators/permission.decorator';
 
-@Controller('exams')
+@ApiTags('Exams')
+@ApiBearerAuth()
+@Controller('v1')
 export class ExamController {
-  constructor(private readonly examService: ExamService) { }
+  constructor(private readonly examService: ExamService) {}
 
-  @Post()
-  // @UseGuards(JwtAuthGuard)
-  create(@Body() createExamDto: CreateExamDto) {
-    return this.examService.create(createExamDto);
+  // =====================================================
+  // EXAM MANAGEMENT
+  // =====================================================
+
+  @Post('exams')
+  @HttpCode(HttpStatus.CREATED)
+  @Permissions('create:exams')
+  @ApiOperation({ summary: 'Tạo đề thi mới' })
+  @ApiCreatedResponse({
+    description: 'Tạo đề thi thành công',
+    schema: {
+      example: {
+        statusCode: 201,
+        success: true,
+        data: {
+          id: '6624a5b2e4b0a1a2b3c4d5e6',
+          name: 'Đề thi mẫu',
+          category: 'CO_SO',
+          time: 45,
+        },
+        message: 'Tạo đề thi thành công',
+        timestamp: '2026-04-21T07:00:00.000Z',
+        path: '/v1/exams',
+      },
+    },
+  })
+  async create(@Req() req: Request, @Body() createExamDto: CreateExamDto) {
+    const result = await this.examService.createExam(createExamDto);
+    return ApiResponse.success(
+      result,
+      'Tạo đề thi thành công',
+      HttpStatus.CREATED,
+      req.url,
+    );
   }
 
-  @Get()
+  @Get('exams')
+  @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  findAll(@Query('category') category?: ExamCategory) {
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Lấy danh sách đề thi' })
+  async findAll(@Req() req: Request, @Query() query: GetExamsQueryDto) {
+    const { category, status } = query;
+    let result;
     if (category) {
-      return this.examService.findByCategory(category);
+      result = await this.examService.getExamsByCategory(category, status);
+    } else {
+      result = await this.examService.getAllExams(category, status);
     }
-    return this.examService.findAll();
+    return ApiResponse.success(
+      result,
+      'Lấy danh sách đề thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 
-  @Get('history')
-  @UseGuards(JwtAuthGuard)
-  async getHistory(@Req() req) {
-    const userId = req.user.sub;
-    return this.examService.getMyHistory(userId);
+  @Get('exams/statistics')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Lấy thống kê kết quả thi của người dùng' })
+  @ApiOkResponse({
+    description: 'Lấy thống kê thi thành công',
+    schema: {
+      example: {
+        statusCode: 200,
+        success: true,
+        data: {
+          totalExams: 15,
+          averageScore: 85.5,
+          passRate: 90,
+        },
+        message: 'Lấy thống kê thi thành công',
+        timestamp: '2026-04-21T07:00:00.000Z',
+        path: '/v1/exams/statistics',
+      },
+    },
+  })
+  async getStats(@Req() req: Request, @CurrentUser('id') userId: string) {
+    const result = await this.examService.getExamStatistics(userId);
+    return ApiResponse.success(
+      result,
+      'Lấy thống kê thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 
-  @Get('statistics')
-  @UseGuards(JwtAuthGuard)
-  async getStats(@Req() req) {
-    return this.examService.getExamStatistics(req.user.sub);
-  }
-
-  @Post('submit')
-  @UseGuards(JwtAuthGuard)
-  submit(@Body() submitExamDto: SubmitExamDto, @Req() req) {
-    const userId = req.user.sub;
-    return this.examService.submitExam(userId, submitExamDto);
-  }
-
-  @Get(':id')
+  @Get('exams/:id')
+  @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
-  findOne(@Param('id') id: string) {
-    return this.examService.findOne(id);
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Lấy chi tiết một đề thi' })
+  @ApiParam({ name: 'id', description: 'ID của đề thi' })
+  @ApiOkResponse({ description: 'Lấy thông tin đề thi thành công' })
+  @ApiNotFoundResponse({ description: 'Không tìm thấy đề thi' })
+  async findOne(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.examService.getExamById(id);
+    return ApiResponse.success(
+      result,
+      'Lấy thông tin đề thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 
-  @Get(':id/history')
-  @UseGuards(JwtAuthGuard)
-  async getExamHistory(@Param('id') id: string, @Req() req) {
-    return this.examService.getMyHistoryByExam(req.user.sub, id);
+  @Put('exams/:id')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:exams')
+  @ApiOperation({ summary: 'Cập nhật thông tin đề thi' })
+  @ApiOkResponse({ description: 'Cập nhật đề thi thành công' })
+  async update(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() updateExamDto: UpdateExamDto,
+  ) {
+    const result = await this.examService.updateExam(id, updateExamDto);
+    return ApiResponse.success(
+      result,
+      'Cập nhật đề thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 
-  @Put(':id')
-  @UseGuards(JwtAuthGuard)
-  update(@Param('id') id: string, @Body() updateExamDto: UpdateExamDto) {
-    return this.examService.update(id, updateExamDto);
+  @Delete('exams/:id')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('delete:exams')
+  @ApiOperation({ summary: 'Xóa đề thi' })
+  @ApiOkResponse({ description: 'Xóa đề thi thành công' })
+  async remove(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.examService.deleteExam(id);
+    return ApiResponse.success(
+      result,
+      'Xóa đề thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 
-  @Delete(':id')
-  @UseGuards(JwtAuthGuard)
-  remove(@Param('id') id: string) {
-    return this.examService.remove(id);
+
+  // =====================================================
+  // EXAM SUBMISSION & HISTORY
+  // =====================================================
+
+  @Post('exams/:examId/submit')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Nộp bài thi và tính điểm' })
+  @ApiParam({ name: 'examId', description: 'ID của đề thi' })
+  @ApiOkResponse({
+    description: 'Nộp bài thi thành công',
+    schema: {
+      example: {
+        statusCode: 200,
+        success: true,
+        data: {
+          examId: '6624a5b2...',
+          examName: 'Đề thi mẫu',
+          score: 80,
+          isPassed: true,
+          correctCount: 8,
+          totalQuestions: 10,
+          timeTakenSeconds: 1200,
+        },
+        message: 'Nộp bài thi thành công',
+        timestamp: '2026-04-21T07:00:00.000Z',
+        path: '/v1/exams/:examId/submit',
+      },
+    },
+  })
+  async submit(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+    @Param('examId') examId: string,
+    @Body() submitExamDto: SubmitExamDto,
+  ) {
+    const result = await this.examService.submitExam(
+      userId,
+      examId,
+      submitExamDto,
+    );
+    return ApiResponse.success(
+      result,
+      'Nộp bài thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 
-  @Get('history/:id')
-  @UseGuards(JwtAuthGuard)
-  async getHistoryDetail(@Param('id') id: string, @Req() req) {
-    return await this.examService.getHistoryDetail(id, req.user.sub);
+  @Get('users/me/exam-history')
+  @Permissions('read:exams')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Lấy lịch sử thi của người dùng hiện tại' })
+  @ApiOkResponse({ description: 'Lấy lịch sử thi thành công' })
+  async getMyHistory(@Req() req: Request, @CurrentUser('id') userId: string) {
+    const result = await this.examService.getMyHistory(userId);
+    return ApiResponse.success(
+      result,
+      'Lấy lịch sử thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  @Get('exams/:examId/history')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Lấy lịch sử thi của một đề thi cụ thể' })
+  @ApiParam({ name: 'examId', description: 'ID của đề thi' })
+  async getExamHistory(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+    @Param('examId') examId: string,
+  ) {
+    const result = await this.examService.getMyHistoryByExam(
+      userId,
+      examId,
+    );
+    return ApiResponse.success(
+      result,
+      'Lấy lịch sử của đề thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  @Get('exams/history/:id')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Lấy chi tiết một bản ghi lịch sử thi' })
+  @ApiParam({ name: 'id', description: 'ID của bản ghi lịch sử' })
+  @ApiOkResponse({ description: 'Lấy chi tiết lịch sử thi thành công' })
+  async getHistoryDetail(@Req() req: Request, @CurrentUser('id') userId: string, @Param('id') id: string) {
+    const result = await this.examService.getHistoryDetail(id, userId);
+    return ApiResponse.success(
+      result,
+      'Lấy chi tiết lịch sử thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
   }
 }
+
