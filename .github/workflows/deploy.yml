@@ -59,7 +59,7 @@ jobs:
             echo "${{ secrets.VPS_GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
             TAG=${{ github.ref_name == 'production' && 'latest' || 'dev' }}
-            CONTAINER_NAME="ccmg-zalominiapp-be"
+            CONTAINER_NAME="${{ vars.CONTAINER_NAME }}"
             
             docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:$TAG
 
@@ -71,8 +71,8 @@ jobs:
             docker run -d \
               --name $CONTAINER_NAME \
               --network app-network \
-              -p 8001:8001 \
-              --env-file /home/${{ secrets.USERNAME }}/projects/app-ccmg/envs/be.env \
+              -p ${{ vars.PORT_MAPPING }} \
+              --env-file ${{ vars.ENV_FILE_PATH }} \
               ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:$TAG
 
             docker image prune -f
