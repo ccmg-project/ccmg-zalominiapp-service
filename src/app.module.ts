@@ -26,6 +26,7 @@ import { UserModule } from './user/user.module';
 import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
 import { StorageModule } from './common/storage/storage.module';
 import { RegistrationModule } from './registration/registration.module';
+import { BannersModule } from './banners/banners.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { RegistrationModule } from './registration/registration.module';
     WrongQuestionsModule,
     StorageModule,
     RegistrationModule,
+    BannersModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
