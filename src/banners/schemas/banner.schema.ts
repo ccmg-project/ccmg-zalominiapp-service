@@ -27,6 +27,12 @@ export class Banner {
 
   @Prop()
   endDate?: Date; // Ngày kết thúc hiển thị (tùy chọn)
+
+  @Prop({ type: Date, default: null })
+  autoStartExecutedAt?: Date; // Đánh dấu đã xử lý tự động bật theo mốc startDate để tránh lặp
+
+  @Prop({ type: Date, default: null })
+  autoEndExecutedAt?: Date; // Đánh dấu đã xử lý tự động tắt theo mốc endDate để tránh lặp
 }
 
 export const BannerSchema = SchemaFactory.createForClass(Banner);
