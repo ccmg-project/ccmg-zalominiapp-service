@@ -32,13 +32,15 @@ export class BannerService {
     file: Express.Multer.File,
   ): Promise<Banner> {
     const imageUrl = await this.uploadBannerImage(file);
-    const { startDate, endDate, ...rest } = dto;
+    const { startDate, endDate, autoStartExecutedAt, autoEndExecutedAt, ...rest } = dto;
     
     return this.bannerRepository.create({
       ...rest,
       imageUrl,
       startDate: startDate ? new Date(startDate) : undefined,
       endDate: endDate ? new Date(endDate) : undefined,
+      autoStartExecutedAt: autoStartExecutedAt ? new Date(autoStartExecutedAt) : undefined,
+      autoEndExecutedAt: autoEndExecutedAt ? new Date(autoEndExecutedAt) : undefined,
     });
   }
 
@@ -74,11 +76,13 @@ export class BannerService {
       throw new BadRequestException('ID banner không hợp lệ');
     }
 
-    const { startDate, endDate, ...rest } = dto;
+    const { startDate, endDate, autoStartExecutedAt, autoEndExecutedAt, ...rest } = dto;
     const updateData: Partial<Banner> = { ...rest as Partial<Banner> };
 
     if (startDate) updateData.startDate = new Date(startDate);
     if (endDate) updateData.endDate = new Date(endDate);
+    if (autoStartExecutedAt) updateData.autoStartExecutedAt = new Date(autoStartExecutedAt);
+    if (autoEndExecutedAt) updateData.autoEndExecutedAt = new Date(autoEndExecutedAt);
 
     // Nếu có file mới thì upload S3 và ghi đè imageUrl
     if (file) {

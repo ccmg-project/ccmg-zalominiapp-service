@@ -57,4 +57,14 @@ export class CreateBannerRequestDto {
   @IsDateString()
   @IsOptional()
   endDate?: string;
+
+  @ApiProperty({ description: 'Thời điểm thực hiện tự động bật', required: false })
+  @IsDateString()
+  @IsOptional()
+  autoStartExecutedAt?: string;
+
+  @ApiProperty({ description: 'Thời điểm thực hiện tự động tắt', required: false })
+  @IsDateString()
+  @IsOptional()
+  autoEndExecutedAt?: string;
 }
