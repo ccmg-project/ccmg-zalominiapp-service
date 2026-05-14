@@ -1,3 +1,18 @@
+/**
+ * scripts/sync-schemas.ts
+ *
+ * Syncs Mongoose schemas with the database:
+ *   - Ensures collections are created for all registered models.
+ *   - Synchronizes indexes defined in the schemas to the database.
+ *
+ * Run:
+ *   npx ts-node -r tsconfig-paths/register scripts/sync-schemas.ts
+ * 
+ *-----------!!!!!!!!!!!!NOTE!!!!!!!!!!!-------------
+ * ------> NÓ SẼ CHUYỂN LINK DATABASE TỪ MONGODB_URL NHỚ CHECK LẠI MONGODB_URL TRONG .env <--------
+ * 
+ * Requires MONGODB_URL in environment / .env
+ */
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { getConnectionToken } from '@nestjs/mongoose';

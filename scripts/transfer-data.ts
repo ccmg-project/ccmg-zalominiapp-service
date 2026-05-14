@@ -1,3 +1,18 @@
+/**
+ * scripts/transfer-data.ts
+ *
+ * Transfers data between two MongoDB databases:
+ *   - Reads data from SOURCE_MONGODB_URL.
+ *   - Writes data to TARGET_MONGODB_URL (or MONGODB_URL if target is not set).
+ *   - Filters:
+ *     - Only transfers 'active' status for 'questions' and 'exams' collections.
+ *     - Skips system collections.
+ *
+ * Run:
+ *   npx ts-node -r tsconfig-paths/register scripts/transfer-data.ts
+ *
+ * Requires SOURCE_MONGODB_URL and TARGET_MONGODB_URL in environment / .env
+ */
 import { MongoClient } from 'mongodb';
 import * as dotenv from 'dotenv';
 
