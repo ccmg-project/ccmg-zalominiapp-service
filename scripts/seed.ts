@@ -92,6 +92,10 @@ const RESOURCES = [
   'roles',
   'permissions',
   'wrong-questions',
+  'banners',
+  'dictionaries',
+  'flashcards',
+  'bookmarks',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];

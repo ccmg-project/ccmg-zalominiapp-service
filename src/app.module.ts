@@ -16,7 +16,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { QuestionModule } from './question/question.module';
 import { ExamsModule } from './exams/exams.module';
 import { EssayModule } from './essays/essay.module';
-import { AnnouncementsModule } from './announcements/announcements.module';
+import { AnnouncementModule } from './announcements/announcement.module';
 import { DictionariesModule } from './dictionaries/dictionaries.module';
 import { FlashcardModule } from './flashcards/flashcard.module';
 import { RolesModule } from './roles/roles.module';
@@ -26,6 +26,7 @@ import { UserModule } from './user/user.module';
 import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
 import { StorageModule } from './common/storage/storage.module';
 import { RegistrationModule } from './registration/registration.module';
+import { BannersModule } from './banners/banners.module';
 
 @Module({
   imports: [
@@ -61,7 +62,7 @@ import { RegistrationModule } from './registration/registration.module';
     QuestionModule,
     ExamsModule,
     EssayModule,
-    AnnouncementsModule,
+    AnnouncementModule,
     DictionariesModule,
     FlashcardModule,
     RolesModule,
@@ -70,6 +71,7 @@ import { RegistrationModule } from './registration/registration.module';
     WrongQuestionsModule,
     StorageModule,
     RegistrationModule,
+    BannersModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
