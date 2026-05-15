@@ -96,6 +96,7 @@ const RESOURCES = [
   'dictionaries',
   'flashcards',
   'bookmarks',
+  'video_ads',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];
