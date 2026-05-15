@@ -27,6 +27,7 @@ import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
 import { StorageModule } from './common/storage/storage.module';
 import { RegistrationModule } from './registration/registration.module';
 import { BannersModule } from './banners/banners.module';
+import { VideoAdsModule } from './video-ads/video-ads.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { BannersModule } from './banners/banners.module';
     StorageModule,
     RegistrationModule,
     BannersModule,
+    VideoAdsModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],
