@@ -70,6 +70,7 @@ jobs:
 
             docker run -d \
               --name $CONTAINER_NAME \
+              --restart unless-stopped \
               --network app-network \
               -p ${{ vars.PORT_MAPPING }} \
               --env-file ${{ vars.ENV_FILE_PATH }} \
