@@ -25,7 +25,7 @@ dotenv.config();
 // TARGET_MONGODB_URL=mongodb+srv://user:pass@cluster-new.mongodb.net/test
 
 const SOURCE_URI = process.env.SOURCE_MONGODB_URL;
-const TARGET_URI = process.env.TARGET_MONGODB_URL || process.env.MONGODB_URL;
+const TARGET_URI = process.env.TARGET_MONGODB_URL;
 
 async function transferData() {
   if (!SOURCE_URI || !TARGET_URI) {
@@ -82,35 +82,41 @@ async function transferData() {
       // Sử dụng cursor để không bị tràn RAM nếu data quá lớn
       const cursor = sourceCollection.find(query);
       
-      let insertedCount = 0;
-      let batch: any[] = [];
-      const BATCH_SIZE = 500; // Insert theo lô 500 records/lần
+      let upsertedCount = 0;
+      let bulkOps: any[] = [];
+      const BATCH_SIZE = 500; // Update/Insert theo lô 500 records/lần
 
       // Xóa data cũ trong Target collection (tuỳ chọn - nếu bạn muốn clear Target trước khi chuyển)
       // await targetCollection.deleteMany({});
       
       for await (const doc of cursor) {
-        batch.push(doc);
+        // Tạo lệnh replaceOne (ghi đè toàn bộ nội dung của doc nếu trùng _id, hoặc thêm mới nếu chưa có)
+        bulkOps.push({
+          replaceOne: {
+            filter: { _id: doc._id },
+            replacement: doc,
+            upsert: true
+          }
+        });
 
-        if (batch.length === BATCH_SIZE) {
-          await targetCollection.insertMany(batch, { ordered: false }).catch((e) => {
-             // Bỏ qua lỗi duplicate key nếu có chạy đi chạy lại
-             console.log(`   ⚠️ Cảnh báo khi insert lô: ${e.message.substring(0, 100)}...`);
+        if (bulkOps.length === BATCH_SIZE) {
+          await targetCollection.bulkWrite(bulkOps, { ordered: false }).catch((e) => {
+             console.log(`   ⚠️ Cảnh báo khi upsert lô: ${e.message.substring(0, 100)}...`);
           });
-          insertedCount += batch.length;
-          batch = [];
+          upsertedCount += bulkOps.length;
+          bulkOps = [];
         }
       }
 
-      // Insert nốt những docs còn lại
-      if (batch.length > 0) {
-        await targetCollection.insertMany(batch, { ordered: false }).catch((e) => {
-             console.log(`   ⚠️ Cảnh báo khi insert lô cuối: ${e.message.substring(0, 100)}...`);
+      // Thực thi nốt những bản ghi còn lại
+      if (bulkOps.length > 0) {
+        await targetCollection.bulkWrite(bulkOps, { ordered: false }).catch((e) => {
+             console.log(`   ⚠️ Cảnh báo khi upsert lô cuối: ${e.message.substring(0, 100)}...`);
         });
-        insertedCount += batch.length;
+        upsertedCount += bulkOps.length;
       }
 
-      console.log(`   ✅ Hoàn tất chuyển ${insertedCount} documents cho collection ${collectionName}.\n`);
+      console.log(`   ✅ Hoàn tất chuyển & ghi đè ${upsertedCount} documents cho collection ${collectionName}.\n`);
     }
 
     console.log('🎉 TOÀN BỘ DATA ĐÃ ĐƯỢC CHUYỂN THÀNH CÔNG!');
