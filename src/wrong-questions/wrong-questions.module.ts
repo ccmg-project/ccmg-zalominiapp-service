@@ -1,6 +1,6 @@
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { WrongQuestionsService } from './services/wrong-questions/wrong-questions.service';
+import { WrongQuestionsService } from './services/wrong-questions.service';
 import { WrongQuestionsController } from './wrong-questions.controller';
 import { WrongQuestion, WrongQuestionSchema } from './schemas/wrong-question.schema';
 import { WrongQuestionRepository } from './repositories/wrong-question.repository';
@@ -14,7 +14,7 @@ import { ExamHistory, ExamHistorySchema } from '../exams/schemas/exam-history.sc
       { name: WrongQuestion.name, schema: WrongQuestionSchema },
       { name: ExamHistory.name, schema: ExamHistorySchema },
     ]),
-    forwardRef(() => QuestionModule),
+    QuestionModule,
     AuthModule,
   ],
   controllers: [WrongQuestionsController],
