@@ -6,8 +6,8 @@ import { DictionaryRepository } from '../repositories/dictionary.repository';
 export class DictionaryService {
   constructor(private readonly dictionaryRepository: DictionaryRepository) {}
 
-  async findAll() {
-    return this.dictionaryRepository.findAll();
+  async findAll(page: number, limit: number) {
+    return this.dictionaryRepository.findAll(page, limit);
   }
 
   async findOne(id: string) {
