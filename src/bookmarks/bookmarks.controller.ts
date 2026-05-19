@@ -52,7 +52,7 @@ export class BookmarksController {
     );
   }
 
-  @Post()
+  @Post('bulk')
   @HttpCode(HttpStatus.OK)
   @Permissions('create:bookmarks')
   @ApiOperation({ summary: 'Bookmark 1 hoặc nhiều câu hỏi' })
