@@ -4,29 +4,32 @@ import { Model } from 'mongoose';
 import {
   Announcement,
   AnnouncementDocument,
+  AnnouncementStatus,
 } from '../schemas/announcement.schema';
 
 @Injectable()
-export class AnnouncementsService {
+export class AnnouncementRepository {
   constructor(
     @InjectModel(Announcement.name)
-    private announcementModel: Model<AnnouncementDocument>,
+    private readonly announcementModel: Model<AnnouncementDocument>,
   ) {}
 
-  async getActiveAnnouncements(): Promise<Announcement[]> {
+  async findActiveAnnouncements(): Promise<Announcement[]> {
     const now = new Date();
-
-    // Find announcements that are active AND
-    // (startDate is null or <= now) AND (endDate is null or >= now)
     return this.announcementModel
       .find({
-        isActive: true,
+        status: AnnouncementStatus.ACTIVE,
         $and: [
           { $or: [{ startDate: null }, { startDate: { $lte: now } }] },
           { $or: [{ endDate: null }, { endDate: { $gte: now } }] },
         ],
       })
-      .sort({ priority: -1 })
+      .sort({ order: -1 })
       .exec();
+  }
+
+  async create(data: Partial<Announcement>): Promise<AnnouncementDocument> {
+    const announcement = new this.announcementModel(data);
+    return announcement.save();
   }
 }

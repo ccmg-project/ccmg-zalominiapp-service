@@ -2,7 +2,7 @@
  * migrate-indexes.ts
  *
  * Migrate MongoDB indexes cho collection users sau khi thay đổi schema.
- * Chạy: ts-node scripts/migrate-indexes.ts
+ * Chạy: npx ts-node scripts/migrate-indexes.ts
  *
  * Thêm migration mới: bổ sung vào mảng MIGRATIONS bên dưới.
  */
