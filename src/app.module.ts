@@ -24,6 +24,7 @@ import { UserRoleModule } from './user-roles/user-role.module';
 import { PermissionModule } from './permissions/permission.module';
 import { UserModule } from './user/user.module';
 import { WrongQuestionsModule } from './wrong-questions/wrong-questions.module';
+import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { StorageModule } from './common/storage/storage.module';
 import { RegistrationModule } from './registration/registration.module';
 import { BannersModule } from './banners/banners.module';
@@ -70,6 +71,7 @@ import { VideoAdsModule } from './video-ads/video-ads.module';
     UserRoleModule,
     PermissionModule,
     WrongQuestionsModule,
+    BookmarksModule,
     StorageModule,
     RegistrationModule,
     BannersModule,

@@ -20,7 +20,7 @@ import {
   ExamHistoryDocument,
 } from '../schemas/exam-history.schema';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
-import { WrongQuestionsService } from 'src/wrong-questions/services/wrong-questions/wrong-questions.service';
+import { WrongQuestionsService } from 'src/wrong-questions/services/wrong-questions.service';
 
 // Interface dành riêng cho dữ liệu Exam sau khi được populate
 interface PopulatedExam {
