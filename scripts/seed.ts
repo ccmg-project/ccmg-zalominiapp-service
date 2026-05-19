@@ -172,7 +172,15 @@ async function seedPermissions(
     allowed: true,
   }));
 
-  const ops = [...adminPerms, ...userPerms].map((p) => ({
+  // custom thêm cho user: cho phép update và delete trên wrong-questions, create và delete trên bookmarks
+  const extraUserPerms = [
+    { roleId: userRoleId, action: 'update' as Action, resource: 'wrong-questions' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'delete' as Action, resource: 'wrong-questions' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'create' as Action, resource: 'bookmarks' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'delete' as Action, resource: 'bookmarks' as Resource, allowed: true },
+  ];
+
+  const ops = [...adminPerms, ...userPerms, ...extraUserPerms].map((p) => ({
     updateOne: {
       filter: { roleId: p.roleId, action: p.action, resource: p.resource },
       update: { $set: p },

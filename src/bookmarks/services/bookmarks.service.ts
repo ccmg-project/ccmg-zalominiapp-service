@@ -1,6 +1,7 @@
 import {
   Injectable,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   BookmarkRepository,
@@ -16,26 +17,43 @@ export class BookmarksService {
     private readonly questionService: QuestionService,
   ) {}
 
-  async bookmarkQuestion(userId: string, questionId: string): Promise<void> {
-    if (!Types.ObjectId.isValid(questionId)) {
-      throw new NotFoundException(
-        `Question with ID ${questionId} not found (Invalid ID)`,
-      );
+  async bookmarkQuestionBulk(userId: string, questionIds: string[]): Promise<void> {
+    const validIds = questionIds.filter((id) => Types.ObjectId.isValid(id));
+    if (validIds.length === 0) {
+      throw new BadRequestException('Không có ID câu hỏi nào hợp lệ');
     }
-    const question = await this.questionService.findOne(questionId);
-    if (!question) {
-      throw new NotFoundException(`Question with ID ${questionId} not found`);
+
+    // Lọc những questionIds thực sự tồn tại
+    const existQuestionPromises = validIds.map(async (qId) => {
+      try {
+        const question = await this.questionService.findOne(qId);
+        return question ? qId : null;
+      } catch {
+        return null;
+      }
+    });
+
+    const existingIds = (await Promise.all(existQuestionPromises)).filter(
+      (id): id is string => !!id,
+    );
+
+    if (existingIds.length === 0) {
+      throw new BadRequestException('Không có câu hỏi nào tồn tại thực tế để bookmark');
     }
-    await this.bookmarkRepository.bookmark(userId, questionId);
+
+    await this.bookmarkRepository.bookmarkBulk(userId, existingIds);
   }
 
-  async unbookmarkQuestion(userId: string, questionId: string): Promise<void> {
-    if (!Types.ObjectId.isValid(questionId)) {
-      throw new NotFoundException(
-        `Question with ID ${questionId} not found (Invalid ID)`,
-      );
+  async unbookmarkQuestionBulk(userId: string, questionIds: string[]): Promise<void> {
+    const validIds = questionIds.filter((id) => Types.ObjectId.isValid(id));
+    if (validIds.length === 0) {
+      throw new BadRequestException('Không có ID câu hỏi nào hợp lệ');
     }
-    await this.bookmarkRepository.unmark(userId, questionId);
+    await this.bookmarkRepository.unmarkBulk(userId, validIds);
+  }
+
+  async clearMyBookmarks(userId: string): Promise<void> {
+    await this.bookmarkRepository.clearAll(userId);
   }
 
   async getBookmarkedQuestions(

@@ -8,6 +8,7 @@ import { BulkCreateWrongQuestionsDto } from './dto/bulk-create-wrong-questions.d
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Permissions } from 'src/permissions/decorators/permission.decorator';
 import { BulkActionDto } from './dto/bulk-action.dto';
+import { IsPublic } from 'src/auth/decorators/is-public.decorator';
 
 @ApiTags('Wrong Questions (Mistake Bank)')
 @ApiBearerAuth()
