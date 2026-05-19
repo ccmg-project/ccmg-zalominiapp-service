@@ -49,6 +49,47 @@ export class BookmarkRepository {
   }
 
   /**
+   * Bookmark multiple questions. Idempotent.
+   */
+  async bookmarkBulk(userId: string, questionIds: string[]): Promise<void> {
+    const ops = questionIds.map((qId) => ({
+      updateOne: {
+        filter: {
+          userId: new Types.ObjectId(userId),
+          questionId: new Types.ObjectId(qId),
+        },
+        update: {
+          $setOnInsert: {
+            userId: new Types.ObjectId(userId),
+            questionId: new Types.ObjectId(qId),
+          },
+        },
+        upsert: true,
+      },
+    }));
+    await this.bookmarkModel.bulkWrite(ops);
+  }
+
+  /**
+   * Unbookmark multiple questions. Idempotent.
+   */
+  async unmarkBulk(userId: string, questionIds: string[]): Promise<void> {
+    await this.bookmarkModel.deleteMany({
+      userId: new Types.ObjectId(userId),
+      questionId: { $in: questionIds.map((id) => new Types.ObjectId(id)) },
+    });
+  }
+
+  /**
+   * Clear all bookmarks of a user.
+   */
+  async clearAll(userId: string): Promise<void> {
+    await this.bookmarkModel.deleteMany({
+      userId: new Types.ObjectId(userId),
+    });
+  }
+
+  /**
    * Get paginated bookmarked questions for a user.
    * Questions that have been deleted are filtered out.
    */
