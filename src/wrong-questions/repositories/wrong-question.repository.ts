@@ -103,4 +103,25 @@ export class WrongQuestionRepository {
       userId: new Types.ObjectId(userId),
     });
   }
+
+  async deleteById(id: string): Promise<void> {
+    await this.model.findByIdAndDelete(id);
+  }
+
+  async markAsSolvedBulk(userId: string, ids: string[]): Promise<void> {
+    await this.model.updateMany(
+      { 
+        _id: { $in: ids },
+        userId: new Types.ObjectId(userId) 
+      },
+      { $set: { status: WrongQuestionStatus.SOLVED } },
+    );
+  }
+
+  async deleteByIdsBulk(userId: string, ids: string[]): Promise<void> {
+    await this.model.deleteMany({ 
+      _id: { $in: ids },
+      userId: new Types.ObjectId(userId)
+    });
+  }
 }

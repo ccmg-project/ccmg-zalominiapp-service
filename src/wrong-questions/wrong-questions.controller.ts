@@ -1,11 +1,14 @@
-import { Controller, Get, Post, Body, Param, HttpStatus, HttpCode, Req, Query, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, HttpStatus, HttpCode, Req, Query, Delete } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse, ApiParam } from '@nestjs/swagger';
-import { WrongQuestionsService } from './services/wrong-questions/wrong-questions.service';
+import { WrongQuestionsService } from './services/wrong-questions.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiResponse } from '../common/response/api-response';
 import { SubmitAnswerDto } from './dto/submit-answer.dto';
-import { Permissions } from 'src/permissions/decorators/permission.decorator';
+import { BulkCreateWrongQuestionsDto } from './dto/bulk-create-wrong-questions.dto';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
+import { Permissions } from 'src/permissions/decorators/permission.decorator';
+import { BulkActionDto } from './dto/bulk-action.dto';
+import { IsPublic } from 'src/auth/decorators/is-public.decorator';
 
 @ApiTags('Wrong Questions (Mistake Bank)')
 @ApiBearerAuth()
@@ -41,6 +44,24 @@ export class WrongQuestionsController {
     return ApiResponse.success(result, 'Lấy thống kê thành công', HttpStatus.OK, req.url);
   }
 
+  @Post('bulk')
+  @Permissions('create:wrong-questions')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Thêm hàng loạt câu hỏi sai' })
+  async bulkCreate( 
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+    @Body() body: BulkCreateWrongQuestionsDto,
+  ) {
+    await this.service.bulkCreateFromIds(userId, body.questionIds, body.examId);
+    return ApiResponse.success(
+      null,
+      `Đã thêm ${body.questionIds.length} câu hỏi vào danh sách sai`,
+      HttpStatus.CREATED,
+      req.url
+    );
+  }
+
   @Post(':id/submit')
   @Permissions('update:wrong-questions')
   @HttpCode(HttpStatus.OK)
@@ -55,13 +76,13 @@ export class WrongQuestionsController {
     const result = await this.service.submitRetry(userId, id, body.chosenOption);
     return ApiResponse.success(
       result, 
-      result.success ? 'Giải quyết câu hỏi sai thành công' : 'Câu trả lời chưa chính xác', 
+      result.message, 
       HttpStatus.OK, 
       req.url
     );
   }
 
-  @Delete()
+  @Delete('clear/all')
   @Permissions('delete:wrong-questions')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Xóa toàn bộ danh sách câu hỏi sai' })
@@ -71,6 +92,32 @@ export class WrongQuestionsController {
   ) {
     await this.service.clearMyWrongQuestions(userId);
     return ApiResponse.success(null, 'Xóa toàn bộ câu hỏi sai thành công', HttpStatus.OK, req.url);
+  }
+
+  @Put('solve')
+  @Permissions('update:wrong-questions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Xóa mềm (Chuyển trạng thái sang SOLVED) 1 hoặc nhiều câu hỏi sai' })
+  async softDelete(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+    @Body() body: BulkActionDto,
+  ) {
+    await this.service.softDeleteBulk(userId, body.ids);
+    return ApiResponse.success(null, `Đã chuyển ${body.ids.length} câu hỏi sai sang trạng thái Đã hoàn thành`, HttpStatus.OK, req.url);
+  }
+
+  @Delete()
+  @Permissions('delete:wrong-questions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Xóa cứng 1 hoặc nhiều câu hỏi sai' })
+  async hardDelete(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+    @Body() body: BulkActionDto,
+  ) {
+    await this.service.hardDeleteBulk(userId, body.ids);
+    return ApiResponse.success(null, `Đã xóa hoàn toàn ${body.ids.length} câu hỏi sai`, HttpStatus.OK, req.url);
   }
 
 }

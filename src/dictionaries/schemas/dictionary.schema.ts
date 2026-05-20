@@ -8,6 +8,9 @@ export class Dictionary {
 
   @Prop({ required: true })
   definition: string;
+
+  @Prop({ default: true })
+  autoAnnotateEnabled: boolean;
 }
 
 export type DictionaryDocument = Dictionary & Document;

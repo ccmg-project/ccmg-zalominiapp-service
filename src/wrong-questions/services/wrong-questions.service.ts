@@ -2,16 +2,18 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { WrongQuestionRepository } from 'src/wrong-questions/repositories/wrong-question.repository';
 import { ExamHistory, ExamHistoryDocument, QuestionSnapshot } from 'src/exams/schemas/exam-history.schema';
-import { WrongQuestion } from '../../schemas/wrong-question.schema';
+import { WrongQuestion } from 'src/wrong-questions/schemas/wrong-question.schema';
 import { Question } from 'src/question/schemas/question.schema';
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Inject } from '@nestjs/common';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
+import { QuestionService } from 'src/question/services/question.service';
 
 @Injectable()
 export class WrongQuestionsService {
   constructor(
     private readonly repository: WrongQuestionRepository,
     @InjectModel(ExamHistory.name) private examHistoryModel: Model<ExamHistoryDocument>,
+    private readonly questionService: QuestionService,
   ) {}
 
   async getMyWrongQuestions(
@@ -77,7 +79,47 @@ export class WrongQuestionsService {
     );
     await Promise.all(promises);
   }
+
+  async bulkCreateFromIds(userId: string, questionIds: string[], examId?: string): Promise<void> {
+    const promises = questionIds.map(async (qId) => {
+      let snapshot: QuestionSnapshot | undefined = undefined;
+      try {
+        const question = await this.questionService.findOne(qId);
+        if (question) {
+          snapshot = {
+            content: question.content,
+            options: question.options.map((o) => ({
+              key: o.key,
+              text: o.text,
+              isCorrect: o.isCorrect,
+            })),
+            explanation: question.explanation,
+          };
+        }
+      } catch (error) {
+        // Bỏ qua lỗi nếu không tìm thấy question (vd Invalid ID)
+      }
+      return this.repository.upsertWrongQuestion(userId, qId, examId, snapshot);
+    });
+    await Promise.all(promises);
+  }
   async clearMyWrongQuestions(userId: string): Promise<void> {
     await this.repository.deleteAllByUser(userId);
+  }
+
+  async softDeleteBulk(userId: string, ids: string[]): Promise<void> {
+    const validIds = ids.filter((id) => Types.ObjectId.isValid(id));
+    if (validIds.length === 0) {
+      throw new BadRequestException('Không có ID câu hỏi sai nào hợp lệ');
+    }
+    await this.repository.markAsSolvedBulk(userId, validIds);
+  }
+
+  async hardDeleteBulk(userId: string, ids: string[]): Promise<void> {
+    const validIds = ids.filter((id) => Types.ObjectId.isValid(id));
+    if (validIds.length === 0) {
+      throw new BadRequestException('Không có ID câu hỏi sai nào hợp lệ');
+    }
+    await this.repository.deleteByIdsBulk(userId, validIds);
   }
 }

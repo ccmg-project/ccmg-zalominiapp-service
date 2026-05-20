@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Bookmark, BookmarkDocument } from '../schemas/bookmark.schema';
-import { QuestionDocument } from '../schemas/question.schema';
+import { QuestionDocument } from '../../question/schemas/question.schema';
 
 export interface PaginatedBookmarks {
   data: QuestionDocument[];
@@ -45,6 +45,47 @@ export class BookmarkRepository {
     await this.bookmarkModel.deleteOne({
       userId: new Types.ObjectId(userId),
       questionId: new Types.ObjectId(questionId),
+    });
+  }
+
+  /**
+   * Bookmark multiple questions. Idempotent.
+   */
+  async bookmarkBulk(userId: string, questionIds: string[]): Promise<void> {
+    const ops = questionIds.map((qId) => ({
+      updateOne: {
+        filter: {
+          userId: new Types.ObjectId(userId),
+          questionId: new Types.ObjectId(qId),
+        },
+        update: {
+          $setOnInsert: {
+            userId: new Types.ObjectId(userId),
+            questionId: new Types.ObjectId(qId),
+          },
+        },
+        upsert: true,
+      },
+    }));
+    await this.bookmarkModel.bulkWrite(ops);
+  }
+
+  /**
+   * Unbookmark multiple questions. Idempotent.
+   */
+  async unmarkBulk(userId: string, questionIds: string[]): Promise<void> {
+    await this.bookmarkModel.deleteMany({
+      userId: new Types.ObjectId(userId),
+      questionId: { $in: questionIds.map((id) => new Types.ObjectId(id)) },
+    });
+  }
+
+  /**
+   * Clear all bookmarks of a user.
+   */
+  async clearAll(userId: string): Promise<void> {
+    await this.bookmarkModel.deleteMany({
+      userId: new Types.ObjectId(userId),
     });
   }
 
