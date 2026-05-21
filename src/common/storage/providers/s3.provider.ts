@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { IStorageService } from '../storage.interface';
 
 @Injectable()
@@ -14,17 +19,23 @@ export class S3Provider implements IStorageService {
       region: this.configService.get<string>('AWS_REGION') || 'ap-southeast-1',
       credentials: {
         accessKeyId: this.configService.get<string>('AWS_ACCESS_KEY_ID') || '',
-        secretAccessKey: this.configService.get<string>('AWS_SECRET_ACCESS_KEY') || '',
+        secretAccessKey:
+          this.configService.get<string>('AWS_SECRET_ACCESS_KEY') || '',
       },
     });
     this.bucketName = this.configService.get<string>('AWS_S3_BUCKET') || '';
-    this.publicUrlPrefix = this.configService.get<string>('S3_PUBLIC_URL_PREFIX') || '';
+    this.publicUrlPrefix =
+      this.configService.get<string>('S3_PUBLIC_URL_PREFIX') || '';
   }
 
   /**
    * Upload một file (dạng Buffer) lên S3
    */
-  async uploadFile(buffer: Buffer, fileName: string, mimeType: string): Promise<string> {
+  async uploadFile(
+    buffer: Buffer,
+    fileName: string,
+    mimeType: string,
+  ): Promise<string> {
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
       Key: fileName,
@@ -39,6 +50,27 @@ export class S3Provider implements IStorageService {
     } catch (error: any) {
       console.error('❌ Lỗi chi tiết từ AWS S3:', error);
       throw new Error(`Lỗi S3: ${error.message || 'Không thể upload file'}`);
+    }
+  }
+
+  async generatePresignedUrl(
+    key: string,
+    expiresInSeconds: number = 3600,
+  ): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: key,
+    });
+
+    try {
+      return getSignedUrl(this.s3Client, command, {
+        expiresIn: expiresInSeconds,
+      });
+    } catch (error: any) {
+      console.error('Failed to generate S3 presigned URL:', error);
+      throw new Error(
+        `S3 presigned URL error: ${error.message || 'Cannot generate URL'}`,
+      );
     }
   }
 }
