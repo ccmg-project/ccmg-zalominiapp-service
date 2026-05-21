@@ -233,6 +233,7 @@ export class ExamService {
     return {
       examId: examId,
       examName: exam.name,
+      historyId: history._id.toString(),
       score,
       isPassed,
       correctCount,
