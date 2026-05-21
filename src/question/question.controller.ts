@@ -56,8 +56,6 @@ export class QuestionController {
     );
   }
 
-
-
   @Get()
   @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
@@ -87,7 +85,7 @@ export class QuestionController {
   @ApiParam({ name: 'id', description: 'ID của câu hỏi' })
   @ApiOkResponse({ description: 'Lấy chi tiết thành công' })
   async findOne(@Req() req: Request, @Param('id') id: string) {
-    const result = await this.questionService.findOne(id);
+    const result = await this.questionService.findOneWithPresignedUrl(id);
     return ApiResponse.success(
       result,
       'Lấy chi tiết câu hỏi thành công',

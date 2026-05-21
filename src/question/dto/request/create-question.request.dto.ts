@@ -122,6 +122,15 @@ export class CreateQuestionDto {
   @IsString()
   youtubeUrl?: string;
 
+  @ApiPropertyOptional({
+    example: 'questions/audio/question-123.mp3',
+    description:
+      'S3 object key dùng để generate presigned URL cho file âm thanh của câu hỏi',
+  })
+  @IsOptional()
+  @IsString()
+  audioKey?: string;
+
   @ApiPropertyOptional({ type: [AnnotationDto], default: [] })
   @IsOptional()
   @IsArray()

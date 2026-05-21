@@ -1,9 +1,14 @@
 import {
+  Inject,
   Injectable,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
 import { QuestionRepository } from '../repositories/question.repository';
+import {
+  type IStorageService,
+  STORAGE_SERVICE,
+} from '../../common/storage/storage.interface';
 
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { Types } from 'mongoose';
@@ -18,10 +23,17 @@ interface PaginationMeta {
   totalPages: number;
 }
 
+type QuestionResponse = ReturnType<QuestionDocument['toObject']> & {
+  audioKey?: string;
+  audioPresignedUrl?: string;
+};
+
 @Injectable()
 export class QuestionService {
   constructor(
     private readonly questionRepository: QuestionRepository,
+    @Inject(STORAGE_SERVICE)
+    private readonly storageService: IStorageService,
   ) {}
 
   private validateOptions(options: { isCorrect: boolean }[]) {
@@ -37,36 +49,32 @@ export class QuestionService {
     }
   }
 
-  async create(createQuestionDto: CreateQuestionDto): Promise<QuestionDocument> {
-    this.validateOptions(createQuestionDto.options);
-    return this.questionRepository.create(createQuestionDto);
-  }
+  private async appendPresignedUrl(
+    question: QuestionDocument,
+  ): Promise<QuestionResponse> {
+    const data = question.toObject();
 
-  async findAll(
-    category?: ExamCategory,
-    status?: string,
-    page: number = 1,
-    limit: number = 10,
-  ): Promise<{ data: QuestionDocument[]; meta: PaginationMeta }> {
-    const { data, total } = await this.questionRepository.findAll(
-      category,
-      status,
-      page,
-      limit,
-    );
+    if (!data.audioKey) {
+      return data;
+    }
 
     return {
-      data,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
+      ...data,
+      audioPresignedUrl: await this.storageService.generatePresignedUrl(
+        data.audioKey,
+      ),
     };
   }
 
-  async findOne(id: string): Promise<QuestionDocument> {
+  private async appendPresignedUrls(
+    questions: QuestionDocument[],
+  ): Promise<QuestionResponse[]> {
+    return Promise.all(
+      questions.map((question) => this.appendPresignedUrl(question)),
+    );
+  }
+
+  private async getQuestionOrThrow(id: string): Promise<QuestionDocument> {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException(
         `Question with ID ${id} not found (Invalid ID)`,
@@ -79,6 +87,47 @@ export class QuestionService {
     return question;
   }
 
+  async create(
+    createQuestionDto: CreateQuestionDto,
+  ): Promise<QuestionResponse> {
+    this.validateOptions(createQuestionDto.options);
+    const question = await this.questionRepository.create(createQuestionDto);
+    return this.appendPresignedUrl(question);
+  }
+
+  async findAll(
+    category?: ExamCategory,
+    status?: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ data: QuestionResponse[]; meta: PaginationMeta }> {
+    const { data, total } = await this.questionRepository.findAll(
+      category,
+      status,
+      page,
+      limit,
+    );
+
+    return {
+      data: await this.appendPresignedUrls(data),
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async findOne(id: string): Promise<QuestionDocument> {
+    return this.getQuestionOrThrow(id);
+  }
+
+  async findOneWithPresignedUrl(id: string): Promise<QuestionResponse> {
+    const question = await this.getQuestionOrThrow(id);
+    return this.appendPresignedUrl(question);
+  }
+
   async findByCategory(category: ExamCategory): Promise<QuestionDocument[]> {
     return this.questionRepository.findByCategory(category);
   }
@@ -86,7 +135,7 @@ export class QuestionService {
   async update(
     id: string,
     updateQuestionDto: UpdateQuestionDto,
-  ): Promise<QuestionDocument> {
+  ): Promise<QuestionResponse> {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException(
         `Question with ID ${id} not found (Invalid ID)`,
@@ -104,7 +153,7 @@ export class QuestionService {
     if (!updatedQuestion) {
       throw new NotFoundException(`Question with ID ${id} not found`);
     }
-    return updatedQuestion;
+    return this.appendPresignedUrl(updatedQuestion);
   }
 
   async remove(id: string): Promise<QuestionDocument> {
@@ -119,6 +168,4 @@ export class QuestionService {
     }
     return deletedQuestion;
   }
-
-
 }
