@@ -26,6 +26,7 @@ export enum PermissionResource {
   FLASHCARDS = 'flashcards',
   BOOKMARKS = 'bookmarks',
   VIDEO_ADS = 'video-ads',
+  REGISTRATION = 'registration',
 }
 
 @Schema({ timestamps: true })

@@ -97,6 +97,7 @@ const RESOURCES = [
   'flashcards',
   'bookmarks',
   'video_ads',
+  'registration',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];
@@ -172,12 +173,13 @@ async function seedPermissions(
     allowed: true,
   }));
 
-  // custom thêm cho user: cho phép update và delete trên wrong-questions, create và delete trên bookmarks
+  // custom thêm cho user: cho phép update và delete trên wrong-questions, create và delete trên bookmarks, create trên registration
   const extraUserPerms = [
     { roleId: userRoleId, action: 'update' as Action, resource: 'wrong-questions' as Resource, allowed: true },
     { roleId: userRoleId, action: 'delete' as Action, resource: 'wrong-questions' as Resource, allowed: true },
     { roleId: userRoleId, action: 'create' as Action, resource: 'bookmarks' as Resource, allowed: true },
     { roleId: userRoleId, action: 'delete' as Action, resource: 'bookmarks' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'create' as Action, resource: 'registration' as Resource, allowed: true },
   ];
 
   const ops = [...adminPerms, ...userPerms, ...extraUserPerms].map((p) => ({

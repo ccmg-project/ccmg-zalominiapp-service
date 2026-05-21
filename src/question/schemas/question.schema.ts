@@ -83,6 +83,9 @@ export class Question {
   @Prop({ default: '' })
   youtubeUrl: string;
 
+  @Prop({ required: false })
+  audioKey?: string;
+
   @Prop({ type: [Annotation], default: [] })
   annotations: Annotation[];
 
