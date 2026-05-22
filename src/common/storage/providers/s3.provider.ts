@@ -85,8 +85,10 @@ export class S3Provider implements IStorageService {
   async generatePresignedUploadUrl(
     key: string,
     contentType: string,
-    expiresInSeconds: number = 300,
+    expiresInSeconds?: number,
   ): Promise<PresignedUploadResult> {
+    // Determine TTL: use provided value or fallback to env var (default 600 seconds)
+    const ttl = expiresInSeconds ?? Number(this.configService.get<string>('S3_PRESIGNED_URL_TTL')) ?? 600;
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
       Key: key,
@@ -95,7 +97,7 @@ export class S3Provider implements IStorageService {
 
     try {
       const presignedPutUrl = await getSignedUrl(this.s3Client, command, {
-        expiresIn: expiresInSeconds,
+        expiresIn: ttl,
       });
 
       // Ký sẵn luôn cả GET URL có hiệu lực trong 1 giờ (3600s)
