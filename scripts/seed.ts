@@ -96,8 +96,9 @@ const RESOURCES = [
   'dictionaries',
   'flashcards',
   'bookmarks',
-  'video_ads',
+  'video-ads',
   'registration',
+  'storage',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];
@@ -173,13 +174,15 @@ async function seedPermissions(
     allowed: true,
   }));
 
-  // custom thêm cho user: cho phép update và delete trên wrong-questions, create và delete trên bookmarks, create trên registration
+  // custom thêm cho user: cho phép update và delete trên wrong-questions,
+  // create và delete trên bookmarks, create trên registration, upload trên storage
   const extraUserPerms = [
     { roleId: userRoleId, action: 'update' as Action, resource: 'wrong-questions' as Resource, allowed: true },
     { roleId: userRoleId, action: 'delete' as Action, resource: 'wrong-questions' as Resource, allowed: true },
     { roleId: userRoleId, action: 'create' as Action, resource: 'bookmarks' as Resource, allowed: true },
     { roleId: userRoleId, action: 'delete' as Action, resource: 'bookmarks' as Resource, allowed: true },
     { roleId: userRoleId, action: 'create' as Action, resource: 'registration' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'create' as Action, resource: 'storage' as Resource, allowed: true },
   ];
 
   const ops = [...adminPerms, ...userPerms, ...extraUserPerms].map((p) => ({
@@ -346,7 +349,7 @@ async function main() {
 
   Permissions
     admin → create/read/update/delete on ${RESOURCES.length} resources (${ACTIONS.length * RESOURCES.length} rows)
-    user  → read on ${RESOURCES.length} resources (${RESOURCES.length} rows)
+    user  → read on ${RESOURCES.length} resources + extra (wrong-questions, bookmarks, registration, storage)
   `);
 
   await mongoose.disconnect();

@@ -41,7 +41,7 @@ export class StorageController {
   @UseGuards(JwtAuthGuard)
   @Post('storage/presign-upload')
   @HttpCode(HttpStatus.OK)
-  @Permissions('storage:upload')
+  @Permissions('create:storage')
   @ApiOperation({ summary: 'Tạo presigned URL để upload ảnh lên S3' })
   async getPresignedUploadUrl(@Body() body: PresignUploadDto) {
     const contentType = body.contentType || 'image/png';
