@@ -96,7 +96,7 @@ const RESOURCES = [
   'dictionaries',
   'flashcards',
   'bookmarks',
-  'video-ads',
+  'video_ads',
   'registration',
   'storage',
 ] as const;
