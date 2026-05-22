@@ -54,7 +54,8 @@ export class S3Provider implements IStorageService {
   }
 
   /**
-   * Tạo presigned URL để đọc một file từ S3 (dùng GetObjectCommand)
+   * Tạo presigned URL để đọc (GET) một file từ S3 — URL có thời hạn
+   * Dùng khi client cần hiển thị/phát file không qua CDN
    */
   async generatePresignedUrl(
     key: string,
@@ -79,7 +80,7 @@ export class S3Provider implements IStorageService {
 
   /**
    * Tạo presigned URL để Client upload file thẳng vào S3
-   * Dùng PutObjectCommand để ký URL upload — không cần AWS key ở Frontend
+   * Trả về key để lưu vào DB — không dùng CDN
    */
   async generatePresignedUploadUrl(
     key: string,
@@ -97,10 +98,10 @@ export class S3Provider implements IStorageService {
         expiresIn: expiresInSeconds,
       });
 
-      // Tạo publicUrl dựa trên CDN prefix
-      const publicUrl = `${this.publicUrlPrefix}/${key}`
+      // Ký sẵn luôn cả GET URL có hiệu lực trong 1 giờ (3600s)
+      const presignedGetUrl = await this.generatePresignedUrl(key, 3600);
 
-      return { presignedPutUrl, publicUrl };
+      return { presignedPutUrl, key, presignedGetUrl };
     } catch (error: any) {
       console.error('❌ Failed to generate S3 presigned upload URL:', error);
       throw new Error(
