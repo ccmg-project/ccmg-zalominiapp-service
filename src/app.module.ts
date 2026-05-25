@@ -1,10 +1,10 @@
 import { CoursesModule } from './courses/courses.module';
 import { TopicsModule } from './topics/topics.module';
 import { LessonsModule } from './lessons/lessons.module';
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -29,6 +29,11 @@ import { StorageModule } from './common/storage/storage.module';
 import { RegistrationModule } from './registration/registration.module';
 import { BannersModule } from './banners/banners.module';
 import { VideoAdsModule } from './video-ads/video-ads.module';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { LoggerModule } from './common/logger/logger.module';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+
 
 @Module({
   imports: [
@@ -54,6 +59,8 @@ import { VideoAdsModule } from './video-ads/video-ads.module';
       }),
       inject: [ConfigService],
     }),
+    LoggerModule.forRoot(),
+    PrometheusModule.register(),
     ScheduleModule.forRoot(),
     CoursesModule,
     TopicsModule,
@@ -85,6 +92,14 @@ import { VideoAdsModule } from './video-ads/video-ads.module';
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: LoggingInterceptor,
+    },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes('*');
+  }
+}

@@ -21,6 +21,9 @@ export interface JwtPayload {
   exp: number;
 }
 
+// ─── Paths mở public (dùng cho route từ thư viện bên ngoài không gắn @IsPublic() được) ──
+const PUBLIC_PATHS = ['/metrics'];
+
 // ─── Guard ───────────────────────────────────────────────────────────────────
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -31,6 +34,10 @@ export class JwtAuthGuard implements CanActivate {
     private readonly userRepository: UserRepository,
   ) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // ── 0. Allow whitelisted paths (third-party controllers) ──────────────────
+    const request = context.switchToHttp().getRequest<Request>();
+    if (PUBLIC_PATHS.includes(request.path)) return true;
+
     // ── 1. Allow public routes ────────────────────────────────────────────────
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
@@ -38,7 +45,6 @@ export class JwtAuthGuard implements CanActivate {
     ]);
     if (isPublic) return true;
     // ── 2. Extract & verify token ─────────────────────────────────────────────
-    const request = context.switchToHttp().getRequest<Request>();
     const token = this.extractTokenFromHeader(request);
     if (!token) {
       throw new UnauthorizedException('Token không được cung cấp');
