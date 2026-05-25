@@ -50,24 +50,38 @@ export class QuestionService {
   }
 
   private async appendPresignedUrl(
-    question: QuestionDocument,
+    question: QuestionDocument | any,
   ): Promise<QuestionResponse> {
-    const data = question.toObject();
+    const data = typeof question.toObject === 'function' ? question.toObject() : question;
+    const result = { ...data };
 
-    if (!data.audioKey) {
-      return data;
+    if (result.audioKey) {
+      result.audioPresignedUrl = await this.storageService.generatePresignedUrl(
+        result.audioKey,
+      );
     }
 
-    return {
-      ...data,
-      audioPresignedUrl: await this.storageService.generatePresignedUrl(
-        data.audioKey,
-      ),
-    };
+    if (result.options && Array.isArray(result.options)) {
+      result.options = await Promise.all(
+        result.options.map(async (option: any) => {
+          if (option.audioKey) {
+            return {
+              ...option,
+              audioPresignedUrl: await this.storageService.generatePresignedUrl(
+                option.audioKey,
+              ),
+            };
+          }
+          return option;
+        }),
+      );
+    }
+
+    return result;
   }
 
   private async appendPresignedUrls(
-    questions: QuestionDocument[],
+    questions: (QuestionDocument | any)[],
   ): Promise<QuestionResponse[]> {
     return Promise.all(
       questions.map((question) => this.appendPresignedUrl(question)),
@@ -130,6 +144,17 @@ export class QuestionService {
 
   async findByCategory(category: ExamCategory): Promise<QuestionDocument[]> {
     return this.questionRepository.findByCategory(category);
+  }
+
+  async findRandomByTopicNumber(
+    topicNumber: number,
+    limit: number = 20,
+  ): Promise<QuestionResponse[]> {
+    const questions = await this.questionRepository.findRandomByTopicNumber(
+      topicNumber,
+      limit,
+    );
+    return this.appendPresignedUrls(questions);
   }
 
   async update(
