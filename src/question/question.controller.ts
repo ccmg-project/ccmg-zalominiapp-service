@@ -20,6 +20,7 @@ import {
   ApiBody,
   ApiParam,
   ApiBearerAuth,
+  ApiQuery,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CacheInterceptor } from '@nestjs/cache-manager';
@@ -75,6 +76,30 @@ export class QuestionController {
       HttpStatus.OK,
       req.url,
       result.meta,
+    );
+  }
+
+  @Get('practice/topic/:topicNumber')
+  @UseInterceptors(CacheInterceptor)
+  @Permissions('read:questions')
+  @ApiOperation({ summary: 'Lấy danh sách câu hỏi ngẫu nhiên theo topic number để luyện thi' })
+  @ApiParam({ name: 'topicNumber', description: 'Số topic' })
+  @ApiQuery({ name: 'limit', required: false, description: 'Số lượng câu hỏi (mặc định 20)', type: Number })
+  @ApiOkResponse({ description: 'Lấy danh sách thành công' })
+  async findRandomByTopic(
+    @Req() req: Request,
+    @Param('topicNumber') topicNumber: string,
+    @Query('limit') limit?: string,
+  ) {
+    const result = await this.questionService.findRandomByTopicNumber(
+      Number(topicNumber),
+      limit ? Number(limit) : 20,
+    );
+    return ApiResponse.success(
+      result,
+      'Lấy danh sách câu hỏi luyện thi theo topic thành công',
+      HttpStatus.OK,
+      req.url,
     );
   }
 
