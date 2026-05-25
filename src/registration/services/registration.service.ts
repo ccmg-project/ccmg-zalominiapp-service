@@ -7,15 +7,49 @@ import puppeteer from 'puppeteer';
 export class RegistrationService {
   constructor(@Inject(STORAGE_SERVICE) private readonly storageService: IStorageService) {}
 
+  // --- Cơ chế Queue (Semaphore) chống tràn RAM ---
+  private activePdfJobs = 0;
+  private readonly MAX_CONCURRENT_JOBS = 3; // Chỉ cho phép tối đa 3 tiến trình Chrome chạy cùng lúc
+  private pdfQueue: Array<() => void> = [];
+
+  private async acquireLock(): Promise<void> {
+    if (this.activePdfJobs < this.MAX_CONCURRENT_JOBS) {
+      this.activePdfJobs++;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this.pdfQueue.push(resolve));
+  }
+
+  private releaseLock(): void {
+    this.activePdfJobs--;
+    if (this.pdfQueue.length > 0) {
+      this.activePdfJobs++;
+      const next = this.pdfQueue.shift();
+      if (next) next();
+    }
+  }
+  // ----------------------------------------------
+
   /**
    * Tạo file PDF từ dữ liệu phiếu đăng ký và upload lên S3
    * Trả về URL public để client tải về
    */
   async generateAndUploadPdf(data: GeneratePdfDto): Promise<string> {
-    const html = this.renderHtmlTemplate(data);
-    const pdfBuffer = await this.convertHtmlToPdf(html);
-    const fileName = `registrations/registration_${data.fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
-    return this.storageService.uploadFile(pdfBuffer, fileName, 'application/pdf');
+    // Xin cấp quyền chạy (nếu đang full 3 slot thì sẽ tạm dừng chờ ở đây)
+    await this.acquireLock();
+    
+    try {
+      // Tiến hành chạy logic nặng
+      const html = this.renderHtmlTemplate(data);
+      const pdfBuffer = await this.convertHtmlToPdf(html);
+      const fileName = `registrations/registration_${data.fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
+      
+      // Bắt buộc phải có await ở đây để finally chờ upload xong
+      return await this.storageService.uploadFile(pdfBuffer, fileName, 'application/pdf');
+    } finally {
+      // Xong việc (hoặc có lỗi văng ra) thì nhả slot cho người tiếp theo
+      this.releaseLock();
+    }
   }
 
   /**
@@ -24,6 +58,7 @@ export class RegistrationService {
   private async convertHtmlToPdf(html: string): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
+      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
       args: [
         '--no-sandbox', 
         '--disable-setuid-sandbox',
