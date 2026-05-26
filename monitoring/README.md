@@ -1,5 +1,73 @@
 # Monitoring
 
+## Dashboards to import
+
+This monitoring stack is prepared for these Grafana dashboards:
+
+- Node Exporter Full: server CPU, memory, disk, filesystem, and network metrics from `node-exporter`.
+- NodeJS Application Dashboard: NestJS/application metrics from the app `/metrics` endpoint.
+- MongoDB Dashboard: MongoDB metrics from `mongodb-exporter`.
+
+Grafana auto-loads dashboard JSON files from:
+
+```text
+monitoring/dashboards
+```
+
+To add a dashboard, export/download its JSON and put it in that folder. Grafana checks the folder every 30 seconds via `monitoring/provisioning/dashboards/dashboard.yaml`.
+
+Suggested dashboard sources:
+
+- Node Exporter Full: Grafana dashboard ID `1860`.
+- NodeJS Application Dashboard: use the existing `monitoring/dashboards/nodejs-observability.json`, or replace it with your preferred NodeJS dashboard JSON.
+- MongoDB Dashboard: use a MongoDB exporter dashboard compatible with Percona `mongodb_exporter`.
+
+## Exporters
+
+Prometheus now scrapes three jobs:
+
+```yaml
+nodejs: ${NODEJS_METRICS_TARGET}/metrics
+node-exporter: node-exporter:9100/metrics
+mongodb: mongodb-exporter:9216/metrics
+```
+
+For production, set the app metrics target to the backend container name on the same Docker network:
+
+```env
+NODEJS_METRICS_TARGET=ccmg-zalominiapp-service:8001
+```
+
+If the backend container has a different service name, use that name instead.
+
+`node-exporter` exposes host/server metrics. If this stack is run on Docker Desktop for Windows or macOS, the metrics may describe the Docker Linux VM more than the physical host. On a Linux server, it is the usual setup for host metrics.
+
+`mongodb-exporter` uses this environment variable:
+
+```env
+MONGODB_EXPORTER_URI=mongodb://user:password@host.docker.internal:27017/admin
+```
+
+If `MONGODB_EXPORTER_URI` is not set, it falls back to:
+
+```text
+mongodb://host.docker.internal:27017/admin
+```
+
+For MongoDB Atlas, use the Atlas connection string and include the auth database/options required by your cluster.
+
+After changing exporter config, restart monitoring:
+
+```bash
+docker compose --env-file .env -f monitoring/docker-compose.monitoring.yml up -d
+```
+
+Then check Prometheus targets at:
+
+```text
+http://localhost:9090/targets
+```
+
 Thư mục này chứa cấu hình monitoring cho service NestJS bằng:
 
 - Grafana: giao diện dashboard.
@@ -174,12 +242,12 @@ Cách đọc nhanh:
 
 ## Mẫu chẩn đoán nhanh
 
-| Hiện tượng | Hướng kiểm tra |
-| --- | --- |
-| Dashboard Prometheus `No data` | Kiểm tra Prometheus target `/metrics`, app port `8001`, và network |
-| Loki `No data` | Kiểm tra query LogQL, `LOKI_HOST`, time range, và app có tạo log mới không |
-| CPU cao | Kiểm tra Event Loop Lag, endpoint có latency cao, job sync |
-| Heap tăng đều | Nghi memory leak, xem GC và object/payload lớn |
-| Latency p95/p99 cao | Kiểm tra DB/API ngoài, event loop, error log |
-| `5xx` tăng | Xem Loki error logs theo cùng khoảng thời gian |
-| Uptime reset | Kiểm tra container restart, crash log, deploy gần nhất |
+| Hiện tượng                     | Hướng kiểm tra                                                             |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| Dashboard Prometheus `No data` | Kiểm tra Prometheus target `/metrics`, app port `8001`, và network         |
+| Loki `No data`                 | Kiểm tra query LogQL, `LOKI_HOST`, time range, và app có tạo log mới không |
+| CPU cao                        | Kiểm tra Event Loop Lag, endpoint có latency cao, job sync                 |
+| Heap tăng đều                  | Nghi memory leak, xem GC và object/payload lớn                             |
+| Latency p95/p99 cao            | Kiểm tra DB/API ngoài, event loop, error log                               |
+| `5xx` tăng                     | Xem Loki error logs theo cùng khoảng thời gian                             |
+| Uptime reset                   | Kiểm tra container restart, crash log, deploy gần nhất                     |

@@ -6,7 +6,7 @@ services:
       - ./loki-config.yaml:/etc/loki/local-config.yaml
       - loki-data:/loki
     ports:
-      - '3100:3100'
+      - '127.0.0.1:3100:3100'
     networks:
       - app-network
 
@@ -16,7 +16,40 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus-data:/prometheus
     ports:
-      - '9090:9090'
+      - '127.0.0.1:9090:9090'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - app-network
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    ports:
+      - '127.0.0.1:9100:9100'
+    networks:
+      - app-network
+
+  mongodb-exporter:
+    image: percona/mongodb_exporter:0.40.0
+    command:
+      - '--compatible-mode'
+      - '--no-mongodb.direct-connect'
+      - '--collector.replicasetstatus'
+      - '--collector.dbstats'
+    environment:
+      - MONGODB_URI=${MONGODB_EXPORTER_URI:-mongodb://host.docker.internal:27017/admin}
+    ports:
+      - '127.0.0.1:9216:9216'
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -25,17 +58,20 @@ services:
   grafana:
     image: grafana/grafana:11.6.0
     ports:
-      - '3001:3000'
+      - '127.0.0.1:3001:3000'
     volumes:
       - grafana-data:/var/lib/grafana
       - ./provisioning:/etc/grafana/provisioning
+      - ./dashboards:/var/lib/grafana/dashboards
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
     networks:
       - app-network
     depends_on:
       - loki
       - prometheus
+      - node-exporter
+      - mongodb-exporter
 
 volumes:
   loki-data:

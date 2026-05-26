@@ -32,8 +32,7 @@ import { VideoAdsModule } from './video-ads/video-ads.module';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { LoggerModule } from './common/logger/logger.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
-import { PrometheusModule } from '@willsoto/nestjs-prometheus';
-
+import { MonitoringModule } from './common/monitoring/monitoring.module';
 
 @Module({
   imports: [
@@ -60,7 +59,7 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
       inject: [ConfigService],
     }),
     LoggerModule.forRoot(),
-    PrometheusModule.register(),
+    MonitoringModule,
     ScheduleModule.forRoot(),
     CoursesModule,
     TopicsModule,
