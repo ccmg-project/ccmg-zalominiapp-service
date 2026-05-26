@@ -2,7 +2,8 @@ name: Deploy app-ccmg-be
 
 on:
   push:
-    branches: [production, main]
+    branches: [production, main, feat/streaming-log]
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -80,7 +81,8 @@ jobs:
 
             # Start monitoring stack
             cd ~/app-ccmg-be/monitoring || true
-            docker compose -f docker-compose.monitoring.yml up -d
+            sed -i "s/__NODEJS_METRICS_TARGET__/${CONTAINER_NAME}:8001/g" prometheus.yml
+            docker compose --env-file ${{ vars.ENV_FILE_PATH }} -f docker-compose.monitoring.yml up -d
 
             # Run NestJS application container
             docker stop $CONTAINER_NAME || true
