@@ -61,6 +61,16 @@ export class QuestionRepository {
       .exec();
   }
 
+  // Lấy ngẫu nhiên n câu hỏi theo topic number
+  async findRandomByTopicNumber(
+    topicNumber: number,
+    limit: number,
+  ): Promise<QuestionDocument[]> {
+    return this.questionModel
+      .aggregate([{ $match: { topicNumber } }, { $sample: { size: limit } }])
+      .exec();
+  }
+
   // Tìm kiếm câu hỏi theo nội dung (full-text search)
   async search(keyword: string): Promise<QuestionDocument[]> {
     return this.questionModel.find({ $text: { $search: keyword } }).exec();

@@ -15,7 +15,9 @@ export class RegistrationService {
     const html = this.renderHtmlTemplate(data);
     const pdfBuffer = await this.convertHtmlToPdf(html);
     const fileName = `registrations/registration_${data.fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
-    return this.storageService.uploadFile(pdfBuffer, fileName, 'application/pdf');
+    await this.storageService.uploadFile(pdfBuffer, fileName, 'application/pdf');
+
+    return this.storageService.generatePresignedUrl(fileName, 600);
   }
 
   /**
@@ -24,6 +26,7 @@ export class RegistrationService {
   private async convertHtmlToPdf(html: string): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
+      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
       args: [
         '--no-sandbox', 
         '--disable-setuid-sandbox',
@@ -42,7 +45,7 @@ export class RegistrationService {
         deviceScaleFactor: 2 
       });
 
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
       const pdfBuffer = await page.pdf({
         format: 'A4',
         printBackground: true,
