@@ -2,7 +2,7 @@ name: Deploy app-ccmg-be
 
 on:
   push:
-    branches: [production, main, feat/streaming-log]
+    branches: [production, main]
   workflow_dispatch:
 
 env:
