@@ -45,7 +45,7 @@ export class RegistrationService {
         deviceScaleFactor: 2 
       });
 
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
       const pdfBuffer = await page.pdf({
         format: 'A4',
         printBackground: true,
