@@ -82,11 +82,28 @@ docker compose -f monitoring/docker-compose.monitoring.yml up -d
 
 Truy cập:
 
+### 💻 1. Môi trường Local (Nếu chạy local):
 - Grafana: `http://localhost:3001`
 - Prometheus: `http://localhost:9090`
 - Loki ready check: `http://localhost:3100/ready`
 
-Lưu ý: `http://localhost:3100/` trả về `404 page not found` là bình thường, vì Loki không có UI tại root path.
+*Lưu ý: `http://localhost:3100/` trả về `404 page not found` là bình thường, vì Loki không có UI tại root path.*
+
+### 🌐 2. Môi trường VPS (Truy cập bảo mật qua SSH Tunneling):
+Do toàn bộ hệ thống giám sát trên VPS chỉ lắng nghe ở địa chỉ nội bộ (`127.0.0.1`) để đảm bảo an toàn bảo mật tối đa, bạn cần mở đường hầm SSH (SSH Tunnel) từ máy local của bạn để truy cập:
+
+*   **Lệnh kết nối Grafana (Xem Logs/Dashboards - Cổng 3001):**
+    Chạy lệnh này trên terminal máy local của bạn (giữ nguyên cửa sổ terminal này khi xem):
+    ```bash
+    ssh -N -L 3001:127.0.0.1:3001 username@ip_vps -p port_ssh
+    ```
+*   **Lệnh kết nối Prometheus (Kiểm tra Target/Metrics - Cổng 9090):**
+    Chạy lệnh này trên một cửa sổ terminal mới ở máy local của bạn:
+    ```bash
+    ssh -N -L 9090:127.0.0.1:9090 username@ip_vps -p port_ssh
+    ```
+
+*(Hãy thay thế `username`, `ip_vps`, và `port_ssh` bằng thông tin đăng nhập VPS thực tế của bạn. Sau khi mở lệnh, truy cập `http://localhost:3001` hoặc `http://localhost:9090` bằng trình duyệt web cá nhân).*
 
 ## Cấu hình kết nối
 
