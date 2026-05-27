@@ -59,7 +59,7 @@ export class S3Provider implements IStorageService {
    */
   async generatePresignedUrl(
     key: string,
-    expiresInSeconds: number = 3600,
+    expiresInSeconds: number = 3600,  
   ): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
