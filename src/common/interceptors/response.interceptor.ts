@@ -37,6 +37,11 @@ export class ResponseInterceptor<T> implements NestInterceptor<
 
     return next.handle().pipe(
       map((data) => {
+        // Không wrap response cho /metrics (Prometheus cần plain text)
+        if (request.path === '/metrics') {
+          return data as unknown as ApiResponseShape<T>;
+        }
+
         // Nếu controller tự trả về ApiResponseShape thì không wrap lại
         if (this.isAlreadyWrapped(data)) {
           return data as unknown as ApiResponseShape<T>;
