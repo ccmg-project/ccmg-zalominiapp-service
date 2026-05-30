@@ -6,10 +6,14 @@ export interface ExamHistoryDetailResponse {
   details: {
     questionId: string;
     content: string;
+    audioKey?: string;
+    audioPresignedUrl?: string;
     options: Array<{
       key: string;
       text: string;
       isCorrect: boolean;
+      audioKey?: string;
+      audioPresignedUrl?: string;
     }>;
     explanation: string;
     chosenOption: string;

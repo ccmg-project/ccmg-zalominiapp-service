@@ -49,7 +49,7 @@ export class QuestionService {
     }
   }
 
-  private async appendPresignedUrl(
+  async appendPresignedUrl(
     question: QuestionDocument | any,
   ): Promise<QuestionResponse> {
     const data = typeof question.toObject === 'function' ? question.toObject() : question;
@@ -80,7 +80,7 @@ export class QuestionService {
     return result;
   }
 
-  private async appendPresignedUrls(
+  async appendPresignedUrls(
     questions: (QuestionDocument | any)[],
   ): Promise<QuestionResponse[]> {
     return Promise.all(
