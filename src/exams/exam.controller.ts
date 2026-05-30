@@ -129,6 +129,38 @@ export class ExamController {
     );
   }
 
+  @Get('exams/history/:id')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:exams')
+  @ApiOperation({ summary: 'Lấy chi tiết một bản ghi lịch sử thi' })
+  @ApiParam({ name: 'id', description: 'ID của bản ghi lịch sử' })
+  @ApiOkResponse({ description: 'Lấy chi tiết lịch sử thi thành công' })
+  async getHistoryDetail(@Req() req: Request, @CurrentUser('id') userId: string, @Param('id') id: string) {
+    const result = await this.examService.getHistoryDetail(id, userId);
+    return ApiResponse.success(
+      result,
+      'Lấy chi tiết lịch sử thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  @Get('admin/exams/history/:id')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:admin-exam-histories')
+  @ApiOperation({ summary: 'Admin lấy chi tiết một bản ghi lịch sử thi' })
+  @ApiParam({ name: 'id', description: 'ID của bản ghi lịch sử' })
+  @ApiOkResponse({ description: 'Admin lấy chi tiết lịch sử thi thành công' })
+  async getHistoryDetailForAdmin(@Req() req: Request, @Param('id') id: string) {
+    const result = await this.examService.getHistoryDetailForAdmin(id);
+    return ApiResponse.success(
+      result,
+      'Admin lấy chi tiết lịch sử thi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
   @Get('exams/:id')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(CacheInterceptor)
@@ -268,20 +300,5 @@ export class ExamController {
     );
   }
 
-  @Get('exams/history/:id')
-  @HttpCode(HttpStatus.OK)
-  @Permissions('read:exams')
-  @ApiOperation({ summary: 'Lấy chi tiết một bản ghi lịch sử thi' })
-  @ApiParam({ name: 'id', description: 'ID của bản ghi lịch sử' })
-  @ApiOkResponse({ description: 'Lấy chi tiết lịch sử thi thành công' })
-  async getHistoryDetail(@Req() req: Request, @CurrentUser('id') userId: string, @Param('id') id: string) {
-    const result = await this.examService.getHistoryDetail(id, userId);
-    return ApiResponse.success(
-      result,
-      'Lấy chi tiết lịch sử thi thành công',
-      HttpStatus.OK,
-      req.url,
-    );
-  }
 }
 

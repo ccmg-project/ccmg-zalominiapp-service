@@ -8,6 +8,7 @@ import { ExamHistory, ExamHistorySchema } from './schemas/exam-history.schema';
 import { Question, QuestionSchema } from '../question/schemas/question.schema';
 // import { AuthModule } from '../auth/auth.module';
 import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module';
+import { QuestionModule } from '../question/question.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module'
       { name: ExamHistory.name, schema: ExamHistorySchema },
       { name: Question.name, schema: QuestionSchema },
     ]),
+    QuestionModule,
     WrongQuestionsModule,
   ],
   controllers: [ExamController],
