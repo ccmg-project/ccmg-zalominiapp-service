@@ -89,7 +89,7 @@ async function bootstrap() {
       'X-Requested-With',
       'ngrok-skip-browser-warning', // Quan trọng cho ngrok
       'zalo-access-token', // Header tùy chỉnh cho Zalo Auth
-    ],
+    ],    
     exposedHeaders: ['Authorization'], // Nếu cần expose header
     credentials: true,
     preflightContinue: false,
