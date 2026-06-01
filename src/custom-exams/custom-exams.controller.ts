@@ -17,6 +17,7 @@ import { ApiResponse } from '../common/response/api-response';
 import { CreateCustomExamDto } from './dto/create-custom-exam.dto';
 import { UpdateCustomExamDto } from './dto/update-custom-exam.dto';
 import { CustomExamService } from './services/custom-exam.service';
+import { Permissions } from 'src/permissions/decorators/permission.decorator';
 
 @ApiTags('Custom Exams')
 @ApiBearerAuth()
@@ -26,6 +27,7 @@ export class CustomExamsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @Permissions('create:custom-exams')
   @ApiOperation({ summary: 'Tạo đề thi tùy chỉnh cho người dùng hiện tại' })
   async create(
     @Req() req: Request,
@@ -43,6 +45,7 @@ export class CustomExamsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
+  @Permissions('read:custom-exams')
   @ApiOperation({ summary: 'Lấy danh sách đề thi tùy chỉnh của tôi' })
   async findMine(@Req() req: Request, @CurrentUser('id') userId: string) {
     const result = await this.customExamService.findMine(userId);
@@ -56,6 +59,7 @@ export class CustomExamsController {
 
   @Get(':id')
   @HttpCode(HttpStatus.OK)
+  @Permissions('read:custom-exams')
   @ApiOperation({ summary: 'Lấy chi tiết đề thi tùy chỉnh của tôi' })
   async findOne(
     @Req() req: Request,
@@ -73,6 +77,7 @@ export class CustomExamsController {
 
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
+  @Permissions('update:custom-exams')
   @ApiOperation({ summary: 'Cập nhật thông tin đề thi tùy chỉnh' })
   async update(
     @Req() req: Request,
@@ -91,6 +96,7 @@ export class CustomExamsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
+  @Permissions('delete:custom-exams')
   @ApiOperation({ summary: 'Xóa đề thi tùy chỉnh của tôi' })
   async remove(
     @Req() req: Request,

@@ -99,6 +99,7 @@ const RESOURCES = [
   'video_ads',
   'registration',
   'storage',
+  'custom-exams',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];
@@ -173,9 +174,9 @@ async function seedPermissions(
     resource,
     allowed: true,
   }));
-
   // custom thêm cho user: cho phép update và delete trên wrong-questions,
-  // create và delete trên bookmarks, create trên registration, upload trên storage
+  // create và delete trên bookmarks, create trên registration, upload trên storage,
+  // và đầy đủ CRUD trên custom-exams
   const extraUserPerms = [
     { roleId: userRoleId, action: 'update' as Action, resource: 'wrong-questions' as Resource, allowed: true },
     { roleId: userRoleId, action: 'delete' as Action, resource: 'wrong-questions' as Resource, allowed: true },
@@ -183,6 +184,9 @@ async function seedPermissions(
     { roleId: userRoleId, action: 'delete' as Action, resource: 'bookmarks' as Resource, allowed: true },
     { roleId: userRoleId, action: 'create' as Action, resource: 'registration' as Resource, allowed: true },
     { roleId: userRoleId, action: 'create' as Action, resource: 'storage' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'create' as Action, resource: 'custom-exams' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'update' as Action, resource: 'custom-exams' as Resource, allowed: true },
+    { roleId: userRoleId, action: 'delete' as Action, resource: 'custom-exams' as Resource, allowed: true },
   ];
 
   const ops = [...adminPerms, ...userPerms, ...extraUserPerms].map((p) => ({
