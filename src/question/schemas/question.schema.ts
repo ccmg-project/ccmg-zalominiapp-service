@@ -20,6 +20,9 @@ class Option {
 
   @Prop({ required: true })
   isCorrect: boolean;
+
+  @Prop({ required: false })
+  audioKey?: string;
 }
 
 @Schema({ _id: false })
