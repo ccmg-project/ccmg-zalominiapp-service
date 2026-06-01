@@ -17,6 +17,18 @@ export class WrongQuestionRepository {
     examId?: string,
     questionSnapshot?: QuestionSnapshot,
   ): Promise<void> {
+    const snapshot = questionSnapshot
+      ? {
+          ...questionSnapshot,
+          options: questionSnapshot.options.map((option) => ({
+            key: option.key,
+            text: option.text,
+            isCorrect: option.isCorrect,
+            audioKey: option.audioKey,
+          })),
+        }
+      : undefined;
+
     await this.model.findOneAndUpdate(
       {
         userId: new Types.ObjectId(userId),
@@ -26,7 +38,7 @@ export class WrongQuestionRepository {
         $set: {
           originalExamId: examId ? new Types.ObjectId(examId) : undefined,
           status: WrongQuestionStatus.PENDING,
-          questionSnapshot,
+          questionSnapshot: snapshot,
         },
         $setOnInsert: { attempts: 0 },
       },
