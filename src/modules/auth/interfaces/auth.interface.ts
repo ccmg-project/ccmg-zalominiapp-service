@@ -1,0 +1,33 @@
+// src/auth/interfaces/auth.interface.ts
+import {
+  Gender,
+  AuthProvider,
+  UserStatus,
+} from '../../user/schemas/user.schema';
+
+export interface UserDto {
+  id: string;
+  email?: string;
+  username?: string;
+  name: string;
+  displayName?: string;
+  phoneNumber?: string;
+  gender?: Gender;
+  bod?: Date;
+  avatar?: string;
+  provider: AuthProvider;
+  status?: UserStatus;
+  zaloId?: string;
+  createdAt?: Date;
+}
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number; // seconds
+}
+
+export interface AuthResponse {
+  user: UserDto;
+  tokens: TokenPair;
+}

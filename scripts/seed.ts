@@ -2,8 +2,9 @@
  * scripts/seed.ts
  *
  * Seeds sample data:
- *   - Roles       : admin, user
+ *   - Roles       : admin, law, user
  *   - Permissions : admin → full CRUD on all resources
+ *                   law   → full CRUD on learning resources
  *                   user  → read on all resources
  *   - Users       : 1 admin (email) + 2 regular users (email + zalo)
  *   - UserRoles   : wires each user to the correct role
@@ -50,14 +51,24 @@ const PermissionModel = model('Permission', PermissionSchema);
 const UserSchema = new Schema(
   {
     email: { type: String, unique: true, sparse: true },
+    username: { type: String, unique: true, sparse: true },
     password: { type: String },
     name: { type: String, required: true },
+    displayName: { type: String },
     phoneNumber: { type: String },
     gender: { type: String, enum: ['male', 'female', 'other'] },
     bod: { type: Date },
     avatar: { type: String },
-    provider: { type: String, enum: ['email', 'zalo'], required: true },
+    provider: {
+      type: String,
+      enum: ['email', 'zalo', 'google', 'facebook', 'apple'],
+      required: true,
+    },
     zaloId: { type: String, unique: true, sparse: true },
+    googleId: { type: String, unique: true, sparse: true },
+    facebookId: { type: String, unique: true, sparse: true },
+    appleId: { type: String, unique: true, sparse: true },
+    status: { type: String, enum: ['active', 'inactive'], default: 'active' },
     refreshTokens: { type: [String], default: [] },
   },
   { timestamps: true },
@@ -96,7 +107,7 @@ const RESOURCES = [
   'dictionaries',
   'flashcards',
   'bookmarks',
-  'video_ads',
+  'video-ads',
   'registration',
   'storage',
   'custom-exams',
@@ -123,15 +134,20 @@ function section(title: string) {
 // Seed functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function seedRoles(): Promise<{ adminRole: any; userRole: any }> {
+async function seedRoles(): Promise<{
+  adminRole: any;
+  lawRole: any;
+  userRole: any;
+}> {
   section('Roles');
 
   const roleDefs = [
     { name: 'admin', description: 'Full access to all resources' },
+    { name: 'law', description: 'Learning content management access' },
     { name: 'user', description: 'Standard read-only access' },
   ];
 
-  const [adminRole, userRole] = await Promise.all(
+  const [adminRole, lawRole, userRole] = await Promise.all(
     roleDefs.map((r) =>
       RoleModel.findOneAndUpdate({ name: r.name }, r, {
         upsert: true,
@@ -141,13 +157,15 @@ async function seedRoles(): Promise<{ adminRole: any; userRole: any }> {
   );
 
   log('✅', `admin role  → ${adminRole!._id}`);
+  log('✅', `law   role  → ${lawRole!._id}`);
   log('✅', `user  role  → ${userRole!._id}`);
 
-  return { adminRole, userRole };
+  return { adminRole, lawRole, userRole };
 }
 
 async function seedPermissions(
   adminRoleId: Types.ObjectId,
+  lawRoleId: Types.ObjectId,
   userRoleId: Types.ObjectId,
 ) {
   section('Permissions');
@@ -189,7 +207,26 @@ async function seedPermissions(
     { roleId: userRoleId, action: 'delete' as Action, resource: 'custom-exams' as Resource, allowed: true },
   ];
 
-  const ops = [...adminPerms, ...userPerms, ...extraUserPerms].map((p) => ({
+  // Law được phép quản trị nhóm học liệu, không quản lý user/role/permission.
+  const lawResources: Resource[] = [
+    'courses',
+    'essays',
+    'exams',
+    'questions',
+    'dictionaries',
+    'announcements',
+    'storage',
+  ];
+  const lawPerms = lawResources.flatMap((resource) =>
+    ACTIONS.map((action) => ({
+      roleId: lawRoleId,
+      action,
+      resource,
+      allowed: true,
+    })),
+  );
+
+  const ops = [...adminPerms, ...lawPerms, ...userPerms, ...extraUserPerms].map((p) => ({
     updateOne: {
       filter: { roleId: p.roleId, action: p.action, resource: p.resource },
       update: { $set: p },
@@ -201,6 +238,10 @@ async function seedPermissions(
   log(
     '✅',
     `admin permissions upserted: ${ACTIONS.length * RESOURCES.length} (full CRUD × ${RESOURCES.length} resources)`,
+  );
+  log(
+    '✅',
+    `law   permissions upserted: ${ACTIONS.length * lawResources.length} (full CRUD × ${lawResources.length} resources)`,
   );
   log(
     '✅',
@@ -226,11 +267,14 @@ async function seedUsers(): Promise<{
     { email: 'admin@ccmg.vn' },
     {
       email: 'admin@ccmg.vn',
+      username: 'admin',
       password: adminPassword,
       name: 'CCMG Admin',
+      displayName: 'CCMG Admin',
       phoneNumber: '0900000001',
       gender: 'male',
       provider: 'email',
+      status: 'active',
       avatar:
         'https://ui-avatars.com/api/?name=Admin&background=FF6B35&color=fff',
     },
@@ -238,7 +282,7 @@ async function seedUsers(): Promise<{
   );
   log(
     '✅',
-    `admin user  → ${adminUser!._id}  (email: admin@ccmg.vn / Admin@123)`,
+    `admin user  → ${adminUser!._id}  (username: admin / Admin@123)`,
   );
 
   const emailUser = await UserModel.findOneAndUpdate(
@@ -335,8 +379,8 @@ async function main() {
   await mongoose.connect(mongoUrl);
   log('✅', 'Connected');
 
-  const { adminRole, userRole } = await seedRoles();
-  await seedPermissions(adminRole!._id, userRole!._id);
+  const { adminRole, lawRole, userRole } = await seedRoles();
+  await seedPermissions(adminRole!._id, lawRole!._id, userRole!._id);
   const { adminUser, emailUser, zaloUser } = await seedUsers();
   await seedUserRoles(adminUser, emailUser, zaloUser, adminRole, userRole);
 
@@ -344,15 +388,17 @@ async function main() {
   console.log(`
   Roles
     admin  id : ${adminRole!._id}
+    law    id : ${lawRole!._id}
     user   id : ${userRole!._id}
 
   Users
-    Admin    : admin@ccmg.vn          password: Admin@123
+    Admin    : username admin          password: Admin@123
     Email    : nguyen.van.an@gmail.com password: User@123
     Zalo     : zaloId = zalo_sample_001
 
   Permissions
     admin → create/read/update/delete on ${RESOURCES.length} resources (${ACTIONS.length * RESOURCES.length} rows)
+    law   → create/read/update/delete on learning resources
     user  → read on ${RESOURCES.length} resources + extra (wrong-questions, bookmarks, registration, storage)
   `);
 

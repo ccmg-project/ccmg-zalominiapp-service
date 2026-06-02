@@ -21,7 +21,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "migrate:index": "ts-node scripts/migrate-indexes.ts",
     "db:sync": "ts-node -r tsconfig-paths/register scripts/sync-schemas.ts",
-    "db:transfer": "ts-node scripts/transfer-data.ts"
+    "db:transfer": "ts-node scripts/transfer-data.ts",
+    "db:migrate-admins": "ts-node -r tsconfig-paths/register scripts/migrate-admins-to-users.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1042.0",

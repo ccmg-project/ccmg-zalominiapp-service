@@ -4,9 +4,9 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module';
 import { Model, Types } from 'mongoose';
 import { getModelToken } from '@nestjs/mongoose';
-import { Exam } from './../src/exams/schemas/exam.schema';
-import { Question } from './../src/question/schemas/question.schema';
-import { ExamHistory } from './../src/exams/schemas/exam-history.schema';
+import { Exam } from '../src/modules/exams/schemas/exam.schema';
+import { Question } from '../src/modules/question/schemas/question.schema';
+import { ExamHistory } from '../src/modules/exams/schemas/exam-history.schema';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 

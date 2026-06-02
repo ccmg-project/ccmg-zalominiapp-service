@@ -1,10 +1,10 @@
 import { Controller, Post, Body, Inject, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../modules/auth/guards/jwt-auth.guard';
 import { STORAGE_SERVICE, type IStorageService } from './storage.interface';
-import { Permissions } from '../../permissions/decorators/permission.decorator';
+import { Permissions } from '../../modules/permissions/decorators/permission.decorator';
 import { ApiResponse } from '../../common/response/api-response';
-import { IsPublic } from '../../auth/decorators/is-public.decorator';
+import { IsPublic } from '../../modules/auth/decorators/is-public.decorator';
 import { IsOptional, IsString, Matches } from 'class-validator';
 
 /**

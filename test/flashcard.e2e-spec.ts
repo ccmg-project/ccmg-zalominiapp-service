@@ -5,9 +5,9 @@ import { AppModule } from './../src/app.module';
 import { Model, Types } from 'mongoose';
 import { getModelToken } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
-import { Flashcard } from './../src/flashcards/schemas/flashcard.schema';
-import { FlashcardSet } from './../src/flashcards/schemas/flashcard-set.schema';
-import { UserFlashcardData } from './../src/flashcards/schemas/user-flashcard-data.schema';
+import { Flashcard } from '../src/modules/flashcards/schemas/flashcard.schema';
+import { FlashcardSet } from '../src/modules/flashcards/schemas/flashcard-set.schema';
+import { UserFlashcardData } from '../src/modules/flashcards/schemas/user-flashcard-data.schema';
 
 describe('FlashcardController (e2e)', () => {
   let app: INestApplication;

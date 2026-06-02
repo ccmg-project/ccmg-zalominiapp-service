@@ -4,7 +4,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module';
 import { Model } from 'mongoose';
 import { getModelToken } from '@nestjs/mongoose';
-import { Course } from './../src/courses/schemas/course.schema';
+import { Course } from '../src/modules/courses/schemas/course.schema';
 
 describe('CourseController (e2e)', () => {
   let app: INestApplication;
