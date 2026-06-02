@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ExamRepository } from '../repositories/exam.repository';
 import { CreateExamDto } from '../dto/create-exam.dto';
@@ -21,6 +22,7 @@ import {
 } from '../schemas/exam-history.schema';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
 import { WrongQuestionsService } from 'src/wrong-questions/services/wrong-questions.service';
+import { QuestionService } from 'src/question/services/question.service';
 
 // Interface dành riêng cho dữ liệu Exam sau khi được populate
 interface PopulatedExam {
@@ -36,6 +38,7 @@ export class ExamService {
     @InjectModel(ExamHistory.name)
     private examHistoryModel: Model<ExamHistoryDocument>,
     private readonly wrongQuestionsService: WrongQuestionsService,
+    private readonly questionService: QuestionService,
   ) {}
 
   async createExam(createExamDto: CreateExamDto): Promise<Exam> {
@@ -175,10 +178,12 @@ export class ExamService {
         displayOrder: answer.displayOrder || [],
         questionSnapshot: {
           content: dbQuestion.content,
+          audioKey: dbQuestion.audioKey,
           options: dbQuestion.options.map((o) => ({
             key: o.key,
             text: o.text,
             isCorrect: o.isCorrect,
+            audioKey: (o as any).audioKey,
           })),
           explanation: dbQuestion.explanation,
         },
@@ -350,15 +355,49 @@ export class ExamService {
 
     const result = await this.examRepository.findHistoryDetailWithQuestions(
       historyId,
-      userId,
     );
 
     if (!result || result.length === 0) {
       throw new NotFoundException(
-        'Không tìm thấy dữ liệu hoặc bạn không có quyền xem chi tiết bài làm này',
+        'Khong tim thay du lieu lich su bai lam',
       );
     }
 
-    return result[0];
+    const historyDetail = result[0];
+    if (historyDetail.userId?.toString() !== userId) {
+      throw new ForbiddenException(
+        'Ban khong co quyen xem chi tiet bai lam nay',
+      );
+    }
+
+    delete historyDetail.userId;
+    historyDetail.details = await this.questionService.appendPresignedUrls(
+      historyDetail.details,
+    );
+
+    return historyDetail;
+  }
+
+  async getHistoryDetailForAdmin(historyId: string): Promise<any> {
+    if (!Types.ObjectId.isValid(historyId)) {
+      throw new BadRequestException('ID lich su bai lam khong hop le');
+    }
+
+    const result = await this.examRepository.findHistoryDetailWithQuestions(
+      historyId,
+    );
+
+    if (!result || result.length === 0) {
+      throw new NotFoundException(
+        'Khong tim thay du lieu lich su bai lam',
+      );
+    }
+
+    const historyDetail = result[0];
+    historyDetail.details = await this.questionService.appendPresignedUrls(
+      historyDetail.details,
+    );
+
+    return historyDetail;
   }
 }

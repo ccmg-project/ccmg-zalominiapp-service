@@ -22,12 +22,35 @@ export class WrongQuestionsService {
   ): Promise<{ data: WrongQuestion[]; total: number; page: number; limit: number }> {
     const { page = 1, limit = 20 } = query;
     const result = await this.repository.findPendingByUser(userId, page, limit);
+    const data = await Promise.all(
+      result.data.map((record: any) => this.appendPresignedUrls(record)),
+    );
 
     return {
       ...result,
+      data,
       page,
       limit,
     };
+  }
+
+  private async appendPresignedUrls(record: any): Promise<WrongQuestion> {
+    const data = typeof record.toObject === 'function' ? record.toObject() : record;
+    const result = { ...data };
+
+    if (result.questionSnapshot) {
+      result.questionSnapshot = await this.questionService.appendPresignedUrl(
+        result.questionSnapshot,
+      );
+    }
+
+    if (result.questionId && typeof result.questionId === 'object') {
+      result.questionId = await this.questionService.appendPresignedUrl(
+        result.questionId,
+      );
+    }
+
+    return result;
   }
 
   async getMyStatistics(userId: string): Promise<{ total: number; pending: number; solved: number }> {
@@ -88,10 +111,12 @@ export class WrongQuestionsService {
         if (question) {
           snapshot = {
             content: question.content,
+            audioKey: question.audioKey,
             options: question.options.map((o) => ({
               key: o.key,
               text: o.text,
               isCorrect: o.isCorrect,
+              audioKey: (o as any).audioKey,
             })),
             explanation: question.explanation,
           };

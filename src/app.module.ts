@@ -33,6 +33,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { LoggerModule } from './common/logger/logger.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { MonitoringModule } from './common/monitoring/monitoring.module';
+import { CustomExamsModule } from './custom-exams/custom-exams.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { MonitoringModule } from './common/monitoring/monitoring.module';
     RegistrationModule,
     BannersModule,
     VideoAdsModule,
+    CustomExamsModule,
   ],
   controllers: [AppController],
   // providers: [AppService, ReminderService],

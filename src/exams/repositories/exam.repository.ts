@@ -71,6 +71,7 @@ export class ExamRepository {
     const details = history.answers.map((answer: any) => ({
       questionId: answer.questionId,
       content: answer.questionSnapshot?.content || 'Câu hỏi đã bị xoá',
+      audioKey: answer.questionSnapshot?.audioKey,
       options: answer.questionSnapshot?.options || [],
       explanation: answer.questionSnapshot?.explanation || null,
       chosenOption: answer.chosenOption,
@@ -83,6 +84,7 @@ export class ExamRepository {
     return [
       {
         _id: history._id,
+        userId: history.userId,
         examId: history.examId,
         score: history.score,
         totalQuestions: history.totalQuestions,

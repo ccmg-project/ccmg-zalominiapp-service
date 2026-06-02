@@ -30,6 +30,15 @@ class OptionDto {
   @IsNotEmpty()
   @IsBoolean()
   isCorrect: boolean;
+
+  @ApiPropertyOptional({
+    example: 'voices/options/option-a.mp3',
+    description:
+      'S3 object key dung de generate presigned URL cho file am thanh cua lua chon',
+  })
+  @IsOptional()
+  @IsString()
+  audioKey?: string;
 }
 
 class AnnotationDto {
