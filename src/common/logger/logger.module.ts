@@ -59,6 +59,16 @@ export class LoggerModule {
                   batching: true,
                   interval: 5,
                   replaceTimestamp: true,
+                  // Chuẩn hóa stack trace nếu là mảng và định dạng sang JSON để tránh lỗi parser của Loki
+                  format: winston.format.combine(
+                    winston.format((info) => {
+                      if (Array.isArray(info.stack)) {
+                        info.stack = info.stack.filter(Boolean).join('\n');
+                      }
+                      return info;
+                    })(),
+                    winston.format.json(),
+                  ),
                   onConnectionError: (err: Error) => {
                     console.error('Loki connection error:', err.message);
                   },
