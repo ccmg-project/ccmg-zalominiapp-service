@@ -41,17 +41,23 @@ export class AdminAuthService {
     tokens: TokenPair;
   }> {
     const user = await this.userRepository.findByUsernameOrEmail(dto.username);
-    if (!user || !user.password || user.status === UserStatus.INACTIVE) {
-      throw new UnauthorizedException(
-        'Tên đăng nhập hoặc mật khẩu không chính xác.',
+    if (!user) {
+      this.throwLoginError(
+        'Không tìm thấy tài khoản theo username hoặc email.',
       );
+    }
+
+    if (!user.password) {
+      this.throwLoginError('Tài khoản chưa có mật khẩu đăng nhập.');
+    }
+
+    if (user.status === UserStatus.INACTIVE) {
+      this.throwLoginError('Tài khoản đã bị vô hiệu hóa.');
     }
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException(
-        'Tên đăng nhập hoặc mật khẩu không chính xác.',
-      );
+      this.throwLoginError('Mật khẩu không chính xác.');
     }
 
     const roles = await this.getRoleNames(user._id.toString());
@@ -163,6 +169,17 @@ export class AdminAuthService {
     if (!canAccessAdmin) {
       throw new UnauthorizedException('Tài khoản không có quyền quản trị.');
     }
+  }
+
+  private throwLoginError(detailMessage: string): never {
+    // Production không trả lỗi quá chi tiết để hạn chế dò tài khoản và trạng thái đăng nhập.
+    const isProduction =
+      this.configService.get<boolean>('app.isProduction') ?? false;
+    const message = isProduction
+      ? 'Tên đăng nhập hoặc mật khẩu không chính xác.'
+      : detailMessage;
+
+    throw new UnauthorizedException(message);
   }
 
   private mapAdminUser(user: UserDocument, roles: string[]): AdminSessionUser {
