@@ -9,18 +9,15 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponse } from 'src/common/response/api-response';
+import { AuthRateLimit } from 'src/common/security/auth-rate-limit.decorator';
+import { extractAccessTokenFromRequest } from 'src/common/security/auth-token-extractor.util';
+import { SecurityLoggerService } from 'src/common/security/security-logger.service';
 import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
 import { IsPublic } from 'src/modules/auth/decorators/is-public.decorator';
 import { AdminLoginRequestDto } from './dto/admin-login.request.dto';
 import { AdminAuthService } from './services/admin-auth.service';
-import { SecurityLoggerService } from './services/security-logger.service';
 import {
   clearAdminAuthCookies,
   parseCookieHeader,
@@ -36,6 +33,7 @@ export class AdminAuthController {
   ) {}
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: AdminLoginRequestDto })
@@ -67,6 +65,7 @@ export class AdminAuthController {
   }
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Làm mới access token quản trị' })
@@ -108,7 +107,10 @@ export class AdminAuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const refreshToken = this.getCookie(request, 'refreshToken');
-    await this.adminAuthService.logout(refreshToken);
+    await this.adminAuthService.logout(
+      refreshToken,
+      extractAccessTokenFromRequest(request),
+    );
     clearAdminAuthCookies(
       response,
       this.adminAuthService.getCookieOptions().baseOptions,
@@ -132,7 +134,10 @@ export class AdminAuthController {
     @Res({ passthrough: true }) response: Response,
     @CurrentUser('id') userId: string,
   ) {
-    await this.adminAuthService.logoutAll(userId);
+    await this.adminAuthService.logoutAll(
+      userId,
+      extractAccessTokenFromRequest(request),
+    );
     clearAdminAuthCookies(
       response,
       this.adminAuthService.getCookieOptions().baseOptions,

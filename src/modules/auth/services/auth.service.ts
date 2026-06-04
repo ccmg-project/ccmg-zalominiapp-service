@@ -4,6 +4,7 @@ import {
   UnauthorizedException,
   ConflictException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { UserRepository } from 'src/modules/user/repositories/user.repository';
 import { ZaloService } from './zalo.service';
 import { RegisterRequestDto } from '../dto/request/register.request.dto';
@@ -13,26 +14,21 @@ import { ZaloLoginRequestDto } from '../dto/request/zalo-login.request.dto';
 import { RefreshTokenRequestDto } from '../dto/request/refresh-token.request.dto';
 import * as bcrypt from 'bcrypt';
 import { mapToUserDto } from 'src/modules/user/mappers/user.mapper';
-import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
-import { AuthTokenOptions, AuthTokenService } from './auth-token.service';
+import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
+import { AuthTokenService } from './auth-token.service';
+import { AuthRoleService } from './auth-role.service';
+import { USER_TOKEN_OPTIONS } from '../constants/auth-token.constants';
 
 @Injectable()
 export class AuthService {
-  private readonly saltRounds = 10;
-  private readonly userTokenOptions: AuthTokenOptions = {
-    accessExpiresIn: 3600,
-    refreshExpiresIn: '30d',
-    tokenContext: 'user',
-  };
-
   constructor(
     private readonly userRepository: UserRepository,
-    private readonly userRoleRepository: UserRoleRepository,
-    private readonly roleRepository: RoleRepository,
     private readonly authTokenService: AuthTokenService,
+    private readonly authRoleService: AuthRoleService,
+    private readonly accessTokenBlacklist: AccessTokenBlacklistService,
     private readonly zaloService: ZaloService,
-  ) { }
+    private readonly configService: ConfigService,
+  ) {}
 
   // ── Email/Password Auth ─────────────────────────────────────────────────
 
@@ -43,7 +39,7 @@ export class AuthService {
     }
 
     // Mật khẩu chỉ lưu dạng hash để bảo vệ thông tin đăng nhập.
-    const passwordHash = await bcrypt.hash(dto.password, this.saltRounds);
+    const passwordHash = await bcrypt.hash(dto.password, this.getSaltRounds());
 
     const user = await this.userRepository.createEmailUser({
       email: dto.email,
@@ -54,25 +50,11 @@ export class AuthService {
       bod: dto.bod ? new Date(dto.bod) : undefined,
     });
 
-    const defaultRole = await this.roleRepository.findByName('user');
-    if (defaultRole) {
-      const existedUserRole =
-        await this.userRoleRepository.existsByUserIdAndRoleId(
-          user._id,
-          defaultRole._id,
-        );
-
-      if (!existedUserRole) {
-        await this.userRoleRepository.create({
-          userId: user._id,
-          roleId: defaultRole._id,
-        });
-      }
-    }
+    await this.authRoleService.ensureDefaultUserRole(user._id);
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      this.userTokenOptions,
+      USER_TOKEN_OPTIONS,
     );
     return { user: mapToUserDto(user), tokens };
   }
@@ -90,7 +72,7 @@ export class AuthService {
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      this.userTokenOptions,
+      USER_TOKEN_OPTIONS,
     );
 
     return {
@@ -132,25 +114,11 @@ export class AuthService {
       },
     );
 
-    const defaultRole = await this.roleRepository.findByName('user');
-    if (defaultRole) {
-      const existedUserRole =
-        await this.userRoleRepository.existsByUserIdAndRoleId(
-          user._id,
-          defaultRole._id,
-        );
-
-      if (!existedUserRole) {
-        await this.userRoleRepository.create({
-          userId: user._id,
-          roleId: defaultRole._id,
-        });
-      }
-    }
+    await this.authRoleService.ensureDefaultUserRole(user._id);
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      this.userTokenOptions,
+      USER_TOKEN_OPTIONS,
     );
     return { user: mapToUserDto(user), tokens };
   }
@@ -161,14 +129,24 @@ export class AuthService {
     // Refresh token được xử lý tập trung để user auth và admin auth dùng chung.
     const { tokens } = await this.authTokenService.refreshToken(
       dto.refreshToken,
-      this.userTokenOptions,
+      USER_TOKEN_OPTIONS,
     );
     return tokens;
   }
 
-  async logout(userId: string, refreshToken: string): Promise<void> {
+  async logout(
+    userId: string,
+    refreshToken: string,
+    accessToken?: string,
+  ): Promise<void> {
     // userId được guard xác thực trước; refresh token xác định phiên cần thu hồi.
     void userId;
+    await this.accessTokenBlacklist.add(accessToken);
     await this.authTokenService.revokeRefreshToken(refreshToken);
+  }
+
+  private getSaltRounds(): number {
+    // Số vòng hash lấy từ cấu hình chung để đồng bộ với admin backend cũ.
+    return this.configService.get<number>('auth.bcrypt.saltRounds') ?? 10;
   }
 }

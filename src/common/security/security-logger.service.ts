@@ -6,7 +6,7 @@ export class SecurityLoggerService {
   private readonly logger = new Logger(SecurityLoggerService.name);
 
   /**
-   * Ghi nhận đăng nhập thất bại để phục vụ theo dõi rủi ro bảo mật.
+   * Ghi nhận đăng nhập thất bại để theo dõi rủi ro dò mật khẩu.
    */
   logFailedLogin(request: Request, username: string) {
     this.logger.warn(
@@ -15,7 +15,7 @@ export class SecurityLoggerService {
   }
 
   /**
-   * Ghi nhận đăng nhập thành công của tài khoản quản trị.
+   * Ghi nhận đăng nhập thành công để phục vụ truy vết phiên quản trị.
    */
   logSuccessfulLogin(request: Request, username: string) {
     this.logger.log(
@@ -24,10 +24,30 @@ export class SecurityLoggerService {
   }
 
   /**
-   * Ghi nhận sự kiện đăng xuất khỏi hệ thống quản trị.
+   * Ghi nhận sự kiện đăng xuất khỏi hệ thống.
    */
   logLogout(request: Request, username: string) {
-    this.logger.log(`ĐĂNG_XUẤT | IP: ${this.getIp(request)} | User: ${username}`);
+    this.logger.log(
+      `ĐĂNG_XUẤT | IP: ${this.getIp(request)} | User: ${username}`,
+    );
+  }
+
+  /**
+   * Ghi nhận token không hợp lệ hoặc token đã bị thu hồi.
+   */
+  logInvalidToken(request: Request) {
+    this.logger.warn(
+      `TOKEN_KHÔNG_HỢP_LỆ | IP: ${this.getIp(request)} | Path: ${request.path}`,
+    );
+  }
+
+  /**
+   * Ghi nhận IP vượt giới hạn request để hỗ trợ điều tra brute force.
+   */
+  logRateLimitHit(request: Request) {
+    this.logger.warn(
+      `VƯỢT_GIỚI_HẠN_REQUEST | IP: ${this.getIp(request)} | Path: ${request.path}`,
+    );
   }
 
   private getIp(request: Request): string {

@@ -86,7 +86,7 @@ export class ZaloService {
     phoneToken: string,
   ): Promise<string | null> {
     try {
-      const secretKey = this.configService.get<string>('ZALO_APP_SECRET');
+      const secretKey = this.configService.get<string>('auth.zalo.appSecret');
 
       if (!secretKey) {
         this.logger.error('❌ ZALO_APP_SECRET is missing!');
@@ -114,9 +114,9 @@ export class ZaloService {
         JSON.stringify(response.data),
       );
       return null;
-    } catch (error) {
-      this.logger.error('Lỗi khi gọi Zalo API:', error.message);
-      if (error.response) {
+    } catch (error: unknown) {
+      this.logger.error('Lỗi khi gọi Zalo API:', this.getErrorMessage(error));
+      if (this.hasHttpResponse(error)) {
         this.logger.error(
           'Response:',
           error.response.status,
@@ -125,6 +125,25 @@ export class ZaloService {
       }
       return null;
     }
+  }
+
+  private getErrorMessage(error: unknown): string {
+    // Chuẩn hóa message lỗi vì lỗi từ Axios có thể không phải Error thuần.
+    if (error instanceof Error && error.message) return error.message;
+
+    return 'Không thể gọi Zalo API';
+  }
+
+  private hasHttpResponse(
+    error: unknown,
+  ): error is { response: { status: number; data: unknown } } {
+    // Kiểm tra response theo cấu trúc lỗi Axios để log trạng thái API trả về.
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'response' in error &&
+      typeof (error as { response?: unknown }).response === 'object'
+    );
   }
 
   // async sendExamReminder(userId: string, userName: string): Promise<void> {

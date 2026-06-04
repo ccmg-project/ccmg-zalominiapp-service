@@ -4,15 +4,10 @@ import { AuthModule } from 'src/modules/auth/auth.module';
 import { UserModule } from 'src/modules/user/user.module';
 import { AdminAuthController } from './admin-auth.controller';
 import { AdminAuthService } from './services/admin-auth.service';
-import { SecurityLoggerService } from './services/security-logger.service';
 
 @Module({
-  imports: [
-    ConfigModule,
-    AuthModule,
-    UserModule,
-  ],
+  imports: [ConfigModule, AuthModule, UserModule],
   controllers: [AdminAuthController],
-  providers: [AdminAuthService, SecurityLoggerService],
+  providers: [AdminAuthService],
 })
 export class AdminAuthModule {}

@@ -1,14 +1,8 @@
-import {
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { UserRepository } from 'src/modules/user/repositories/user.repository';
-import {
-  UserDocument,
-  UserStatus,
-} from 'src/modules/user/schemas/user.schema';
+import { UserDocument, UserStatus } from 'src/modules/user/schemas/user.schema';
 import { TokenPair } from 'src/modules/auth/interfaces/auth.interface';
 import { AdminCookieOptions } from '../utils/admin-cookie.util';
 import { AdminLoginRequestDto } from '../dto/admin-login.request.dto';
@@ -16,6 +10,7 @@ import {
   AuthTokenOptions,
   AuthTokenService,
 } from 'src/modules/auth/services/auth-token.service';
+import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
 
 export interface AdminSessionUser {
   id: string;
@@ -34,6 +29,7 @@ export class AdminAuthService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly authTokenService: AuthTokenService,
+    private readonly accessTokenBlacklist: AccessTokenBlacklistService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -46,12 +42,16 @@ export class AdminAuthService {
   }> {
     const user = await this.userRepository.findByUsernameOrEmail(dto.username);
     if (!user || !user.password || user.status === UserStatus.INACTIVE) {
-      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không chính xác.');
+      throw new UnauthorizedException(
+        'Tên đăng nhập hoặc mật khẩu không chính xác.',
+      );
     }
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không chính xác.');
+      throw new UnauthorizedException(
+        'Tên đăng nhập hoặc mật khẩu không chính xác.',
+      );
     }
 
     const roles = await this.getRoleNames(user._id.toString());
@@ -91,14 +91,16 @@ export class AdminAuthService {
   /**
    * Thu hồi refresh token của phiên hiện tại.
    */
-  async logout(refreshToken?: string): Promise<void> {
+  async logout(refreshToken?: string, accessToken?: string): Promise<void> {
+    await this.accessTokenBlacklist.add(accessToken);
     await this.authTokenService.revokeRefreshToken(refreshToken);
   }
 
   /**
    * Thu hồi toàn bộ refresh token của user đang đăng nhập.
    */
-  async logoutAll(userId: string): Promise<void> {
+  async logoutAll(userId: string, accessToken?: string): Promise<void> {
+    await this.accessTokenBlacklist.add(accessToken);
     await this.authTokenService.revokeAllRefreshTokens(userId);
   }
 
@@ -121,7 +123,7 @@ export class AdminAuthService {
     refreshMaxAge: number;
   } {
     const isProduction =
-      this.configService.get<string>('NODE_ENV') === 'production';
+      this.configService.get<boolean>('app.isProduction') ?? false;
 
     return {
       baseOptions: {
@@ -131,13 +133,11 @@ export class AdminAuthService {
         path: '/',
       },
       accessMaxAge: this.durationToMs(
-        this.configService.get<string>('ADMIN_ACCESS_TOKEN_EXPIRES_IN') ||
-          this.configService.get<string>('ACCESS_TOKEN_EXPIRES_IN') ||
+        this.configService.get<string>('auth.jwt.adminAccessExpiresIn') ||
           '15m',
       ),
       refreshMaxAge: this.durationToMs(
-        this.configService.get<string>('ADMIN_REFRESH_TOKEN_EXPIRES_IN') ||
-          this.configService.get<string>('REFRESH_TOKEN_EXPIRES_IN') ||
+        this.configService.get<string>('auth.jwt.adminRefreshExpiresIn') ||
           '7d',
       ),
     };
@@ -165,10 +165,7 @@ export class AdminAuthService {
     }
   }
 
-  private mapAdminUser(
-    user: UserDocument,
-    roles: string[],
-  ): AdminSessionUser {
+  private mapAdminUser(user: UserDocument, roles: string[]): AdminSessionUser {
     return {
       id: user._id.toString(),
       username: user.username || user.email || '',
@@ -183,12 +180,10 @@ export class AdminAuthService {
   private getAdminTokenOptions(): AuthTokenOptions {
     return {
       accessExpiresIn:
-        this.configService.get<string>('ADMIN_ACCESS_TOKEN_EXPIRES_IN') ||
-        this.configService.get<string>('ACCESS_TOKEN_EXPIRES_IN') ||
+        this.configService.get<string>('auth.jwt.adminAccessExpiresIn') ||
         '15m',
       refreshExpiresIn:
-        this.configService.get<string>('ADMIN_REFRESH_TOKEN_EXPIRES_IN') ||
-        this.configService.get<string>('REFRESH_TOKEN_EXPIRES_IN') ||
+        this.configService.get<string>('auth.jwt.adminRefreshExpiresIn') ||
         '7d',
       tokenContext: 'admin',
     };

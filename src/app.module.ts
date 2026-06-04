@@ -3,12 +3,13 @@ import { TopicsModule } from './modules/topics/topics.module';
 import { LessonsModule } from './modules/lessons/lessons.module';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { appConfigs } from './config';
 import { AuthModule } from './modules/auth/auth.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -35,32 +36,41 @@ import { LoggerModule } from './common/logger/logger.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { MonitoringModule } from './common/monitoring/monitoring.module';
 import { CustomExamsModule } from './modules/custom-exams/custom-exams.module';
+import { CommonSecurityModule } from './common/security/common-security.module';
+import { SecurityThrottlerGuard } from './common/security/security-throttler.guard';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '.env',
+      cache: true,
+      load: appConfigs,
+    }),
     CacheModule.register({
       isGlobal: true,
       ttl: 60000,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 100,
-      },
-    ]),
-    ConfigModule.forRoot({
-      isGlobal: true,
-      envFilePath: '.env',
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => [
+        {
+          ttl: configService.get<number>('security.throttler.ttl') ?? 60000,
+          limit: configService.get<number>('security.throttler.limit') ?? 100,
+        },
+      ],
     }),
 
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('MONGODB_URL'),
+        uri: configService.get<string>('database.runtime.uri'),
       }),
       inject: [ConfigService],
     }),
     LoggerModule.forRoot(),
+    CommonSecurityModule,
     MonitoringModule,
     ScheduleModule.forRoot(),
     CoursesModule,
@@ -93,7 +103,7 @@ import { CustomExamsModule } from './modules/custom-exams/custom-exams.module';
     AppService,
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: SecurityThrottlerGuard,
     },
     {
       provide: APP_INTERCEPTOR,

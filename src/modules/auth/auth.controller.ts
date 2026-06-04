@@ -35,6 +35,8 @@ import { ApiResponse } from '../../common/response/api-response';
 import { AuthService } from './services/auth.service';
 import { SocialLoginRequestDto } from './dto/request/social-login.request.dto';
 import { SocialAuthService } from './services/social-auth.service';
+import { AuthRateLimit } from 'src/common/security/auth-rate-limit.decorator';
+import { extractAccessTokenFromRequest } from 'src/common/security/auth-token-extractor.util';
 
 @ApiTags('Auth')
 @Controller('v1')
@@ -43,13 +45,14 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly userService: UserService,
     private readonly socialAuthService: SocialAuthService,
-  ) { }
+  ) {}
 
   // =====================================================
   // REGISTER
   // =====================================================
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('auth/register')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -101,6 +104,7 @@ export class AuthController {
   // =====================================================
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('auth/login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -157,6 +161,7 @@ export class AuthController {
   // =====================================================
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('auth/zalo-login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -181,6 +186,7 @@ export class AuthController {
   // =====================================================
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('auth/refresh-token')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -230,7 +236,11 @@ export class AuthController {
     @CurrentUser('id') userId: string,
     @Body() dto: RefreshTokenRequestDto,
   ) {
-    await this.authService.logout(userId, dto.refreshToken);
+    await this.authService.logout(
+      userId,
+      dto.refreshToken,
+      extractAccessTokenFromRequest(req),
+    );
 
     return ApiResponse.success(
       null,
@@ -325,6 +335,7 @@ export class AuthController {
   }
 
   @IsPublic()
+  @AuthRateLimit()
   @Post('auth/social-login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -350,10 +361,7 @@ Nếu FE không gửi \`name\` ở lần đầu, backend sẽ không thể lấy
   })
   @ApiBody({ type: SocialLoginRequestDto })
   @ApiOkResponse({ description: 'Đăng nhập thành công' })
-  async socialLogin(
-    @Req() req: Request,
-    @Body() dto: SocialLoginRequestDto,
-  ) {
+  async socialLogin(@Req() req: Request, @Body() dto: SocialLoginRequestDto) {
     const result = await this.socialAuthService.socialLogin(dto);
 
     return ApiResponse.success(

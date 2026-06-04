@@ -18,8 +18,6 @@ export interface AuthTokenOptions {
 
 @Injectable()
 export class AuthTokenService {
-  private readonly saltRounds = 10;
-
   constructor(
     private readonly userRepository: UserRepository,
     private readonly jwtService: JwtService,
@@ -39,7 +37,7 @@ export class AuthTokenService {
     // Refresh token chỉ lưu dạng hash để giảm rủi ro khi dữ liệu bị lộ.
     const hashedRefreshToken = await bcrypt.hash(
       refreshToken,
-      this.saltRounds,
+      this.getSaltRounds(),
     );
     await this.userRepository.addRefreshToken(
       user._id.toString(),
@@ -162,11 +160,11 @@ export class AuthTokenService {
   }
 
   private getRefreshSecret(): string {
-    return (
-      this.configService.get<string>('JWT_REFRESH_SECRET') ||
-      this.configService.get<string>('JWT_SECRET') ||
-      ''
-    );
+    return this.configService.get<string>('auth.jwt.refreshSecret') || '';
+  }
+
+  private getSaltRounds(): number {
+    return this.configService.get<number>('auth.bcrypt.saltRounds') ?? 10;
   }
 
   private durationToSeconds(value: string | number): number {

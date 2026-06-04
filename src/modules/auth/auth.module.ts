@@ -27,6 +27,7 @@ import { UserRoleModule } from 'src/modules/user-roles/user-role.module';
 import { AuthService } from './services/auth.service';
 import { SocialAuthService } from './services/social-auth.service';
 import { AuthTokenService } from './services/auth-token.service';
+import { AuthRoleService } from './services/auth-role.service';
 
 @Module({
   imports: [
@@ -41,8 +42,13 @@ import { AuthTokenService } from './services/auth-token.service';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1h' },
+        secret: config.get<string>('auth.jwt.accessSecret'),
+        signOptions: {
+          expiresIn: config.get<string>(
+            'auth.jwt.accessExpiresIn',
+            '1h',
+          ) as any,
+        },
       }),
     }),
     UserModule,
@@ -53,6 +59,7 @@ import { AuthTokenService } from './services/auth-token.service';
   ],
   providers: [
     AuthService,
+    AuthRoleService,
     AuthTokenService,
     ZaloService,
     SocialAuthService,
@@ -70,4 +77,4 @@ import { AuthTokenService } from './services/auth-token.service';
     SocialAuthService,
   ],
 })
-export class AuthModule { }
+export class AuthModule {}

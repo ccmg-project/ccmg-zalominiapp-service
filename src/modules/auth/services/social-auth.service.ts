@@ -14,9 +14,9 @@ import {
 import { AuthProvider } from '../../user/schemas/user.schema';
 import { mapToUserDto } from '../../user/mappers/user.mapper';
 import { AuthResponse } from '../interfaces/auth.interface';
-import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
-import { AuthTokenOptions, AuthTokenService } from './auth-token.service';
+import { AuthTokenService } from './auth-token.service';
+import { AuthRoleService } from './auth-role.service';
+import { USER_TOKEN_OPTIONS } from '../constants/auth-token.constants';
 
 interface SocialProfile {
   providerId: string;
@@ -28,22 +28,16 @@ interface SocialProfile {
 @Injectable()
 export class SocialAuthService {
   private readonly googleClient: OAuth2Client;
-  private readonly userTokenOptions: AuthTokenOptions = {
-    accessExpiresIn: 3600,
-    refreshExpiresIn: '30d',
-    tokenContext: 'user',
-  };
 
   constructor(
     private readonly userRepository: UserRepository,
-    private readonly userRoleRepository: UserRoleRepository,
-    private readonly roleRepository: RoleRepository,
     private readonly authTokenService: AuthTokenService,
+    private readonly authRoleService: AuthRoleService,
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {
     this.googleClient = new OAuth2Client(
-      this.configService.get<string>('GOOGLE_CLIENT_ID'),
+      this.configService.get<string>('auth.social.googleClientId'),
     );
   }
 
@@ -67,7 +61,7 @@ export class SocialAuthService {
     nameFromClient?: string,
   ): Promise<SocialProfile> {
     const payload = await appleSignin.verifyIdToken(identityToken, {
-      audience: this.configService.get<string>('APPLE_CLIENT_ID'),
+      audience: this.configService.get<string>('auth.social.appleClientId'),
       ignoreExpiration: false,
     });
 
@@ -84,7 +78,7 @@ export class SocialAuthService {
     try {
       const ticket = await this.googleClient.verifyIdToken({
         idToken,
-        audience: this.configService.get<string>('GOOGLE_CLIENT_ID'),
+        audience: this.configService.get<string>('auth.social.googleClientId'),
       });
       const payload = ticket.getPayload();
       if (!payload?.sub) throw new Error('Empty payload');
@@ -104,7 +98,7 @@ export class SocialAuthService {
 
   private async verifyFacebook(accessToken: string): Promise<SocialProfile> {
     try {
-      const appToken = `${this.configService.get('FACEBOOK_APP_ID')}|${this.configService.get('FACEBOOK_APP_SECRET')}`;
+      const appToken = `${this.configService.get('auth.social.facebookAppId')}|${this.configService.get('auth.social.facebookAppSecret')}`;
 
       // 1. Verify token is genuine
       const debugUrl = `https://graph.facebook.com/debug_token?input_token=${accessToken}&access_token=${appToken}`;
@@ -184,26 +178,12 @@ export class SocialAuthService {
       });
     }
 
-    const defaultRole = await this.roleRepository.findByName('user');
-    if (defaultRole) {
-      const existedUserRole =
-        await this.userRoleRepository.existsByUserIdAndRoleId(
-          user._id,
-          defaultRole._id,
-        );
-
-      if (!existedUserRole) {
-        await this.userRoleRepository.create({
-          userId: user._id,
-          roleId: defaultRole._id,
-        });
-      }
-    }
+    await this.authRoleService.ensureDefaultUserRole(user._id);
 
     // Social login dùng chung cơ chế token với email và Zalo login.
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      this.userTokenOptions,
+      USER_TOKEN_OPTIONS,
     );
     return { user: mapToUserDto(user), tokens };
   }
