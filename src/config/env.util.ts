@@ -1,5 +1,11 @@
 /**
- * Tách danh sách cấu hình dạng chuỗi, loại bỏ phần tử rỗng để tránh truyền giá trị sai xuống runtime.
+ * Tách chuỗi CSV từ biến môi trường thành mảng string.
+ *
+ * Ví dụ:
+ * ALLOWED_ORIGINS=http://localhost:3000,https://app.example.com
+ * => ['http://localhost:3000', 'https://app.example.com']
+ *
+ * Hàm sẽ trim từng phần tử và bỏ phần tử rỗng để tránh truyền config sai xuống runtime.
  */
 export function parseCsv(
   value: string | undefined,
@@ -14,7 +20,10 @@ export function parseCsv(
 }
 
 /**
- * Đọc số nguyên từ biến môi trường, dùng fallback khi giá trị thiếu hoặc không hợp lệ.
+ * Đọc số nguyên từ biến môi trường.
+ *
+ * Nếu giá trị bị thiếu hoặc không parse được thành số hợp lệ,
+ * hàm sẽ trả về fallback.
  */
 export function parseInteger(
   value: string | undefined,
@@ -25,7 +34,11 @@ export function parseInteger(
 }
 
 /**
- * Đọc boolean từ biến môi trường theo các giá trị thường dùng trong file .env.
+ * Đọc boolean từ biến môi trường.
+ *
+ * Các giá trị được hiểu là true: true, 1, yes, y.
+ * Các giá trị được hiểu là false: false, 0, no, n.
+ * Nếu giá trị không hợp lệ thì dùng fallback.
  */
 export function parseBoolean(
   value: string | undefined,
@@ -41,7 +54,11 @@ export function parseBoolean(
 }
 
 /**
- * Chuẩn hóa chuỗi để các cấu hình URL không bị lệch vì khoảng trắng.
+ * Chuẩn hóa chuỗi lấy từ biến môi trường.
+ *
+ * Dùng để loại bỏ khoảng trắng đầu/cuối,
+ * tránh lỗi khi cấu hình URL, tên database, NODE_ENV...
+ * Nếu giá trị rỗng thì trả về fallback.
  */
 export function trimEnv(value: string | undefined, fallback = ''): string {
   return value?.trim() || fallback;

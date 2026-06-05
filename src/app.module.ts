@@ -98,7 +98,6 @@ import { SecurityThrottlerGuard } from './common/security/security-throttler.gua
     CustomExamsModule,
   ],
   controllers: [AppController],
-  // providers: [AppService, ReminderService],
   providers: [
     AppService,
     {
