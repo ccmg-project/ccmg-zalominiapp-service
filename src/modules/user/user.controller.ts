@@ -17,11 +17,11 @@ import { AdminUpdateUserRequestDto } from './dto/request/admin-update-user.reque
 import { AdminUserQueryRequestDto } from './dto/request/admin-user-query.request.dto';
 import { UserService } from './user.service';
 
-@ApiTags('Admin Users')
+@ApiTags('Users')
 @ApiBearerAuth()
 @Controller('v1/admin/users')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(private readonly userService: UserService) { }
 
   @Get()
   @Permissions('read:users')

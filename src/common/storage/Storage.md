@@ -1,32 +1,68 @@
-# Hướng Dẫn Kiến Trúc Lưu Trữ S3 (Storage Architecture Guide)
+# Kiến Trúc Lưu Trữ S3
 
-Tài liệu này giải thích thiết kế, luồng dữ liệu và các tiêu chuẩn bảo mật cho việc quản lý tài nguyên (hình ảnh thành tích, audio câu hỏi,...) trên AWS S3 trong dự án **CCMG**.
+Tài liệu này mô tả các endpoint và nguyên tắc lưu trữ file dùng chung trong backend.
 
----
+## Nguyên Tắc
 
-## 🛡️ Nguyên Tắc Thiết Kế & Bảo Mật
+- Không trả AWS credentials cho client.
+- Backend chịu trách nhiệm tạo key, upload trực tiếp hoặc cấp presigned URL.
+- S3 public URL ưu tiên dùng `S3_PUBLIC_URL_PREFIX` hoặc `AWS_S3_CDN_URL`.
+- Khi không có CDN prefix, URL public fallback theo dạng S3 chuẩn.
 
-1. **Không lộ AWS Credentials ở Client:** 
-   Tuyệt đối không lưu Access Key hay Secret Key ở Frontend (Zalo Mini App). Toàn bộ các khóa cấu hình bảo mật được lưu trữ tại `.env` ở Backend.
-2. **S3 Bucket hoàn toàn Private:**
-   Bucket không để chế độ công khai để tránh rò rỉ dữ liệu hoặc các cuộc tấn công quét file hàng loạt.
-3. **Cơ chế Presigned URL:**
-   Sử dụng URL được ký trước từ Server để cấp quyền tạm thời cho Client thực hiện các tác vụ đọc/ghi trực tiếp lên S3.
+## Endpoint Presigned Upload
 
----
+`POST /v1/storage/presign-upload`
 
-## ⚡ Luồng Tối Ưu Cho Ảnh Thành Tích (Achievement Images)
-*Đặc tính: Ảnh tạm thời phục vụ tính năng Share Zalo Feed, không lưu DB, tự xóa sau 1 ngày nhờ S3 Lifecycle.*
+Mục đích:
 
-Để tối ưu hóa hiệu năng và giảm tải kết nối, Client chỉ gọi **duy nhất 1 request tới backend** để lấy cùng lúc cả link upload và link share:
+- Dùng cho client upload trực tiếp lên S3.
+- Phù hợp với ảnh tạm thời hoặc file không cần đi qua backend.
 
-```mermaid
-    Client: Chụp màn hình giao diện -> Base64
-    Server: POST /v1/storage/presign-upload { contentType: 'image/png' }
-    Server: 1. Tạo unique key (achivement-images/timestamp_random.png)
-    Server: 2. Ký PUT URL (hết hạn trong 5 phút)
-    Server: 3. Ký GET URL (hết hạn trong 1 giờ)
-    Server: Trả về { presignedPutUrl, key, presignedGetUrl }
-    Client: PUT binary Blob trực tiếp lên presignedPutUrl (sử dụng axios thô)
-    Client: Truyền presignedGetUrl vào Zalo SDK Share Feed
+Request body:
+
+```json
+{
+  "contentType": "image/png",
+  "fileName": "optional-image.png"
+}
 ```
+
+Response data:
+
+```json
+{
+  "presignedPutUrl": "https://...",
+  "key": "achievement-images/...",
+  "presignedGetUrl": "https://..."
+}
+```
+
+## Endpoint Upload Ảnh Editor Admin
+
+`POST /v1/admin/upload/image`
+
+Mục đích:
+
+- Dùng cho editor admin upload ảnh tĩnh.
+- Backend nhận file multipart, upload lên S3 và trả URL để frontend chèn vào nội dung.
+
+Form-data:
+
+```text
+image: File
+```
+
+Response data:
+
+```json
+{
+  "url": "https://cdn.example.com/editor-images/img_xxx.png",
+  "key": "editor-images/img_xxx.png"
+}
+```
+
+## Quyền Truy Cập
+
+- Các endpoint storage dùng `@Permissions('create:storage')`.
+- Admin role vẫn được bypass theo `PermissionGuard`.
+- User không có permission tương ứng sẽ nhận lỗi 403.

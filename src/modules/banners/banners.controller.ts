@@ -1,23 +1,24 @@
+import type { Request } from 'express';
 import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
   Body,
-  Param,
-  Query,
-  Req,
+  Controller,
+  Delete,
+  FileTypeValidator,
+  Get,
   HttpCode,
   HttpStatus,
+  MaxFileSizeValidator,
+  Param,
+  ParseFilePipe,
+  Patch,
+  Post,
+  Query,
+  Req,
   UploadedFile,
   UseInterceptors,
-  ParseFilePipe,
-  MaxFileSizeValidator,
-  FileTypeValidator,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { BannerService } from './services/banner.service';
 import { CreateBannerRequestDto } from './dto/create-banner.request.dto';
 import { UpdateBannerRequestDto } from './dto/update-banner.request.dto';
@@ -26,18 +27,50 @@ import { ApiResponse } from '../../common/response/api-response';
 import { IsPublic } from '../auth/decorators/is-public.decorator';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const ACCEPTED_IMAGE_TYPES = /image\/(jpeg|png|webp)/;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = /^image\/(jpeg|png|webp)$/;
+
+const BANNER_CREATE_FORM_SCHEMA = {
+  type: 'object',
+  required: ['image'],
+  properties: {
+    image: {
+      type: 'string',
+      format: 'binary',
+      description: 'File ảnh banner jpeg, png hoặc webp.',
+    },
+    title: { type: 'string' },
+    status: { type: 'string', enum: ['active', 'inactive'] },
+    order: { type: 'number' },
+    position: {
+      type: 'string',
+      enum: ['HOME', 'COURSE_HUB', 'EXAM_HUB', 'POPUP'],
+    },
+    startDate: { type: 'string', format: 'date-time' },
+    endDate: { type: 'string', format: 'date-time' },
+  },
+};
+
+const BANNER_UPDATE_FORM_SCHEMA = {
+  type: 'object',
+  properties: {
+    ...BANNER_CREATE_FORM_SCHEMA.properties,
+    imageUrl: {
+      type: 'string',
+      description: 'URL ảnh mới khi không upload file.',
+    },
+  },
+};
 
 @ApiTags('Banners')
 @ApiBearerAuth()
 @Controller('v1/banners')
 export class BannerController {
-  constructor(private readonly bannerService: BannerService) { }
+  constructor(private readonly bannerService: BannerService) {}
 
-  // ── Public (không cần auth) ──────────────────────────────────────────────
-
-  // Lấy danh sách banner đang active
+  /**
+   * Lấy danh sách banner đang hoạt động cho client.
+   */
   @Get('active')
   @IsPublic()
   @HttpCode(HttpStatus.OK)
@@ -54,13 +87,14 @@ export class BannerController {
     );
   }
 
-  // ── Admin ────────────────────────────────────────────────────────────────
-
-  // Tạo banner mới với upload ảnh lên S3
+  /**
+   * Tạo banner mới với ảnh upload từ multipart form-data.
+   */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Permissions('create:banners')
   @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: BANNER_CREATE_FORM_SCHEMA })
   @UseInterceptors(FileInterceptor('image'))
   async create(
     @Req() req: Request,
@@ -84,7 +118,9 @@ export class BannerController {
     );
   }
 
-  // Lấy tất cả banner (bao gồm inactive) cho Admin
+  /**
+   * Lấy toàn bộ banner cho màn quản trị.
+   */
   @Get()
   @HttpCode(HttpStatus.OK)
   @Permissions('read:banners')
@@ -98,7 +134,9 @@ export class BannerController {
     );
   }
 
-  // Lấy chi tiết một banner theo ID cho Admin
+  /**
+   * Lấy chi tiết một banner theo ID cho màn quản trị.
+   */
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   @Permissions('read:banners')
@@ -112,11 +150,14 @@ export class BannerController {
     );
   }
 
-  // Cập nhật banner, cho phép thay ảnh (upload file mới là tùy chọn)
+  /**
+   * Cập nhật banner, cho phép thay ảnh bằng file upload mới.
+   */
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
   @Permissions('update:banners')
   @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: BANNER_UPDATE_FORM_SCHEMA })
   @UseInterceptors(FileInterceptor('image'))
   async update(
     @Req() req: Request,
@@ -142,7 +183,9 @@ export class BannerController {
     );
   }
 
-  // Xóa banner theo ID
+  /**
+   * Xóa banner theo ID.
+   */
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:banners')

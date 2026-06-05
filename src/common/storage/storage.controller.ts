@@ -1,77 +1,198 @@
-import { Controller, Post, Body, Inject, UseGuards, HttpCode, HttpStatus, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../modules/auth/guards/jwt-auth.guard';
-import { STORAGE_SERVICE, type IStorageService } from './storage.interface';
-import { Permissions } from '../../modules/permissions/decorators/permission.decorator';
-import { ApiResponse } from '../../common/response/api-response';
-import { IsPublic } from '../../modules/auth/decorators/is-public.decorator';
+import { randomUUID } from 'crypto';
+import { extname } from 'path';
+import type { Request } from 'express';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
+  Post,
+  Req,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { IsOptional, IsString, Matches } from 'class-validator';
+import { ApiResponse } from '../../common/response/api-response';
+import { Permissions } from '../../modules/permissions/decorators/permission.decorator';
+import { STORAGE_SERVICE, type IStorageService } from './storage.interface';
 
-/**
- * DTO for requesting a presigned upload URL.
- */
+const MAX_EDITOR_IMAGE_SIZE = 20 * 1024 * 1024;
+const ACCEPTED_EDITOR_IMAGE_TYPES = /^image\/(jpeg|png|webp|gif)$/;
+const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
 class PresignUploadDto {
   @IsOptional()
   @IsString()
-  @Matches(/^image\/(jpeg|png|webp)$/, {
-    message: 'Chỉ chấp nhận định dạng ảnh: jpeg, png, webp',
+  @Matches(/^image\/(jpeg|png|webp|gif)$/, {
+    message: 'Chỉ chấp nhận định dạng ảnh: jpeg, png, webp, gif.',
   })
   contentType?: string;
 
   @IsOptional()
   @IsString()
-  @Matches(/^[\w,\s-]+\.[A-Za-z]{3,4}$/, {
-    message: 'Tên file không hợp lệ',
+  @Matches(/^[a-zA-Z0-9._-]+\.[a-zA-Z0-9]{2,8}$/, {
+    message: 'Tên file không hợp lệ.',
   })
   fileName?: string;
 }
 
-/**
- * Controller handling storage related endpoints.
- */
-@ApiTags('storage')
+@ApiTags('Storage')
 @ApiBearerAuth()
 @Controller('v1')
 export class StorageController {
-  constructor(@Inject(STORAGE_SERVICE) private readonly storageService: IStorageService) { }
+  constructor(
+    @Inject(STORAGE_SERVICE)
+    private readonly storageService: IStorageService,
+  ) {}
 
   /**
-   * Generate a presigned URL so the client can upload a file directly to S3.
+   * Tạo presigned URL để client upload file trực tiếp lên S3.
    */
-  @IsPublic()
-  @UseGuards(JwtAuthGuard)
   @Post('storage/presign-upload')
   @HttpCode(HttpStatus.OK)
   @Permissions('create:storage')
   @ApiOperation({ summary: 'Tạo presigned URL để upload ảnh lên S3' })
   @ApiOkResponse({
-    description: 'URL ký thành công',
+    description: 'Tạo URL ký thành công',
     schema: {
       example: {
         statusCode: 200,
         success: true,
         data: {
           presignedPutUrl: 'https://s3.amazonaws.com/bucket/key?...',
-          publicUrl: 'https://cdn.example.com/key',
+          key: 'achievement-images/image.png',
+          presignedGetUrl: 'https://s3.amazonaws.com/bucket/key?...',
         },
-        message: 'Tạo URL thành công',
+        message: 'Tạo URL upload thành công',
         timestamp: '2026-05-22T08:00:00.000Z',
         path: '/v1/storage/presign-upload',
       },
     },
   })
-  @ApiUnauthorizedResponse({ description: 'Không có quyền' })
-  async getPresignedUploadUrl(@Req() req: Request, @Body() body: PresignUploadDto) {
+  @ApiUnauthorizedResponse({ description: 'Không có quyền truy cập' })
+  async getPresignedUploadUrl(
+    @Req() request: Request,
+    @Body() body: PresignUploadDto,
+  ) {
     const contentType = body.contentType || 'image/png';
-    const extension = contentType.split('/')[1] || 'png';
+    const key = this.buildPresignedUploadKey(contentType, body.fileName);
+    const result = await this.storageService.generatePresignedUploadUrl(
+      key,
+      contentType,
+    );
 
-    // Generate a random file name if the client does not provide one
-    const fileName =
-      body.fileName ||
-      `achivement-images/${Date.now()}_${Math.random().toString(36).substring(7)}.${extension}`;
+    return ApiResponse.success(
+      result,
+      'Tạo URL upload thành công',
+      HttpStatus.OK,
+      request.url,
+    );
+  }
 
-    const result = await this.storageService.generatePresignedUploadUrl(fileName, contentType);
+  /**
+   * Upload ảnh editor qua backend để các màn admin dùng chung một endpoint media.
+   */
+  @Post('admin/upload/image')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('create:storage')
+  @UseInterceptors(
+    FileInterceptor('image', { limits: { fileSize: MAX_EDITOR_IMAGE_SIZE } }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload ảnh tĩnh cho editor admin' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['image'],
+      properties: {
+        image: {
+          type: 'string',
+          format: 'binary',
+          description: 'File ảnh jpeg, png, webp hoặc gif.',
+        },
+      },
+    },
+  })
+  async uploadEditorImage(
+    @Req() request: Request,
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: true,
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_EDITOR_IMAGE_SIZE }),
+          new FileTypeValidator({ fileType: ACCEPTED_EDITOR_IMAGE_TYPES }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    const key = this.buildUploadedFileKey('editor-images', 'img', file);
+    const url = await this.storageService.uploadFile(
+      file.buffer,
+      key,
+      file.mimetype,
+    );
 
-    return ApiResponse.success(result, 'Tạo URL thành công', HttpStatus.OK, req.url);
+    return ApiResponse.success(
+      { url, key },
+      'Upload ảnh editor thành công',
+      HttpStatus.OK,
+      request.url,
+    );
+  }
+
+  /**
+   * Tạo key cho presigned upload, ưu tiên tên file client gửi lên khi hợp lệ.
+   */
+  private buildPresignedUploadKey(
+    contentType: string,
+    fileName?: string,
+  ): string {
+    if (fileName) return `achievement-images/${fileName}`;
+
+    const extension = IMAGE_EXTENSION_BY_MIME_TYPE[contentType] || '.png';
+    return `achievement-images/${randomUUID()}${extension}`;
+  }
+
+  /**
+   * Tạo key upload có UUID để tránh trùng tên file giữa các lần upload.
+   */
+  private buildUploadedFileKey(
+    folder: string,
+    baseName: string,
+    file: Express.Multer.File,
+  ): string {
+    const extension = this.resolveFileExtension(file);
+    return `${folder}/${baseName}_${randomUUID()}${extension}`;
+  }
+
+  /**
+   * Ưu tiên extension theo MIME type để tránh dùng đuôi file giả từ client.
+   */
+  private resolveFileExtension(file: Express.Multer.File): string {
+    const extensionFromMime = IMAGE_EXTENSION_BY_MIME_TYPE[file.mimetype];
+    if (extensionFromMime) return extensionFromMime;
+
+    const extension = extname(file.originalname || '').toLowerCase();
+    return extension && extension.length <= 8 ? extension : '.png';
   }
 }

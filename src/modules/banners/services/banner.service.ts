@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { extname } from 'path';
 import { Types } from 'mongoose';
 import { BannerRepository } from '../repositories/banner.repository';
 import { Banner } from '../schemas/banner.schema';
@@ -24,93 +26,192 @@ export class BannerService {
     private readonly bannerRepository: BannerRepository,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
-  ) { }
+  ) {}
 
-  // Tạo banner mới: upload ảnh lên S3 rồi lưu URL vào database
+  /**
+   * Tạo banner mới, upload ảnh lên S3 trước khi lưu URL vào database.
+   */
   async createBanner(
     dto: CreateBannerRequestDto,
     file: Express.Multer.File,
   ): Promise<Banner> {
     const imageUrl = await this.uploadBannerImage(file);
-    const { startDate, endDate, autoStartExecutedAt, autoEndExecutedAt, ...rest } = dto;
+    const {
+      startDate,
+      endDate,
+      autoStartExecutedAt,
+      autoEndExecutedAt,
+      ...bannerData
+    } = dto;
+    const dateFields = this.buildDateFields(dto);
 
     return this.bannerRepository.create({
-      ...rest,
+      ...bannerData,
+      ...dateFields,
       imageUrl,
-      startDate: startDate ? new Date(startDate) : undefined,
-      endDate: endDate ? new Date(endDate) : undefined,
-      autoStartExecutedAt: autoStartExecutedAt ? new Date(autoStartExecutedAt) : undefined,
-      autoEndExecutedAt: autoEndExecutedAt ? new Date(autoEndExecutedAt) : undefined,
     });
   }
 
-  // Lấy danh sách banner đang active cho Client (không cần auth)
+  /**
+   * Lấy danh sách banner đang hoạt động cho client.
+   */
   async getActiveBanners(position?: BannerPosition): Promise<Banner[]> {
     return this.bannerRepository.findAllActive(position);
   }
 
-  // Lấy tất cả banner cho Admin (bao gồm inactive)
+  /**
+   * Lấy toàn bộ banner cho màn quản trị.
+   */
   async getAllBanners(query?: QueryBannerRequestDto): Promise<Banner[]> {
     return this.bannerRepository.findAll(query);
   }
 
-  // Lấy thông tin một banner theo ID
+  /**
+   * Lấy chi tiết banner theo id và kiểm tra ObjectId trước khi truy vấn.
+   */
   async getBannerById(id: string): Promise<Banner> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestException('ID banner không hợp lệ');
-    }
+    this.ensureValidObjectId(id, 'ID banner không hợp lệ');
+
     const banner = await this.bannerRepository.findById(id);
     if (!banner) {
       throw new NotFoundException('Không tìm thấy banner');
     }
+
     return banner;
   }
 
-  // Cập nhật banner: upload ảnh mới lên S3 nếu có file, rồi cập nhật DB
+  /**
+   * Cập nhật banner; nếu có ảnh mới thì xóa ảnh cũ sau khi database cập nhật thành công.
+   */
   async updateBanner(
     id: string,
     dto: UpdateBannerRequestDto,
     file?: Express.Multer.File,
   ): Promise<Banner> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestException('ID banner không hợp lệ');
+    this.ensureValidObjectId(id, 'ID banner không hợp lệ');
+
+    const existingBanner = await this.bannerRepository.findById(id);
+    if (!existingBanner) {
+      throw new NotFoundException('Không tìm thấy banner');
     }
 
-    const { startDate, endDate, autoStartExecutedAt, autoEndExecutedAt, ...rest } = dto;
-    const updateData: Partial<Banner> = { ...rest as Partial<Banner> };
-
-    if (startDate) updateData.startDate = new Date(startDate);
-    if (endDate) updateData.endDate = new Date(endDate);
-    if (autoStartExecutedAt) updateData.autoStartExecutedAt = new Date(autoStartExecutedAt);
-    if (autoEndExecutedAt) updateData.autoEndExecutedAt = new Date(autoEndExecutedAt);
-
-    // Nếu có file mới thì upload S3 và ghi đè imageUrl
-    if (file) {
-      updateData.imageUrl = await this.uploadBannerImage(file);
-    }
-
+    const updateData = await this.buildUpdateData(dto, file);
     const updated = await this.bannerRepository.update(id, updateData);
     if (!updated) {
       throw new NotFoundException('Không tìm thấy banner');
     }
+
+    // Ảnh cũ chỉ được dọn sau khi DB đã trỏ sang ảnh mới để tránh mất dữ liệu khi update lỗi.
+    if (file && existingBanner.imageUrl !== updated.imageUrl) {
+      await this.cleanupStorageUrl(existingBanner.imageUrl, 'ảnh banner cũ');
+    }
+
     return updated;
   }
 
-  // Xóa banner theo ID
+  /**
+   * Xóa banner và dọn ảnh S3 sau khi bản ghi đã được xóa khỏi database.
+   */
   async deleteBanner(id: string): Promise<void> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new BadRequestException('ID banner không hợp lệ');
-    }
+    this.ensureValidObjectId(id, 'ID banner không hợp lệ');
+
     const deleted = await this.bannerRepository.delete(id);
     if (!deleted) {
       throw new NotFoundException('Không tìm thấy banner');
     }
+
+    // Cleanup file là tác vụ phụ, không rollback dữ liệu khi S3 tạm thời lỗi.
+    await this.cleanupStorageUrl(deleted.imageUrl, 'ảnh banner');
   }
 
-  // Helper: upload file ảnh lên S3, trả về URL công khai
+  /**
+   * Tạo dữ liệu cập nhật đã chuẩn hóa ngày tháng và ảnh mới nếu có.
+   */
+  private async buildUpdateData(
+    dto: UpdateBannerRequestDto,
+    file?: Express.Multer.File,
+  ): Promise<Partial<Banner>> {
+    const {
+      startDate,
+      endDate,
+      autoStartExecutedAt,
+      autoEndExecutedAt,
+      ...bannerData
+    } = dto;
+    const dateFields = this.buildDateFields(dto);
+    const updateData: Partial<Banner> = {
+      ...bannerData,
+      ...dateFields,
+    };
+
+    if (file) {
+      updateData.imageUrl = await this.uploadBannerImage(file);
+    }
+
+    return updateData;
+  }
+
+  /**
+   * Chuyển các trường ngày từ DTO sang Date để schema lưu đúng kiểu dữ liệu.
+   */
+  private buildDateFields(
+    dto: Pick<
+      CreateBannerRequestDto,
+      'startDate' | 'endDate' | 'autoStartExecutedAt' | 'autoEndExecutedAt'
+    >,
+  ): Partial<Banner> {
+    return {
+      ...(dto.startDate && { startDate: new Date(dto.startDate) }),
+      ...(dto.endDate && { endDate: new Date(dto.endDate) }),
+      ...(dto.autoStartExecutedAt && {
+        autoStartExecutedAt: new Date(dto.autoStartExecutedAt),
+      }),
+      ...(dto.autoEndExecutedAt && {
+        autoEndExecutedAt: new Date(dto.autoEndExecutedAt),
+      }),
+    };
+  }
+
+  /**
+   * Upload ảnh banner lên S3 với key có UUID để tránh trùng tên file.
+   */
   private async uploadBannerImage(file: Express.Multer.File): Promise<string> {
-    const ext = file.originalname.split('.').pop();
-    const fileName = `banners/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const extension = this.resolveFileExtension(file, '.png');
+    const fileName = `banners/banner_${randomUUID()}${extension}`;
+
     return this.storageService.uploadFile(file.buffer, fileName, file.mimetype);
+  }
+
+  /**
+   * Dọn file trên S3 theo URL public/CDN và chỉ log khi cleanup thất bại.
+   */
+  private async cleanupStorageUrl(url: string, label: string): Promise<void> {
+    if (!url) return;
+
+    try {
+      await this.storageService.deleteFileByUrl(url);
+    } catch (error: unknown) {
+      console.error(`Không thể xóa ${label} trên S3:`, error);
+    }
+  }
+
+  /**
+   * Chuẩn hóa extension từ tên file upload, có fallback khi client gửi tên không hợp lệ.
+   */
+  private resolveFileExtension(
+    file: Express.Multer.File,
+    fallback: string,
+  ): string {
+    const extension = extname(file.originalname || '').toLowerCase();
+    return extension && extension.length <= 8 ? extension : fallback;
+  }
+
+  /**
+   * Kiểm tra ObjectId để trả lỗi rõ ràng trước khi gọi database.
+   */
+  private ensureValidObjectId(id: string, message: string): void {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException(message);
+    }
   }
 }

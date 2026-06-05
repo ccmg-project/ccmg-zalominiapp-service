@@ -21,10 +21,11 @@ export class CreateVideoAdRequestDto {
   @IsOptional()
   description?: string;
 
-  @ApiProperty({ example: 'https://example.com/video.mp4' })
+  @ApiProperty({ example: 'https://example.com/video.mp4', required: false })
   @IsString()
   @IsUrl()
-  videoUrl: string;
+  @IsOptional()
+  videoUrl?: string;
 
   @ApiProperty({ example: 'https://example.com/target', required: false })
   @IsString()
@@ -42,7 +43,11 @@ export class CreateVideoAdRequestDto {
   @IsOptional()
   status?: VideoAdStatus;
 
-  @ApiProperty({ description: 'Độ ưu tiên hiển thị', default: 0, required: false })
+  @ApiProperty({
+    description: 'Độ ưu tiên hiển thị',
+    default: 0,
+    required: false,
+  })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
@@ -69,12 +74,18 @@ export class CreateVideoAdRequestDto {
   @IsOptional()
   endDate?: string;
 
-  @ApiProperty({ description: 'Thời điểm thực hiện tự động bật', required: false })
+  @ApiProperty({
+    description: 'Thời điểm thực hiện tự động bật',
+    required: false,
+  })
   @IsDateString()
   @IsOptional()
   autoStartExecutedAt?: string;
 
-  @ApiProperty({ description: 'Thời điểm thực hiện tự động tắt', required: false })
+  @ApiProperty({
+    description: 'Thời điểm thực hiện tự động tắt',
+    required: false,
+  })
   @IsDateString()
   @IsOptional()
   autoEndExecutedAt?: string;

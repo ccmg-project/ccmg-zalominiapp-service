@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -16,14 +18,14 @@ export class S3Provider implements IStorageService {
   private readonly region: string;
 
   constructor(private readonly configService: ConfigService) {
-    // Lưu region để dùng chung cho client và URL public fallback.
+    // Đọc cấu hình đã được chuẩn hóa tại storage.config để tránh đọc env rải rác.
     this.region =
       this.configService.get<string>('storage.s3.region') || 'ap-southeast-1';
     this.bucketName = this.configService.get<string>('storage.s3.bucket') || '';
     this.publicUrlPrefix =
       this.configService.get<string>('storage.s3.publicUrlPrefix') || '';
 
-    // Khởi tạo AWS S3 client từ namespace storage đã gom cấu hình.
+    // S3Client được khởi tạo một lần để tái sử dụng kết nối AWS SDK trong provider.
     this.s3Client = new S3Client({
       region: this.region,
       credentials: {
@@ -45,9 +47,10 @@ export class S3Provider implements IStorageService {
   ): Promise<string> {
     this.ensureBucketConfigured();
 
+    const key = this.normalizeKey(fileName);
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
-      Key: fileName,
+      Key: key,
       Body: buffer,
       ContentType: mimeType,
     });
@@ -55,7 +58,7 @@ export class S3Provider implements IStorageService {
     try {
       await this.s3Client.send(command);
 
-      return this.buildPublicUrl(fileName);
+      return this.buildPublicUrl(key);
     } catch (error: unknown) {
       console.error('Lỗi chi tiết từ AWS S3:', error);
       throw new Error(`Lỗi S3: ${this.getErrorMessage(error)}`);
@@ -73,7 +76,7 @@ export class S3Provider implements IStorageService {
 
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
-      Key: key,
+      Key: this.normalizeKey(key),
     });
 
     try {
@@ -103,9 +106,10 @@ export class S3Provider implements IStorageService {
       expiresInSeconds ??
       this.configService.get<number>('storage.s3.presignedUrlTtl') ??
       600;
+    const normalizedKey = this.normalizeKey(key);
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
-      Key: key,
+      Key: normalizedKey,
       ContentType: contentType,
     });
 
@@ -115,15 +119,128 @@ export class S3Provider implements IStorageService {
       });
 
       // Trả kèm GET URL ngắn hạn để client có thể xem lại file sau khi upload.
-      const presignedGetUrl = await this.generatePresignedUrl(key, 3600);
+      const presignedGetUrl = await this.generatePresignedUrl(
+        normalizedKey,
+        3600,
+      );
 
-      return { presignedPutUrl, key, presignedGetUrl };
+      return { presignedPutUrl, key: normalizedKey, presignedGetUrl };
     } catch (error: unknown) {
       console.error('Không thể tạo S3 presigned upload URL:', error);
       throw new Error(
         `Lỗi tạo S3 presigned upload URL: ${this.getErrorMessage(error)}`,
       );
     }
+  }
+
+  /**
+   * Tạo URL public từ CDN prefix nếu có, nếu không dùng URL public chuẩn của S3.
+   */
+  buildPublicUrl(key: string): string {
+    const normalizedKey = this.normalizeKey(key);
+    if (!normalizedKey) return '';
+
+    if (this.publicUrlPrefix) {
+      return `${this.publicUrlPrefix.replace(/\/+$/, '')}/${normalizedKey}`;
+    }
+
+    this.ensureBucketConfigured();
+    return `https://${this.bucketName}.s3.${this.region}.amazonaws.com/${normalizedKey}`;
+  }
+
+  /**
+   * Trích object key từ URL CDN hoặc S3 để phục vụ xóa file theo URL đang lưu trong DB.
+   */
+  extractKeyFromUrl(url: string): string {
+    const rawUrl = url?.toString().trim();
+    if (!rawUrl) return '';
+
+    try {
+      const parsedUrl = new URL(rawUrl);
+      const key = this.extractKeyFromPathname(parsedUrl.pathname);
+      if (!key) return '';
+
+      const cdnHost = this.getConfiguredCdnHost();
+      if (cdnHost && parsedUrl.host === cdnHost) return key;
+      if (
+        this.bucketName &&
+        parsedUrl.host.startsWith(`${this.bucketName}.s3.`)
+      ) {
+        return key;
+      }
+      if (
+        parsedUrl.host.startsWith('s3.') ||
+        parsedUrl.host === 's3.amazonaws.com'
+      ) {
+        return key;
+      }
+
+      return '';
+    } catch {
+      // URL không hợp lệ không được xem là key để tránh xóa nhầm object.
+      return '';
+    }
+  }
+
+  /**
+   * Xóa object theo key và bỏ qua an toàn khi key rỗng.
+   */
+  async deleteFileByKey(key: string): Promise<boolean> {
+    const normalizedKey = this.normalizeKey(key);
+    if (!normalizedKey) return false;
+
+    this.ensureBucketConfigured();
+    await this.s3Client.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucketName,
+        Key: normalizedKey,
+      }),
+    );
+
+    return true;
+  }
+
+  /**
+   * Xóa object bằng URL public/CDN đang lưu trong database.
+   */
+  async deleteFileByUrl(url: string): Promise<boolean> {
+    const key = this.extractKeyFromUrl(url);
+    if (!key) return false;
+
+    return this.deleteFileByKey(key);
+  }
+
+  /**
+   * Liệt kê toàn bộ object key theo prefix, có phân trang để không bỏ sót file.
+   */
+  async listKeysByPrefix(prefix: string): Promise<string[]> {
+    const normalizedPrefix = this.normalizeKey(prefix);
+    if (!normalizedPrefix) return [];
+
+    this.ensureBucketConfigured();
+    const keys: string[] = [];
+    let continuationToken: string | undefined;
+
+    do {
+      const response = await this.s3Client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucketName,
+          Prefix: normalizedPrefix,
+          ContinuationToken: continuationToken,
+        }),
+      );
+
+      const batchKeys =
+        response.Contents?.map((item) =>
+          this.normalizeKey(item.Key || ''),
+        ).filter((item) => item && !item.endsWith('/')) ?? [];
+      keys.push(...batchKeys);
+      continuationToken = response.IsTruncated
+        ? response.NextContinuationToken
+        : undefined;
+    } while (continuationToken);
+
+    return keys;
   }
 
   /**
@@ -136,16 +253,38 @@ export class S3Provider implements IStorageService {
   }
 
   /**
-   * Tạo URL public từ CDN prefix nếu có, nếu không dùng URL public chuẩn của S3.
+   * Chuẩn hóa key S3 để không bị lệch vì slash ở đầu hoặc khoảng trắng.
    */
-  private buildPublicUrl(key: string): string {
-    const normalizedKey = key.replace(/^\/+/, '');
+  private normalizeKey(key: string): string {
+    return key?.toString().trim().replace(/^\/+/, '') || '';
+  }
 
-    if (this.publicUrlPrefix) {
-      return `${this.publicUrlPrefix.replace(/\/+$/, '')}/${normalizedKey}`;
+  /**
+   * Lấy key từ pathname của URL S3/CDN, có xử lý dạng /bucket/key.
+   */
+  private extractKeyFromPathname(pathname: string): string {
+    const key = this.normalizeKey(pathname);
+    if (!key) return '';
+
+    const bucketPrefix = `${this.bucketName}/`;
+    if (this.bucketName && key.startsWith(bucketPrefix)) {
+      return key.slice(bucketPrefix.length);
     }
 
-    return `https://${this.bucketName}.s3.${this.region}.amazonaws.com/${normalizedKey}`;
+    return key;
+  }
+
+  /**
+   * Lấy host CDN đã cấu hình để nhận diện URL public cần xóa.
+   */
+  private getConfiguredCdnHost(): string {
+    if (!this.publicUrlPrefix) return '';
+
+    try {
+      return new URL(this.publicUrlPrefix).host;
+    } catch {
+      return '';
+    }
   }
 
   /**
