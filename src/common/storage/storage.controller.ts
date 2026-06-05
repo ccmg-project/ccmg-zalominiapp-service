@@ -7,15 +7,11 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
-  ParseFilePipe,
-  MaxFileSizeValidator,
-  FileTypeValidator,
   Post,
   Req,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -29,9 +25,16 @@ import { IsOptional, IsString, Matches } from 'class-validator';
 import { ApiResponse } from '../../common/response/api-response';
 import { Permissions } from '../../modules/permissions/decorators/permission.decorator';
 import { STORAGE_SERVICE, type IStorageService } from './storage.interface';
+import {
+  ConfiguredFileInterceptor,
+  ConfiguredUploadValidationPipe,
+} from './configured-upload.util';
 
-const MAX_EDITOR_IMAGE_SIZE = 20 * 1024 * 1024;
+const DEFAULT_EDITOR_IMAGE_MAX_SIZE = 20 * 1024 * 1024;
+const EDITOR_IMAGE_MAX_SIZE_CONFIG = 'storage.uploadLimits.editorImageMaxSize';
 const ACCEPTED_EDITOR_IMAGE_TYPES = /^image\/(jpeg|png|webp|gif)$/;
+const EDITOR_IMAGE_TYPE_MESSAGE =
+  'Chỉ chấp nhận ảnh định dạng jpeg, png, webp hoặc gif.';
 const IMAGE_EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
@@ -115,7 +118,11 @@ export class StorageController {
   @HttpCode(HttpStatus.OK)
   @Permissions('create:storage')
   @UseInterceptors(
-    FileInterceptor('image', { limits: { fileSize: MAX_EDITOR_IMAGE_SIZE } }),
+    ConfiguredFileInterceptor(
+      'image',
+      EDITOR_IMAGE_MAX_SIZE_CONFIG,
+      DEFAULT_EDITOR_IMAGE_MAX_SIZE,
+    ),
   )
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload ảnh tĩnh cho editor admin' })
@@ -135,12 +142,12 @@ export class StorageController {
   async uploadEditorImage(
     @Req() request: Request,
     @UploadedFile(
-      new ParseFilePipe({
+      ConfiguredUploadValidationPipe({
         fileIsRequired: true,
-        validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_EDITOR_IMAGE_SIZE }),
-          new FileTypeValidator({ fileType: ACCEPTED_EDITOR_IMAGE_TYPES }),
-        ],
+        maxSizeConfigPath: EDITOR_IMAGE_MAX_SIZE_CONFIG,
+        fallbackMaxSize: DEFAULT_EDITOR_IMAGE_MAX_SIZE,
+        fileType: ACCEPTED_EDITOR_IMAGE_TYPES,
+        fileTypeMessage: EDITOR_IMAGE_TYPE_MESSAGE,
       }),
     )
     file: Express.Multer.File,

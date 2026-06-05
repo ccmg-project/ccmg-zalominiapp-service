@@ -3,13 +3,10 @@ import {
   Body,
   Controller,
   Delete,
-  FileTypeValidator,
   Get,
   HttpCode,
   HttpStatus,
-  MaxFileSizeValidator,
   Param,
-  ParseFilePipe,
   Patch,
   Post,
   Query,
@@ -17,7 +14,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { BannerService } from './services/banner.service';
 import { CreateBannerRequestDto } from './dto/create-banner.request.dto';
@@ -26,9 +22,16 @@ import { QueryBannerRequestDto } from './dto/query-banner.request.dto';
 import { ApiResponse } from '../../common/response/api-response';
 import { IsPublic } from '../auth/decorators/is-public.decorator';
 import { Permissions } from '../permissions/decorators/permission.decorator';
+import {
+  ConfiguredFileInterceptor,
+  ConfiguredUploadValidationPipe,
+} from '../../common/storage/configured-upload.util';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const DEFAULT_BANNER_IMAGE_MAX_SIZE = 10 * 1024 * 1024;
+const BANNER_IMAGE_MAX_SIZE_CONFIG = 'storage.uploadLimits.bannerImageMaxSize';
 const ACCEPTED_IMAGE_TYPES = /^image\/(jpeg|png|webp)$/;
+const BANNER_IMAGE_TYPE_MESSAGE =
+  'Chỉ chấp nhận ảnh banner định dạng jpeg, png hoặc webp.';
 
 const BANNER_CREATE_FORM_SCHEMA = {
   type: 'object',
@@ -95,16 +98,23 @@ export class BannerController {
   @Permissions('create:banners')
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: BANNER_CREATE_FORM_SCHEMA })
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(
+    ConfiguredFileInterceptor(
+      'image',
+      BANNER_IMAGE_MAX_SIZE_CONFIG,
+      DEFAULT_BANNER_IMAGE_MAX_SIZE,
+    ),
+  )
   async create(
     @Req() req: Request,
     @Body() dto: CreateBannerRequestDto,
     @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_FILE_SIZE }),
-          new FileTypeValidator({ fileType: ACCEPTED_IMAGE_TYPES }),
-        ],
+      ConfiguredUploadValidationPipe({
+        fileIsRequired: true,
+        maxSizeConfigPath: BANNER_IMAGE_MAX_SIZE_CONFIG,
+        fallbackMaxSize: DEFAULT_BANNER_IMAGE_MAX_SIZE,
+        fileType: ACCEPTED_IMAGE_TYPES,
+        fileTypeMessage: BANNER_IMAGE_TYPE_MESSAGE,
       }),
     )
     file: Express.Multer.File,
@@ -158,18 +168,24 @@ export class BannerController {
   @Permissions('update:banners')
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: BANNER_UPDATE_FORM_SCHEMA })
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(
+    ConfiguredFileInterceptor(
+      'image',
+      BANNER_IMAGE_MAX_SIZE_CONFIG,
+      DEFAULT_BANNER_IMAGE_MAX_SIZE,
+    ),
+  )
   async update(
     @Req() req: Request,
     @Param('id') id: string,
     @Body() dto: UpdateBannerRequestDto,
     @UploadedFile(
-      new ParseFilePipe({
+      ConfiguredUploadValidationPipe({
         fileIsRequired: false,
-        validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_FILE_SIZE }),
-          new FileTypeValidator({ fileType: ACCEPTED_IMAGE_TYPES }),
-        ],
+        maxSizeConfigPath: BANNER_IMAGE_MAX_SIZE_CONFIG,
+        fallbackMaxSize: DEFAULT_BANNER_IMAGE_MAX_SIZE,
+        fileType: ACCEPTED_IMAGE_TYPES,
+        fileTypeMessage: BANNER_IMAGE_TYPE_MESSAGE,
       }),
     )
     file?: Express.Multer.File,

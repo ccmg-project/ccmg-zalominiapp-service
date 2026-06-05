@@ -1,11 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type IStorageService, STORAGE_SERVICE } from '../../../common/storage/storage.interface';
+import { ConfigService } from '@nestjs/config';
+import {
+  type IStorageService,
+  STORAGE_SERVICE,
+} from '../../../common/storage/storage.interface';
 import { GeneratePdfDto } from '../dto/registration-form-data.dto';
 import puppeteer from 'puppeteer';
 
 @Injectable()
 export class RegistrationService {
-  constructor(@Inject(STORAGE_SERVICE) private readonly storageService: IStorageService) { }
+  constructor(
+    @Inject(STORAGE_SERVICE)
+    private readonly storageService: IStorageService,
+    private readonly configService: ConfigService,
+  ) {}
 
   /**
    * Tạo file PDF từ dữ liệu phiếu đăng ký và upload lên S3
@@ -15,7 +23,11 @@ export class RegistrationService {
     const html = this.renderHtmlTemplate(data);
     const pdfBuffer = await this.convertHtmlToPdf(html);
     const fileName = `registrations/registration_${data.fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
-    await this.storageService.uploadFile(pdfBuffer, fileName, 'application/pdf');
+    await this.storageService.uploadFile(
+      pdfBuffer,
+      fileName,
+      'application/pdf',
+    );
 
     return this.storageService.generatePresignedUrl(fileName, 600);
   }
@@ -26,12 +38,14 @@ export class RegistrationService {
   private async convertHtmlToPdf(html: string): Promise<Buffer> {
     const browser = await puppeteer.launch({
       headless: true,
-      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+      executablePath:
+        this.configService.get<string>('app.puppeteer.executablePath') ||
+        undefined,
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
-        '--font-render-hinting=none',   // Vô hiệu hóa hinting tự động lỗi trên Linux để chống gai chữ
-        '--enable-font-antialiasing',   // Bật tính năng làm mượt chữ
+        '--font-render-hinting=none', // Vô hiệu hóa hinting tự động lỗi trên Linux để chống gai chữ
+        '--enable-font-antialiasing', // Bật tính năng làm mượt chữ
       ],
     });
 
@@ -42,7 +56,7 @@ export class RegistrationService {
       await page.setViewport({
         width: 1200,
         height: 1600,
-        deviceScaleFactor: 2
+        deviceScaleFactor: 2,
       });
 
       await page.setContent(html, { waitUntil: 'domcontentloaded' });

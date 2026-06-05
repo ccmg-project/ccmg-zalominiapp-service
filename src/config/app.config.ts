@@ -26,5 +26,11 @@ export default registerAs('app', () => {
     // Giới hạn dung lượng JSON body request.
     // Mặc định là 1mb nếu JSON_BODY_LIMIT không được cấu hình.
     jsonBodyLimit: trimEnv(process.env.JSON_BODY_LIMIT, '1mb'),
+
+    // Cấu hình Puppeteer dùng khi render PDF, để trống thì dùng executable mặc định của package.
+    puppeteer: {
+      executablePath:
+        trimEnv(process.env.PUPPETEER_EXECUTABLE_PATH) || undefined,
+    },
   };
 });

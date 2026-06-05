@@ -3,13 +3,10 @@ import {
   Body,
   Controller,
   Delete,
-  FileTypeValidator,
   Get,
   HttpCode,
   HttpStatus,
-  MaxFileSizeValidator,
   Param,
-  ParseFilePipe,
   Patch,
   Post,
   Query,
@@ -17,7 +14,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { VideoAdsService } from './services/video-ads.service';
 import { CreateVideoAdRequestDto } from './dto/create-video-ad.request.dto';
@@ -26,9 +22,16 @@ import { QueryVideoAdRequestDto } from './dto/query-video-ad.request.dto';
 import { ApiResponse } from '../../common/response/api-response';
 import { IsPublic } from '../auth/decorators/is-public.decorator';
 import { Permissions } from '../permissions/decorators/permission.decorator';
+import {
+  ConfiguredFileInterceptor,
+  ConfiguredUploadValidationPipe,
+} from '../../common/storage/configured-upload.util';
 
-const MAX_VIDEO_FILE_SIZE = 200 * 1024 * 1024;
+const DEFAULT_VIDEO_AD_MAX_SIZE = 200 * 1024 * 1024;
+const VIDEO_AD_MAX_SIZE_CONFIG = 'storage.uploadLimits.videoAdMaxSize';
 const ACCEPTED_VIDEO_TYPES = /^video\/(mp4|quicktime|webm|x-msvideo|mpeg)$/;
+const VIDEO_AD_TYPE_MESSAGE =
+  'Chỉ chấp nhận video định dạng mp4, mov, webm, avi hoặc mpeg.';
 
 @ApiTags('Video Ads')
 @ApiBearerAuth()
@@ -61,18 +64,22 @@ export class VideoAdsController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: CreateVideoAdRequestDto })
   @UseInterceptors(
-    FileInterceptor('video', { limits: { fileSize: MAX_VIDEO_FILE_SIZE } }),
+    ConfiguredFileInterceptor(
+      'video',
+      VIDEO_AD_MAX_SIZE_CONFIG,
+      DEFAULT_VIDEO_AD_MAX_SIZE,
+    ),
   )
   async create(
     @Req() req: Request,
     @Body() dto: CreateVideoAdRequestDto,
     @UploadedFile(
-      new ParseFilePipe({
+      ConfiguredUploadValidationPipe({
         fileIsRequired: false,
-        validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_VIDEO_FILE_SIZE }),
-          new FileTypeValidator({ fileType: ACCEPTED_VIDEO_TYPES }),
-        ],
+        maxSizeConfigPath: VIDEO_AD_MAX_SIZE_CONFIG,
+        fallbackMaxSize: DEFAULT_VIDEO_AD_MAX_SIZE,
+        fileType: ACCEPTED_VIDEO_TYPES,
+        fileTypeMessage: VIDEO_AD_TYPE_MESSAGE,
       }),
     )
     file?: Express.Multer.File,
@@ -127,19 +134,23 @@ export class VideoAdsController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: UpdateVideoAdRequestDto })
   @UseInterceptors(
-    FileInterceptor('video', { limits: { fileSize: MAX_VIDEO_FILE_SIZE } }),
+    ConfiguredFileInterceptor(
+      'video',
+      VIDEO_AD_MAX_SIZE_CONFIG,
+      DEFAULT_VIDEO_AD_MAX_SIZE,
+    ),
   )
   async update(
     @Req() req: Request,
     @Param('id') id: string,
     @Body() dto: UpdateVideoAdRequestDto,
     @UploadedFile(
-      new ParseFilePipe({
+      ConfiguredUploadValidationPipe({
         fileIsRequired: false,
-        validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_VIDEO_FILE_SIZE }),
-          new FileTypeValidator({ fileType: ACCEPTED_VIDEO_TYPES }),
-        ],
+        maxSizeConfigPath: VIDEO_AD_MAX_SIZE_CONFIG,
+        fallbackMaxSize: DEFAULT_VIDEO_AD_MAX_SIZE,
+        fileType: ACCEPTED_VIDEO_TYPES,
+        fileTypeMessage: VIDEO_AD_TYPE_MESSAGE,
       }),
     )
     file?: Express.Multer.File,
