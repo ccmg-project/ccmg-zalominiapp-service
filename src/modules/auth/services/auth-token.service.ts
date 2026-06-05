@@ -10,10 +10,13 @@ import {
   UserStatus,
 } from 'src/modules/user/schemas/user.schema';
 
+export type AuthTokenContext = 'user' | 'law' | 'admin';
+
 export interface AuthTokenOptions {
   accessExpiresIn: string | number;
   refreshExpiresIn: string;
-  tokenContext: 'user' | 'admin';
+  tokenContext: AuthTokenContext;
+  allowedRefreshTokenContexts?: AuthTokenContext[];
 }
 
 @Injectable()
@@ -72,7 +75,10 @@ export class AuthTokenService {
 
     // Refresh token được rotate để giảm thời gian sống của token cũ.
     await this.userRepository.removeRefreshToken(payload.sub, refreshToken);
-    const tokens = await this.issueTokenPair(user, options);
+    const tokens = await this.issueTokenPair(user, {
+      ...options,
+      tokenContext: this.resolveRefreshTokenContext(payload.context, options),
+    });
 
     return { user, tokens };
   }
@@ -129,13 +135,15 @@ export class AuthTokenService {
 
   private verifyRefreshToken(refreshToken: string): {
     sub: string;
+    context?: AuthTokenContext;
     type?: string;
   } {
     try {
-      const payload = this.jwtService.verify<{ sub: string; type?: string }>(
-        refreshToken,
-        { secret: this.getRefreshSecret() },
-      );
+      const payload = this.jwtService.verify<{
+        sub: string;
+        context?: AuthTokenContext;
+        type?: string;
+      }>(refreshToken, { secret: this.getRefreshSecret() });
 
       // Token cũ chưa có type vẫn được chấp nhận để không ép user đăng nhập lại.
       if (payload.type && payload.type !== 'refresh') {
@@ -165,6 +173,20 @@ export class AuthTokenService {
 
   private getSaltRounds(): number {
     return this.configService.get<number>('auth.bcrypt.saltRounds') ?? 10;
+  }
+
+  private resolveRefreshTokenContext(
+    tokenContext: AuthTokenContext | undefined,
+    options: AuthTokenOptions,
+  ): AuthTokenContext {
+    if (!tokenContext) return options.tokenContext;
+    if (tokenContext === options.tokenContext) return tokenContext;
+
+    if (options.allowedRefreshTokenContexts?.includes(tokenContext)) {
+      return tokenContext;
+    }
+
+    throw new UnauthorizedException('Refresh token không hợp lệ');
   }
 
   private durationToSeconds(value: string | number): number {

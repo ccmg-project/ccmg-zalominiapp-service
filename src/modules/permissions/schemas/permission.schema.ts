@@ -28,7 +28,7 @@ export enum PermissionResource {
   VIDEO_ADS = 'video-ads',
   REGISTRATION = 'registration',
   STORAGE = 'storage',
-  CUSTOM_EXAMS = 'custom-exams',
+  CUSTOM_EXAMS = 'custom-exams',      
 }
 
 @Schema({ timestamps: true })

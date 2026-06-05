@@ -13,7 +13,7 @@ export class LoggerModule {
         WinstonModule.forRootAsync({
           imports: [ConfigModule],
           useFactory: (configService: ConfigService) => {
-            // Lấy cấu hình logger từ namespace chung để tránh đọc env rải rác.
+            // Lấy cấu hình logger từ ConfigService để tập trung hóa việc đọc env.
             const isProduction =
               configService.get<boolean>('app.isProduction') ?? false;
             const logLevel = configService.get<string>('logger.level', 'info');
@@ -27,16 +27,18 @@ export class LoggerModule {
               'development',
             );
 
-            // Console transport phục vụ log local và log container.
+            // Console transport luôn được bật để log ra terminal local hoặc stdout của container.
             const transports: winston.transport[] = [
               new winston.transports.Console({
                 level: logLevel,
                 format: isProduction
-                  ? winston.format.combine(
+                  ? // Production dùng JSON để log aggregator có thể parse theo field.
+                    winston.format.combine(
                       winston.format.timestamp(),
                       winston.format.json(),
                     )
-                  : winston.format.combine(
+                  : // Development dùng format dễ đọc: có màu, context và metadata.
+                    winston.format.combine(
                       winston.format.timestamp({ format: 'HH:mm:ss' }),
                       winston.format.colorize({ all: true }),
                       winston.format.printf(
@@ -53,16 +55,18 @@ export class LoggerModule {
               }),
             ];
 
-            // Loki transport chỉ được thêm khi có host hợp lệ.
+            // Loki transport chỉ được thêm khi có host, giúp app chạy được cả khi chưa cấu hình Loki.
             if (lokiHost) {
               transports.push(
                 new LokiTransport({
                   host: lokiHost,
+                  // Labels là metadata cố định dùng để filter log trên Grafana/Loki.
                   labels: {
                     app: appName,
                     env: nodeEnv,
                   },
                   json: true,
+                  // Batching gom log gửi theo lô để giảm số lần gọi đến Loki.
                   batching: true,
                   interval: 5,
                   replaceTimestamp: true,
@@ -73,7 +77,7 @@ export class LoggerModule {
               );
             }
 
-            // Trả về cấu hình Winston thống nhất cho toàn bộ ứng dụng.
+            // Trả về cấu hình Winston thống nhất cho toàn bộ ứng dụng NestJS.
             return {
               level: logLevel,
               transports,

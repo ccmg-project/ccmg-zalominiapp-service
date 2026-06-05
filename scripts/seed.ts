@@ -205,6 +205,7 @@ async function seedPermissions(
     { roleId: userRoleId, action: 'create' as Action, resource: 'custom-exams' as Resource, allowed: true },
     { roleId: userRoleId, action: 'update' as Action, resource: 'custom-exams' as Resource, allowed: true },
     { roleId: userRoleId, action: 'delete' as Action, resource: 'custom-exams' as Resource, allowed: true },
+    
   ];
 
   // Law được phép quản trị nhóm học liệu, không quản lý user/role/permission.

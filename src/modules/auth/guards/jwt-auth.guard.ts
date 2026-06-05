@@ -15,11 +15,12 @@ import { UserRepository } from '../../user/repositories/user.repository';
 import { AuthProvider, UserStatus } from '../../user/schemas/user.schema';
 import { IS_PUBLIC_KEY } from '../decorators/is-public.decorator';
 import { UserDto } from '../interfaces/auth.interface';
+import type { AuthTokenContext } from '../services/auth-token.service';
 
 export interface JwtPayload {
   sub: string;
   provider: AuthProvider;
-  context?: 'user' | 'admin';
+  context?: AuthTokenContext;
   type?: 'access' | 'refresh';
   iat: number;
   exp: number;

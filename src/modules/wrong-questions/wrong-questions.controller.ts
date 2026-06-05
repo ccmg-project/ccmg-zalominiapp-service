@@ -110,7 +110,7 @@ export class WrongQuestionsController {
   @Delete()
   @Permissions('delete:wrong-questions')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Xóa cứng 1 hoặc nhiều câu hỏi sai' })
+  @ApiOperation({ summary:  'Xóa cứng 1 hoặc nhiều câu hỏi sai' })
   async hardDelete(
     @Req() req: Request,
     @CurrentUser('id') userId: string,
