@@ -1,61 +1,196 @@
-import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
 import type { Request } from 'express';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { TopicService } from './services/topic.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ApiResponse } from '../../common/response/api-response';
+import { Permissions } from '../permissions/decorators/permission.decorator';
+import { CheckTopicDuplicateRequestDto } from './dto/request/check-topic-duplicate.request.dto';
+import { CreateTopicRequestDto } from './dto/request/create-topic.request.dto';
 import { TopicQueryRequestDto } from './dto/request/topic-query.request.dto';
-import { ApiResponse as AppApiResponse } from '../../common/response/api-response';
+import { UpdateTopicRequestDto } from './dto/request/update-topic.request.dto';
+import { TopicService } from './services/topic.service';
 
-@ApiTags('topics')
+@ApiTags('Topics')
 @ApiBearerAuth()
-// @UseGuards(JwtAuthGuard)
-@Controller('courses/:courseId/topics')
+@Controller('v1/categories/:category/topics')
 export class TopicController {
-  constructor(private readonly topicService: TopicService) { }
+  constructor(private readonly topicService: TopicService) {}
 
+  /**
+   * Lấy danh sách chủ đề theo category, phục vụ trang quản trị học liệu.
+   */
   @Get()
-  @ApiOperation({ summary: 'Get all topics of a course (paginated)' })
-  @ApiParam({ name: 'courseId', description: 'Course ID', type: String })
-  @ApiResponse({ status: 200, description: 'Paginated list of topics' })
-  @ApiResponse({ status: 400, description: 'Invalid Course ID' })
-  @ApiResponse({ status: 404, description: 'Course not found' })
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:topics')
+  @ApiOperation({ summary: 'Lấy danh sách chủ đề theo category' })
+  @ApiParam({ name: 'category', description: 'Nhóm nội dung', example: 'CO_SO' })
   async getTopics(
-    @Param('courseId') courseId: string,
-    @Query() query: TopicQueryRequestDto,
     @Req() req: Request,
+    @Param('category') category: string,
+    @Query() query: TopicQueryRequestDto,
   ) {
-    const data = await this.topicService.findTopicsByCourseId(courseId, query);
-    return AppApiResponse.success(
-      data,
-      'Topics retrieved successfully',
-      200,
+    const result = await this.topicService.findTopicsByCategory(
+      category,
+      query,
+    );
+    return ApiResponse.success(
+      result,
+      'Lấy danh sách chủ đề thành công',
+      HttpStatus.OK,
       req.url,
     );
   }
 
-  @Get(':topicId')
-  @ApiOperation({ summary: 'Get topic detail' })
-  @ApiParam({ name: 'courseId', description: 'Course ID', type: String })
-  @ApiParam({ name: 'topicId', description: 'Topic ID', type: String })
-  @ApiResponse({ status: 200, description: 'Topic detail' })
-  @ApiResponse({ status: 400, description: 'Invalid Course ID or Topic ID' })
-  @ApiResponse({ status: 404, description: 'Course or Topic not found' })
-  async getTopicById(
-    @Param('courseId') courseId: string,
-    @Param('topicId') topicId: string,
+  /**
+   * Kiểm tra trùng tên chủ đề trong cùng category trước khi tạo hoặc cập nhật.
+   */
+  @Get('check-duplicate')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:topics')
+  @ApiOperation({ summary: 'Kiểm tra tên chủ đề bị trùng' })
+  async checkDuplicate(
     @Req() req: Request,
+    @Param('category') category: string,
+    @Query() query: CheckTopicDuplicateRequestDto,
   ) {
-    const data = await this.topicService.findTopicById(courseId, topicId);
-    return AppApiResponse.success(
-      data,
-      'Topic retrieved successfully',
-      200,
+    const result = await this.topicService.checkDuplicateTopicName(
+      category,
+      query,
+    );
+    return ApiResponse.success(
+      result,
+      'Kiểm tra tên chủ đề thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  /**
+   * Lấy chi tiết một chủ đề theo ID.
+   */
+  @Get(':topicId')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:topics')
+  @ApiOperation({ summary: 'Lấy chi tiết chủ đề' })
+  async getTopicById(
+    @Req() req: Request,
+    @Param('category') category: string,
+    @Param('topicId') topicId: string,
+  ) {
+    const result = await this.topicService.findTopicById(category, topicId);
+    return ApiResponse.success(
+      result,
+      'Lấy thông tin chủ đề thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  /**
+   * Tạo chủ đề mới trong category.
+   */
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Permissions('create:topics')
+  @ApiOperation({ summary: 'Tạo chủ đề mới' })
+  async create(
+    @Req() req: Request,
+    @Param('category') category: string,
+    @Body() dto: CreateTopicRequestDto,
+  ) {
+    const result = await this.topicService.createTopic(category, dto);
+    return ApiResponse.success(
+      result,
+      'Tạo chủ đề thành công',
+      HttpStatus.CREATED,
+      req.url,
+    );
+  }
+
+  /**
+   * Cập nhật một phần thông tin chủ đề.
+   */
+  @Patch(':topicId')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:topics')
+  @ApiOperation({ summary: 'Cập nhật chủ đề' })
+  async update(
+    @Req() req: Request,
+    @Param('category') category: string,
+    @Param('topicId') topicId: string,
+    @Body() dto: UpdateTopicRequestDto,
+  ) {
+    return this.updateResponse(req, category, topicId, dto);
+  }
+
+  /**
+   * Hỗ trợ PUT cho các client quản trị đang dùng semantics cập nhật đầy đủ.
+   */
+  @Put(':topicId')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:topics')
+  @ApiOperation({ summary: 'Cập nhật chủ đề' })
+  async replace(
+    @Req() req: Request,
+    @Param('category') category: string,
+    @Param('topicId') topicId: string,
+    @Body() dto: UpdateTopicRequestDto,
+  ) {
+    return this.updateResponse(req, category, topicId, dto);
+  }
+
+  /**
+   * Xóa chủ đề và các bài học con liên quan.
+   */
+  @Delete(':topicId')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('delete:topics')
+  @ApiOperation({ summary: 'Xóa chủ đề' })
+  async remove(
+    @Req() req: Request,
+    @Param('category') category: string,
+    @Param('topicId') topicId: string,
+  ) {
+    const result = await this.topicService.deleteTopic(category, topicId);
+    return ApiResponse.success(
+      result,
+      'Xóa chủ đề thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  /**
+   * Chuẩn hóa response cập nhật cho cả PATCH và PUT.
+   */
+  private async updateResponse(
+    req: Request,
+    category: string,
+    topicId: string,
+    dto: UpdateTopicRequestDto,
+  ) {
+    const result = await this.topicService.updateTopic(category, topicId, dto);
+    return ApiResponse.success(
+      result,
+      'Cập nhật chủ đề thành công',
+      HttpStatus.OK,
       req.url,
     );
   }

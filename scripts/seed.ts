@@ -95,6 +95,8 @@ const SALT_ROUNDS = 10;
 const ACTIONS = ['create', 'read', 'update', 'delete'] as const;
 const RESOURCES = [
   'courses',
+  'topics',
+  'lessons',
   'essays',
   'exams',
   'questions',
@@ -211,6 +213,8 @@ async function seedPermissions(
   // Law được phép quản trị nhóm học liệu, không quản lý user/role/permission.
   const lawResources: Resource[] = [
     'courses',
+    'topics',
+    'lessons',
     'essays',
     'exams',
     'questions',

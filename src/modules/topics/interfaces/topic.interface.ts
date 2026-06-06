@@ -1,11 +1,10 @@
-import { Types } from 'mongoose';
+import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export interface TopicDto {
-  _id: Types.ObjectId;
-  courseId: Types.ObjectId;
-  name: string;
+  id: string;
+  topicName: string;
+  category: ExamCategory;
   description: string;
-  order: number;
   createdAt: Date;
   updatedAt: Date;
 }

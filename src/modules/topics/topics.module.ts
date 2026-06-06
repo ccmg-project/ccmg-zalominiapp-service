@@ -4,14 +4,14 @@ import { Topic, TopicSchema } from './schemas/topic.schema';
 import { TopicRepository } from './repositories/topic.repository';
 import { TopicService } from './services/topic.service';
 import { TopicController } from './topics.controller';
-import { CoursesModule } from '../courses/courses.module';
-// import { AuthModule } from '../auth/auth.module';
+import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Topic.name, schema: TopicSchema }]),
-    CoursesModule,
-    // AuthModule,
+    MongooseModule.forFeature([
+      { name: Topic.name, schema: TopicSchema },
+      { name: Lesson.name, schema: LessonSchema },
+    ]),
   ],
   controllers: [TopicController],
   providers: [TopicService, TopicRepository],

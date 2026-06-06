@@ -30,11 +30,11 @@ export class PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Sort field',
     default: 'order',
-    enum: ['order', 'createdAt', 'name'],
+    enum: ['order', 'createdAt', 'updatedAt', 'name', 'topicName', 'lessonName'],
   })
   @IsOptional()
   @IsString()
-  @IsIn(['order', 'createdAt', 'name'])
+  @IsIn(['order', 'createdAt', 'updatedAt', 'name', 'topicName', 'lessonName'])
   sortBy?: string = 'order';
 
   @ApiPropertyOptional({

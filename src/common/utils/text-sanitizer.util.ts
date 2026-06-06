@@ -31,6 +31,19 @@ export function normalizeMultilineContent(value: unknown): string {
 }
 
 /**
+ * Chuẩn hóa HTML nhập từ trình soạn thảo, giữ nguyên cấu trúc thẻ nhưng loại bỏ ký tự ẩn gây sai lệch khi lưu.
+ */
+export function normalizeHtmlContent(value: unknown): string {
+  const raw = value == null ? '' : String(value);
+
+  return raw
+    .normalize('NFC')
+    .replace(/\u00A0/g, ' ')
+    .replace(/&(nbsp|#160|#xA0);/gi, ' ')
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '');
+}
+
+/**
  * Viết hoa ký tự đầu tiên theo locale tiếng Việt để thống nhất đáp án.
  */
 export function capitalizeFirstCharacter(value: unknown): string {

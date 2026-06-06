@@ -1,12 +1,14 @@
-import { Types } from 'mongoose';
+import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export interface LessonDto {
-  _id: Types.ObjectId;
-  topicId: Types.ObjectId;
-  name: string;
-  content: string;
-  videoUrl: string;
+  id: string;
+  lessonName: string;
   order: number;
+  topicId: string;
+  category: ExamCategory;
+  description: string;
+  content: string;
+  imageUrl: string;
   createdAt: Date;
   updatedAt: Date;
 }
