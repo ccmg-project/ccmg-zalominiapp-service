@@ -32,8 +32,24 @@ export class VideoAdsService {
     dto: CreateVideoAdRequestDto,
     file?: Express.Multer.File,
   ): Promise<VideoAdDocument> {
-    const data = await this.buildCreateData(dto, file);
-    return this.videoAdRepository.create(data);
+    const data = this.buildBaseData(dto);
+    const uploadedVideoUrl = file ? await this.uploadVideo(file) : undefined;
+    const videoUrl = uploadedVideoUrl || dto.videoUrl;
+
+    if (!videoUrl) {
+      throw new BadRequestException('Thiếu video quảng cáo.');
+    }
+
+    try {
+      return await this.videoAdRepository.create({
+        ...data,
+        videoUrl,
+      });
+    } catch (error) {
+      // Video vừa upload được dọn khi database lỗi để không để lại orphan trên S3.
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video ads mới');
+      throw error;
+    }
   }
 
   /**
@@ -65,7 +81,7 @@ export class VideoAdsService {
   }
 
   /**
-   * Cập nhật video ads; nếu có file mới thì dọn video cũ sau khi DB cập nhật thành công.
+   * Cập nhật video ads, dọn video mới nếu database lỗi và dọn video cũ sau khi cập nhật thành công.
    */
   async update(
     id: string,
@@ -79,14 +95,31 @@ export class VideoAdsService {
       throw new NotFoundException('Không tìm thấy video ads');
     }
 
-    const data = await this.buildUpdateData(dto, file);
-    const updated = await this.videoAdRepository.update(id, data);
+    const data = this.buildBaseData(dto);
+    const uploadedVideoUrl = file ? await this.uploadVideo(file) : undefined;
+
+    if (uploadedVideoUrl) {
+      data.videoUrl = uploadedVideoUrl;
+    } else if (dto.videoUrl !== undefined) {
+      data.videoUrl = dto.videoUrl;
+    }
+
+    let updated: VideoAdDocument | null;
+    try {
+      updated = await this.videoAdRepository.update(id, data);
+    } catch (error) {
+      // Video mới chưa được database tham chiếu nên cần dọn ngay khi update lỗi.
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video ads mới');
+      throw error;
+    }
+
     if (!updated) {
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video ads mới');
       throw new NotFoundException('Không tìm thấy video ads');
     }
 
     // Video cũ chỉ được xóa sau khi bản ghi đã chuyển sang URL mới.
-    if (file && existingVideoAd.videoUrl !== updated.videoUrl) {
+    if (uploadedVideoUrl && existingVideoAd.videoUrl !== updated.videoUrl) {
       await this.cleanupStorageUrl(existingVideoAd.videoUrl, 'video ads cũ');
     }
 
@@ -108,44 +141,6 @@ export class VideoAdsService {
     await this.cleanupStorageUrl(videoAd.videoUrl, 'video ads');
 
     return videoAd;
-  }
-
-  /**
-   * Tạo payload create, đảm bảo luôn có videoUrl từ file upload hoặc URL client gửi.
-   */
-  private async buildCreateData(
-    dto: CreateVideoAdRequestDto,
-    file?: Express.Multer.File,
-  ): Promise<Record<string, unknown>> {
-    const data = this.buildBaseData(dto);
-    const videoUrl = file ? await this.uploadVideo(file) : dto.videoUrl;
-
-    if (!videoUrl) {
-      throw new BadRequestException('Thiếu video quảng cáo.');
-    }
-
-    return {
-      ...data,
-      videoUrl,
-    };
-  }
-
-  /**
-   * Tạo payload update, chỉ thay videoUrl khi có file mới hoặc URL mới.
-   */
-  private async buildUpdateData(
-    dto: UpdateVideoAdRequestDto,
-    file?: Express.Multer.File,
-  ): Promise<Record<string, unknown>> {
-    const data = this.buildBaseData(dto);
-
-    if (file) {
-      data.videoUrl = await this.uploadVideo(file);
-    } else if (dto.videoUrl !== undefined) {
-      data.videoUrl = dto.videoUrl;
-    }
-
-    return data;
   }
 
   /**
@@ -189,7 +184,10 @@ export class VideoAdsService {
   /**
    * Dọn file trên S3 theo URL public/CDN và chỉ log khi cleanup thất bại.
    */
-  private async cleanupStorageUrl(url: string, label: string): Promise<void> {
+  private async cleanupStorageUrl(
+    url: string | undefined,
+    label: string,
+  ): Promise<void> {
     if (!url) return;
 
     try {

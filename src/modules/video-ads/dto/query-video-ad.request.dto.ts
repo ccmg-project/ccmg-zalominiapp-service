@@ -13,7 +13,7 @@ export class QueryVideoAdRequestDto {
   position?: VideoAdPosition;
 
   @ApiProperty({
-    description: 'Lọc theo trạng thái',
+    description: 'Lọc theo trạng thái (enpoint /active luôn trả về active dù truyền tham số gì)',
     enum: VideoAdStatus,
     required: false,
   })

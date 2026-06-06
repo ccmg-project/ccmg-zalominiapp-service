@@ -45,11 +45,17 @@ export class BannerService {
     } = dto;
     const dateFields = this.buildDateFields(dto);
 
-    return this.bannerRepository.create({
-      ...bannerData,
-      ...dateFields,
-      imageUrl,
-    });
+    try {
+      return await this.bannerRepository.create({
+        ...bannerData,
+        ...dateFields,
+        imageUrl,
+      });
+    } catch (error) {
+      // File vừa upload được dọn khi database lỗi để tránh sinh orphan trên S3.
+      await this.cleanupStorageUrl(imageUrl, 'ảnh banner mới');
+      throw error;
+    }
   }
 
   /**
@@ -81,7 +87,7 @@ export class BannerService {
   }
 
   /**
-   * Cập nhật banner; nếu có ảnh mới thì xóa ảnh cũ sau khi database cập nhật thành công.
+   * Cập nhật banner, dọn ảnh mới nếu database lỗi và dọn ảnh cũ sau khi cập nhật thành công.
    */
   async updateBanner(
     id: string,
@@ -95,14 +101,30 @@ export class BannerService {
       throw new NotFoundException('Không tìm thấy banner');
     }
 
-    const updateData = await this.buildUpdateData(dto, file);
-    const updated = await this.bannerRepository.update(id, updateData);
+    const updateData = this.buildUpdateData(dto);
+    const uploadedImageUrl = file
+      ? await this.uploadBannerImage(file)
+      : undefined;
+    if (uploadedImageUrl) {
+      updateData.imageUrl = uploadedImageUrl;
+    }
+
+    let updated: Banner | null;
+    try {
+      updated = await this.bannerRepository.update(id, updateData);
+    } catch (error) {
+      // Ảnh mới chưa được database tham chiếu nên cần dọn ngay khi update lỗi.
+      await this.cleanupStorageUrl(uploadedImageUrl, 'ảnh banner mới');
+      throw error;
+    }
+
     if (!updated) {
+      await this.cleanupStorageUrl(uploadedImageUrl, 'ảnh banner mới');
       throw new NotFoundException('Không tìm thấy banner');
     }
 
     // Ảnh cũ chỉ được dọn sau khi DB đã trỏ sang ảnh mới để tránh mất dữ liệu khi update lỗi.
-    if (file && existingBanner.imageUrl !== updated.imageUrl) {
+    if (uploadedImageUrl && existingBanner.imageUrl !== updated.imageUrl) {
       await this.cleanupStorageUrl(existingBanner.imageUrl, 'ảnh banner cũ');
     }
 
@@ -125,12 +147,9 @@ export class BannerService {
   }
 
   /**
-   * Tạo dữ liệu cập nhật đã chuẩn hóa ngày tháng và ảnh mới nếu có.
+   * Tạo dữ liệu cập nhật đã chuẩn hóa ngày tháng; media được gán riêng để kiểm soát cleanup.
    */
-  private async buildUpdateData(
-    dto: UpdateBannerRequestDto,
-    file?: Express.Multer.File,
-  ): Promise<Partial<Banner>> {
+  private buildUpdateData(dto: UpdateBannerRequestDto): Partial<Banner> {
     const {
       startDate,
       endDate,
@@ -139,16 +158,11 @@ export class BannerService {
       ...bannerData
     } = dto;
     const dateFields = this.buildDateFields(dto);
-    const updateData: Partial<Banner> = {
+
+    return {
       ...bannerData,
       ...dateFields,
     };
-
-    if (file) {
-      updateData.imageUrl = await this.uploadBannerImage(file);
-    }
-
-    return updateData;
   }
 
   /**
@@ -185,7 +199,10 @@ export class BannerService {
   /**
    * Dọn file trên S3 theo URL public/CDN và chỉ log khi cleanup thất bại.
    */
-  private async cleanupStorageUrl(url: string, label: string): Promise<void> {
+  private async cleanupStorageUrl(
+    url: string | undefined,
+    label: string,
+  ): Promise<void> {
     if (!url) return;
 
     try {

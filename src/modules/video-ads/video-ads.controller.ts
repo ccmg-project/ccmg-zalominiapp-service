@@ -19,6 +19,7 @@ import { VideoAdsService } from './services/video-ads.service';
 import { CreateVideoAdRequestDto } from './dto/create-video-ad.request.dto';
 import { UpdateVideoAdRequestDto } from './dto/update-video-ad.request.dto';
 import { QueryVideoAdRequestDto } from './dto/query-video-ad.request.dto';
+import { VideoAdPosition, VideoAdStatus } from './schemas/video-ad.schema';
 import { ApiResponse } from '../../common/response/api-response';
 import { IsPublic } from '../auth/decorators/is-public.decorator';
 import { Permissions } from '../permissions/decorators/permission.decorator';
@@ -32,6 +33,37 @@ const VIDEO_AD_MAX_SIZE_CONFIG = 'storage.uploadLimits.videoAdMaxSize';
 const ACCEPTED_VIDEO_TYPES = /^video\/(mp4|quicktime|webm|x-msvideo|mpeg)$/;
 const VIDEO_AD_TYPE_MESSAGE =
   'Chỉ chấp nhận video định dạng mp4, mov, webm, avi hoặc mpeg.';
+
+const VIDEO_AD_CREATE_FORM_SCHEMA = {
+  type: 'object',
+  required: ['title'],
+  properties: {
+    video: {
+      type: 'string',
+      format: 'binary',
+      description: 'File video mp4, mov, webm, avi hoặc mpeg.',
+    },
+    title: { type: 'string' },
+    description: { type: 'string' },
+    videoUrl: {
+      type: 'string',
+      description: 'URL video có sẵn khi không upload file.',
+    },
+    linkUrl: { type: 'string' },
+    status: { type: 'string', enum: Object.values(VideoAdStatus) },
+    order: { type: 'number' },
+    position: { type: 'string', enum: Object.values(VideoAdPosition) },
+    startDate: { type: 'string', format: 'date-time' },
+    endDate: { type: 'string', format: 'date-time' },
+    autoStartExecutedAt: { type: 'string', format: 'date-time' },
+    autoEndExecutedAt: { type: 'string', format: 'date-time' },
+  },
+};
+
+const VIDEO_AD_UPDATE_FORM_SCHEMA = {
+  type: 'object',
+  properties: VIDEO_AD_CREATE_FORM_SCHEMA.properties,
+};
 
 @ApiTags('Video Ads')
 @ApiBearerAuth()
@@ -62,7 +94,7 @@ export class VideoAdsController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions('create:video_ads')
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ type: CreateVideoAdRequestDto })
+  @ApiBody({ schema: VIDEO_AD_CREATE_FORM_SCHEMA })
   @UseInterceptors(
     ConfiguredFileInterceptor(
       'video',
@@ -132,7 +164,7 @@ export class VideoAdsController {
   @HttpCode(HttpStatus.OK)
   @Permissions('update:video_ads')
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ type: UpdateVideoAdRequestDto })
+  @ApiBody({ schema: VIDEO_AD_UPDATE_FORM_SCHEMA })
   @UseInterceptors(
     ConfiguredFileInterceptor(
       'video',
