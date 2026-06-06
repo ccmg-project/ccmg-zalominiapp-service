@@ -3,6 +3,8 @@ import approvalConfig from './approval.config';
 import authConfig from './auth.config';
 import corsConfig from './cors.config';
 import databaseConfig from './database.config';
+import dictionaryConfig from './dictionary.config';
+import jobsConfig from './jobs.config';
 import loggerConfig from './logger.config';
 import securityConfig from './security.config';
 import storageConfig from './storage.config';
@@ -15,6 +17,8 @@ export const appConfigs = [
   authConfig,
   corsConfig,
   databaseConfig,
+  dictionaryConfig,
+  jobsConfig,
   loggerConfig,
   securityConfig,
   storageConfig,
@@ -28,6 +32,8 @@ export {
   authConfig,
   corsConfig,
   databaseConfig,
+  dictionaryConfig,
+  jobsConfig,
   loggerConfig,
   securityConfig,
   storageConfig,

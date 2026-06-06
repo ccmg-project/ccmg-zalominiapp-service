@@ -56,6 +56,12 @@ export function resolveStorageConfig() {
 
       // Video quảng cáo có dung lượng lớn hơn ảnh, cấu hình riêng để không ảnh hưởng upload khác.
       videoAdMaxSize: parseMegabytes(process.env.VIDEO_AD_MAX_SIZE_MB, 200),
+
+      // File import từ điển có thể là Excel/CSV nên tách giới hạn khỏi upload ảnh.
+      dictionaryImportMaxSize: parseMegabytes(
+        process.env.DICTIONARY_IMPORT_MAX_SIZE_MB,
+        20,
+      ),
     },
   };
 }

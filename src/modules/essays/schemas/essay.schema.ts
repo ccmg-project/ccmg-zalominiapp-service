@@ -4,6 +4,24 @@ import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export type EssayDocument = Essay & Document;
 
+@Schema({ _id: false })
+class Annotation {
+  @Prop({ required: true })
+  term: string;
+
+  @Prop({ required: true })
+  dictionaryId: string;
+
+  @Prop({ required: true })
+  startIndex: number;
+
+  @Prop({ required: true })
+  endIndex: number;
+
+  @Prop({ default: 'content' })
+  field: string;
+}
+
 @Schema({ timestamps: true })
 export class Essay {
   @Prop({ required: true })
@@ -22,6 +40,9 @@ export class Essay {
 
   @Prop({ type: [String], default: [] })
   keywords: string[];
+
+  @Prop({ type: [Annotation], default: [] })
+  annotations: Annotation[];
 
   @Prop({ default: false })
   isVerified: boolean;

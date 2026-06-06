@@ -31,6 +31,7 @@ import { StorageModule } from './common/storage/storage.module';
 import { RegistrationModule } from './modules/registration/registration.module';
 import { BannersModule } from './modules/banners/banners.module';
 import { VideoAdsModule } from './modules/video-ads/video-ads.module';
+import { TtsAbbreviationsModule } from './modules/tts-abbreviations/tts-abbreviations.module';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { LoggerModule } from './common/logger/logger.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
@@ -95,6 +96,7 @@ import { SecurityThrottlerGuard } from './common/security/security-throttler.gua
     RegistrationModule,
     BannersModule,
     VideoAdsModule,
+    TtsAbbreviationsModule,
     CustomExamsModule,
   ],
   controllers: [AppController],
