@@ -31,6 +31,7 @@ import {
 const IMPORT_TEMPLATE_FILE_NAME = 'import_dictionary_template.xlsx';
 const IMPORT_TEMPLATE_SHEET_NAME = 'Mau_Import_Tu_Dien';
 const DICTIONARY_SPREADSHEET_HEADERS = ['Thuật ngữ', 'Nội dung thuật ngữ'];
+const DICTIONARY_BULK_AUTO_ANNOTATE_ACTION = 'bulk_auto_annotate';
 
 @Injectable()
 export class DictionaryService {
@@ -109,10 +110,7 @@ export class DictionaryService {
     const existing = await this.getExistingDictionary(id);
     const payload = this.normalizeUpdatePayload(dto);
     if (Object.keys(payload).length === 0) {
-      return {
-        ...this.mapToResponse(existing),
-        autoAnnotationSync: null,
-      };
+      throw new BadRequestException('Cần ít nhất 1 trường để cập nhật.');
     }
 
     if (payload.term && payload.term !== existing.term) {
@@ -174,7 +172,7 @@ export class DictionaryService {
     const dictionaryIds = this.normalizeDictionaryIds(dto.dictionaryIds);
     const job = this.jobStore.createJob({
       module: 'dictionaries',
-      action: 'bulk_auto_annotate',
+      action: DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
       metadata: {
         dictionaryIds,
         enabled: Boolean(dto.enabled),
@@ -196,7 +194,12 @@ export class DictionaryService {
    * Lấy trạng thái job bulk auto annotate để frontend polling.
    */
   getBulkAutoAnnotateJobStatus(jobId: string) {
-    return this.jobStore.toResponse(this.jobStore.getJob(jobId));
+    const job = this.jobStore.getJobForAction({
+      jobId,
+      module: 'dictionaries',
+      action: DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
+    });
+    return this.jobStore.toResponse(job);
   }
 
   /**

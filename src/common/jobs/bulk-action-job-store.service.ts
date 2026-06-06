@@ -89,6 +89,24 @@ export class BulkActionJobStoreService {
   }
 
   /**
+   * Lấy job đúng module/action để tránh polling nhầm job của nghiệp vụ khác.
+   */
+  getJobForAction(input: {
+    jobId: string;
+    module: string;
+    action: string;
+  }): BulkActionJob {
+    const job = this.getJob(input.jobId);
+    if (job.module !== input.module || job.action !== input.action) {
+      throw new NotFoundException(
+        'Job không hợp lệ cho thao tác đang yêu cầu.',
+      );
+    }
+
+    return job;
+  }
+
+  /**
    * Đánh dấu job đang chạy để frontend polling biết trạng thái hiện tại.
    */
   markRunning(jobId: string): BulkActionJob {
