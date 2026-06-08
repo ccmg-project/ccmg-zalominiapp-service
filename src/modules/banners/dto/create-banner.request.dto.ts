@@ -1,70 +1,76 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
 import {
-  IsString,
-  IsOptional,
-  IsEnum,
-  IsNumber,
   IsDateString,
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
   Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { BannerPosition, BannerStatus } from '../schemas/banner.schema';
 
-export const BANNER_POSITIONS = ['HOME', 'COURSE_HUB', 'EXAM_HUB', 'POPUP'];
-export const BANNER_STATUSES = ['active', 'inactive'];
-
-export type BannerPosition = (typeof BANNER_POSITIONS)[number];
-export type BannerStatus = (typeof BANNER_STATUSES)[number];
+export const BANNER_POSITIONS = Object.values(BannerPosition);
+export const BANNER_STATUSES = Object.values(BannerStatus);
 
 export class CreateBannerRequestDto {
-  @ApiProperty({ example: 'Banner khai giảng tháng 6', required: false })
+  @ApiProperty({ example: 'Banner khai giảng tháng 6' })
   @IsString()
-  @IsOptional()
-  title?: string;
+  @IsNotEmpty()
+  title: string;
 
-  @ApiProperty({
+  @ApiProperty({ example: 'Thông tin chương trình khuyến mãi mới' })
+  @IsString()
+  @IsNotEmpty()
+  description: string;
+
+  @ApiProperty({ example: 'https://example.com/landing-page' })
+  @IsString()
+  @IsNotEmpty()
+  linkUrl: string;
+
+  @ApiPropertyOptional({
     description: 'Trạng thái banner',
     enum: BANNER_STATUSES,
-    default: 'active',
-    required: false,
+    default: BannerStatus.ACTIVE,
   })
-  @IsEnum(BANNER_STATUSES)
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEnum(BannerStatus)
   @IsOptional()
   status?: BannerStatus;
 
-  @ApiProperty({ description: 'Độ ưu tiên hiển thị (số lớn hơn = trước)', default: 0, required: false })
+  @ApiPropertyOptional({
+    description: 'Độ ưu tiên hiển thị, số lớn hơn được ưu tiên hơn',
+    default: 0,
+  })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   @IsOptional()
   order?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Vị trí hiển thị banner',
     enum: BANNER_POSITIONS,
-    default: 'HOME',
-    required: false,
+    default: BannerPosition.HOME,
   })
-  @IsEnum(BANNER_POSITIONS)
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsEnum(BannerPosition)
   @IsOptional()
   position?: BannerPosition;
 
-  @ApiProperty({ example: '2025-06-01T00:00:00.000Z', required: false })
+  @ApiPropertyOptional({ example: '2025-06-01T00:00:00.000Z' })
   @IsDateString()
   @IsOptional()
-  startDate?: string;
+  startDate?: string | null;
 
-  @ApiProperty({ example: '2025-06-30T23:59:59.000Z', required: false })
+  @ApiPropertyOptional({ example: '2025-06-30T23:59:59.000Z' })
   @IsDateString()
   @IsOptional()
-  endDate?: string;
-
-  @ApiProperty({ description: 'Thời điểm thực hiện tự động bật', required: false })
-  @IsDateString()
-  @IsOptional()
-  autoStartExecutedAt?: string;
-
-  @ApiProperty({ description: 'Thời điểm thực hiện tự động tắt', required: false })
-  @IsDateString()
-  @IsOptional()
-  autoEndExecutedAt?: string;
+  endDate?: string | null;
 }

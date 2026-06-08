@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -7,18 +8,20 @@ import {
 import { randomUUID } from 'crypto';
 import { extname } from 'path';
 import { Types } from 'mongoose';
-import { BannerRepository } from '../repositories/banner.repository';
-import { Banner } from '../schemas/banner.schema';
-import {
-  CreateBannerRequestDto,
-  type BannerPosition,
-} from '../dto/create-banner.request.dto';
-import { UpdateBannerRequestDto } from '../dto/update-banner.request.dto';
-import { QueryBannerRequestDto } from '../dto/query-banner.request.dto';
 import {
   STORAGE_SERVICE,
   type IStorageService,
 } from '../../../common/storage/storage.interface';
+import { CreateBannerRequestDto } from '../dto/create-banner.request.dto';
+import { QueryBannerRequestDto } from '../dto/query-banner.request.dto';
+import { UpdateBannerRequestDto } from '../dto/update-banner.request.dto';
+import { BannerRepository } from '../repositories/banner.repository';
+import {
+  Banner,
+  BannerDocument,
+  BannerPosition,
+  BannerStatus,
+} from '../schemas/banner.schema';
 
 @Injectable()
 export class BannerService {
@@ -29,30 +32,21 @@ export class BannerService {
   ) {}
 
   /**
-   * Tạo banner mới, upload ảnh lên S3 trước khi lưu URL vào database.
+   * Tạo banner mới, upload ảnh trước rồi mới ghi database để dữ liệu luôn có imageUrl hợp lệ.
    */
   async createBanner(
     dto: CreateBannerRequestDto,
     file: Express.Multer.File,
-  ): Promise<Banner> {
+  ): Promise<BannerDocument> {
+    const data = await this.buildCreateData(dto);
     const imageUrl = await this.uploadBannerImage(file);
-    const {
-      startDate,
-      endDate,
-      autoStartExecutedAt,
-      autoEndExecutedAt,
-      ...bannerData
-    } = dto;
-    const dateFields = this.buildDateFields(dto);
 
     try {
-      return await this.bannerRepository.create({
-        ...bannerData,
-        ...dateFields,
-        imageUrl,
-      });
+      const banner = await this.bannerRepository.create({ ...data, imageUrl });
+      await this.bannerRepository.normalizeOrders();
+      return this.getBannerById(banner._id.toString());
     } catch (error) {
-      // File vừa upload được dọn khi database lỗi để tránh sinh orphan trên S3.
+      // Ảnh vừa upload chưa được database tham chiếu nên cần dọn ngay khi ghi DB lỗi.
       await this.cleanupStorageUrl(imageUrl, 'ảnh banner mới');
       throw error;
     }
@@ -61,71 +55,111 @@ export class BannerService {
   /**
    * Lấy danh sách banner đang hoạt động cho client.
    */
-  async getActiveBanners(position?: BannerPosition): Promise<Banner[]> {
+  async getActiveBanners(position?: BannerPosition): Promise<BannerDocument[]> {
     return this.bannerRepository.findAllActive(position);
   }
 
   /**
-   * Lấy toàn bộ banner cho màn quản trị.
+   * Lấy danh sách banner cho màn quản trị.
    */
-  async getAllBanners(query?: QueryBannerRequestDto): Promise<Banner[]> {
+  async getAllBanners(query?: QueryBannerRequestDto): Promise<BannerDocument[]> {
     return this.bannerRepository.findAll(query);
   }
 
   /**
-   * Lấy chi tiết banner theo id và kiểm tra ObjectId trước khi truy vấn.
+   * Lấy chi tiết banner theo id và trả lỗi rõ ràng khi id không hợp lệ hoặc không tồn tại.
    */
-  async getBannerById(id: string): Promise<Banner> {
-    this.ensureValidObjectId(id, 'ID banner không hợp lệ');
+  async getBannerById(id: string): Promise<BannerDocument> {
+    this.ensureValidObjectId(id, 'ID banner không hợp lệ.');
 
     const banner = await this.bannerRepository.findById(id);
     if (!banner) {
-      throw new NotFoundException('Không tìm thấy banner');
+      throw new NotFoundException('Không tìm thấy banner.');
     }
 
     return banner;
   }
 
   /**
-   * Cập nhật banner, dọn ảnh mới nếu database lỗi và dọn ảnh cũ sau khi cập nhật thành công.
+   * Kiểm tra tiêu đề bị trùng theo kiểu không phân biệt hoa thường và khoảng trắng.
+   */
+  async checkDuplicateTitle(
+    title: string,
+    excludeId?: string,
+  ): Promise<{ exists: boolean }> {
+    const normalizedTitle = this.normalizeRequiredText(
+      title,
+      'Thiếu tiêu đề banner.',
+    );
+
+    if (excludeId) {
+      this.ensureValidObjectId(excludeId, 'ID loại trừ không hợp lệ.');
+    }
+
+    const exists = await this.bannerRepository.existsTitle(
+      this.createFlexibleRegex(normalizedTitle),
+      excludeId,
+    );
+    return { exists };
+  }
+
+  /**
+   * Cập nhật banner, cleanup ảnh mới khi DB lỗi và cleanup ảnh cũ sau khi update thành công.
    */
   async updateBanner(
     id: string,
     dto: UpdateBannerRequestDto,
     file?: Express.Multer.File,
-  ): Promise<Banner> {
-    this.ensureValidObjectId(id, 'ID banner không hợp lệ');
+  ): Promise<BannerDocument> {
+    this.ensureValidObjectId(id, 'ID banner không hợp lệ.');
 
     const existingBanner = await this.bannerRepository.findById(id);
     if (!existingBanner) {
-      throw new NotFoundException('Không tìm thấy banner');
+      throw new NotFoundException('Không tìm thấy banner.');
     }
 
-    const updateData = this.buildUpdateData(dto);
+    const updateData = await this.buildUpdateData(id, dto, existingBanner);
     const uploadedImageUrl = file
       ? await this.uploadBannerImage(file)
       : undefined;
+
     if (uploadedImageUrl) {
       updateData.imageUrl = uploadedImageUrl;
+    } else if (dto.imageUrl !== undefined) {
+      updateData.imageUrl = this.normalizeRequiredText(
+        dto.imageUrl,
+        'URL ảnh banner không được để trống.',
+      );
     }
 
-    let updated: Banner | null;
+    this.ensureUpdateHasChanges(updateData);
+
+    let updated: BannerDocument | null;
     try {
       updated = await this.bannerRepository.update(id, updateData);
     } catch (error) {
-      // Ảnh mới chưa được database tham chiếu nên cần dọn ngay khi update lỗi.
+      // Ảnh mới chưa được DB tham chiếu nên cần dọn ngay khi thao tác update thất bại.
       await this.cleanupStorageUrl(uploadedImageUrl, 'ảnh banner mới');
       throw error;
     }
 
     if (!updated) {
       await this.cleanupStorageUrl(uploadedImageUrl, 'ảnh banner mới');
-      throw new NotFoundException('Không tìm thấy banner');
+      throw new NotFoundException('Không tìm thấy banner.');
     }
 
-    // Ảnh cũ chỉ được dọn sau khi DB đã trỏ sang ảnh mới để tránh mất dữ liệu khi update lỗi.
-    if (uploadedImageUrl && existingBanner.imageUrl !== updated.imageUrl) {
+    if (
+      updateData.imageUrl &&
+      existingBanner.imageUrl &&
+      existingBanner.imageUrl !== updateData.imageUrl
+    ) {
+      // Ảnh cũ chỉ được dọn sau khi DB đã trỏ sang ảnh mới để tránh mất dữ liệu khi update lỗi.
       await this.cleanupStorageUrl(existingBanner.imageUrl, 'ảnh banner cũ');
+    }
+
+    if (updateData.order !== undefined) {
+      await this.bannerRepository.normalizeOrders();
+      return this.getBannerById(id);
     }
 
     return updated;
@@ -135,55 +169,134 @@ export class BannerService {
    * Xóa banner và dọn ảnh S3 sau khi bản ghi đã được xóa khỏi database.
    */
   async deleteBanner(id: string): Promise<void> {
-    this.ensureValidObjectId(id, 'ID banner không hợp lệ');
+    this.ensureValidObjectId(id, 'ID banner không hợp lệ.');
 
     const deleted = await this.bannerRepository.delete(id);
     if (!deleted) {
-      throw new NotFoundException('Không tìm thấy banner');
+      throw new NotFoundException('Không tìm thấy banner.');
     }
 
     // Cleanup file là tác vụ phụ, không rollback dữ liệu khi S3 tạm thời lỗi.
     await this.cleanupStorageUrl(deleted.imageUrl, 'ảnh banner');
+    await this.bannerRepository.normalizeOrders();
   }
 
   /**
-   * Tạo dữ liệu cập nhật đã chuẩn hóa ngày tháng; media được gán riêng để kiểm soát cleanup.
+   * Chuẩn hóa dữ liệu tạo mới theo quy tắc admin BE và đặt marker lịch về null.
    */
-  private buildUpdateData(dto: UpdateBannerRequestDto): Partial<Banner> {
-    const {
+  private async buildCreateData(
+    dto: CreateBannerRequestDto,
+  ): Promise<Partial<Banner>> {
+    const title = this.normalizeRequiredText(
+      dto.title,
+      'Tiêu đề banner không được để trống.',
+    );
+    await this.ensureNoDuplicateTitle(title);
+
+    const lastOrder = await this.bannerRepository.findLastOrder();
+    const startDate = this.normalizeStartDate(dto.startDate, new Date());
+    const endDate = this.normalizeOptionalDate(dto.endDate, null);
+    this.ensureDateRangeValid(startDate, endDate);
+
+    return {
+      title,
+      description: this.normalizeRequiredText(
+        dto.description,
+        'Mô tả banner không được để trống.',
+      ),
+      linkUrl: this.normalizeRequiredText(
+        dto.linkUrl,
+        'Đường dẫn banner không được để trống.',
+      ),
+      status: dto.status ?? BannerStatus.ACTIVE,
+      order: this.normalizeOrder(dto.order, Number(lastOrder?.order ?? 0) + 1),
+      position: dto.position ?? BannerPosition.HOME,
       startDate,
       endDate,
-      autoStartExecutedAt,
-      autoEndExecutedAt,
-      ...bannerData
-    } = dto;
-    const dateFields = this.buildDateFields(dto);
-
-    return {
-      ...bannerData,
-      ...dateFields,
+      autoStartExecutedAt: null,
+      autoEndExecutedAt: null,
     };
   }
 
   /**
-   * Chuyển các trường ngày từ DTO sang Date để schema lưu đúng kiểu dữ liệu.
+   * Chuẩn hóa dữ liệu cập nhật và reset marker khi lịch hiệu lực thay đổi.
    */
-  private buildDateFields(
-    dto: Pick<
-      CreateBannerRequestDto,
-      'startDate' | 'endDate' | 'autoStartExecutedAt' | 'autoEndExecutedAt'
-    >,
-  ): Partial<Banner> {
-    return {
-      ...(dto.startDate && { startDate: new Date(dto.startDate) }),
-      ...(dto.endDate && { endDate: new Date(dto.endDate) }),
-      ...(dto.autoStartExecutedAt && {
-        autoStartExecutedAt: new Date(dto.autoStartExecutedAt),
-      }),
-      ...(dto.autoEndExecutedAt && {
-        autoEndExecutedAt: new Date(dto.autoEndExecutedAt),
-      }),
-    };
+  private async buildUpdateData(
+    id: string,
+    dto: UpdateBannerRequestDto,
+    current: Banner,
+  ): Promise<Partial<Banner>> {
+    const data: Partial<Banner> = {};
+
+    if (dto.title !== undefined) {
+      data.title = this.normalizeRequiredText(
+        dto.title,
+        'Tiêu đề banner không được để trống.',
+      );
+      await this.ensureNoDuplicateTitle(data.title, id);
+    }
+    if (dto.description !== undefined) {
+      data.description = this.normalizeRequiredText(
+        dto.description,
+        'Mô tả banner không được để trống.',
+      );
+    }
+    if (dto.linkUrl !== undefined) {
+      data.linkUrl = this.normalizeRequiredText(
+        dto.linkUrl,
+        'Đường dẫn banner không được để trống.',
+      );
+    }
+    if (dto.status !== undefined) {
+      data.status = dto.status;
+    }
+    if (dto.position !== undefined) {
+      data.position = dto.position;
+    }
+    if (dto.order !== undefined) {
+      data.order = this.normalizeOrder(dto.order, null);
+    }
+
+    const hasStartDate = Object.prototype.hasOwnProperty.call(dto, 'startDate');
+    const hasEndDate = Object.prototype.hasOwnProperty.call(dto, 'endDate');
+    if (hasStartDate) {
+      data.startDate = this.normalizeStartDate(
+        dto.startDate,
+        current.startDate ?? new Date(),
+      );
+    }
+    if (hasEndDate) {
+      data.endDate = this.normalizeOptionalDate(dto.endDate, null);
+    }
+
+    const nextStartDate = hasStartDate ? data.startDate : current.startDate;
+    const nextEndDate = hasEndDate ? data.endDate : current.endDate;
+    this.ensureDateRangeValid(nextStartDate ?? null, nextEndDate ?? null);
+
+    if (hasStartDate && this.isDifferentDate(current.startDate, data.startDate)) {
+      data.autoStartExecutedAt = null;
+    }
+    if (hasEndDate && this.isDifferentDate(current.endDate, data.endDate)) {
+      data.autoEndExecutedAt = null;
+    }
+
+    return data;
+  }
+
+  /**
+   * Chặn trùng tiêu đề để dữ liệu quản trị không sinh nhiều banner cùng tên.
+   */
+  private async ensureNoDuplicateTitle(
+    title: string,
+    excludeId?: string,
+  ): Promise<void> {
+    const exists = await this.bannerRepository.existsTitle(
+      this.createFlexibleRegex(title),
+      excludeId,
+    );
+    if (exists) {
+      throw new ConflictException('Tiêu đề banner đã tồn tại.');
+    }
   }
 
   /**
@@ -209,6 +322,105 @@ export class BannerService {
       await this.storageService.deleteFileByUrl(url);
     } catch (error: unknown) {
       console.error(`Không thể xóa ${label} trên S3:`, error);
+    }
+  }
+
+  /**
+   * Chuẩn hóa text bắt buộc và gom khoảng trắng để so sánh/truy vấn ổn định.
+   */
+  private normalizeRequiredText(value: unknown, message: string): string {
+    const text = this.normalizeOptionalText(value);
+    if (!text) throw new BadRequestException(message);
+    return text;
+  }
+
+  /**
+   * Chuẩn hóa text tùy chọn theo NFC để tránh lỗi so sánh tiếng Việt có dấu.
+   */
+  private normalizeOptionalText(value: unknown): string {
+    return String(value ?? '')
+      .normalize('NFC')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  /**
+   * Chuẩn hóa startDate, nếu client không truyền thì dùng fallback để giữ hành vi hiển thị hiện tại.
+   */
+  private normalizeStartDate(value: unknown, fallback: Date): Date {
+    if (value === undefined || value === null || value === '') return fallback;
+    return this.parseDate(value, 'Ngày bắt đầu banner không hợp lệ.');
+  }
+
+  /**
+   * Chuẩn hóa endDate, cho phép null để bỏ giới hạn ngày kết thúc.
+   */
+  private normalizeOptionalDate(
+    value: unknown,
+    fallback: Date | null,
+  ): Date | null {
+    if (value === undefined || value === '') return fallback;
+    if (value === null) return null;
+    return this.parseDate(value, 'Ngày kết thúc banner không hợp lệ.');
+  }
+
+  /**
+   * Parse Date và trả lỗi nghiệp vụ rõ ràng khi dữ liệu không hợp lệ.
+   */
+  private parseDate(value: unknown, message: string): Date {
+    const date = value instanceof Date ? value : new Date(String(value));
+    if (Number.isNaN(date.getTime())) {
+      throw new BadRequestException(message);
+    }
+    return date;
+  }
+
+  /**
+   * Kiểm tra khoảng thời gian hiệu lực để endDate luôn sau startDate.
+   */
+  private ensureDateRangeValid(startDate: Date | null, endDate: Date | null): void {
+    if (startDate && endDate && endDate.getTime() <= startDate.getTime()) {
+      throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu.');
+    }
+  }
+
+  /**
+   * Chuẩn hóa order thành số nguyên không âm.
+   */
+  private normalizeOrder(value: unknown, fallback: number | null): number {
+    const parsed = Number.parseInt(String(value), 10);
+    if (Number.isInteger(parsed) && parsed >= 0) return parsed;
+    if (fallback !== null) return fallback;
+
+    throw new BadRequestException('Thứ tự hiển thị phải là số nguyên từ 0 trở lên.');
+  }
+
+  /**
+   * So sánh ngày để biết có cần reset marker auto start/end hay không.
+   */
+  private isDifferentDate(
+    oldValue: Date | string | null | undefined,
+    nextValue: Date | string | null | undefined,
+  ): boolean {
+    const oldDate = oldValue ? new Date(oldValue).getTime() : null;
+    const nextDate = nextValue ? new Date(nextValue).getTime() : null;
+    return oldDate !== nextDate;
+  }
+
+  /**
+   * Tạo regex so khớp tiêu đề linh hoạt theo khoảng trắng và không phân biệt hoa thường.
+   */
+  private createFlexibleRegex(value: string): RegExp {
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${escaped.replace(/\s+/g, '\\s+')}$`, 'i');
+  }
+
+  /**
+   * Chặn update rỗng để client nhận lỗi rõ ràng thay vì lưu no-op.
+   */
+  private ensureUpdateHasChanges(data: Partial<Banner>): void {
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('Không có dữ liệu banner cần cập nhật.');
     }
   }
 

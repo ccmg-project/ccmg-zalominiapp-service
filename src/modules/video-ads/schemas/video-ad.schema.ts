@@ -38,10 +38,10 @@ export class VideoAd {
   @Prop({ default: VideoAdPosition.HOME, enum: Object.values(VideoAdPosition) })
   position: VideoAdPosition;
 
-  @Prop()
+  @Prop({ type: Date, default: Date.now })
   startDate?: Date | null;
 
-  @Prop()
+  @Prop({ type: Date, default: null })
   endDate?: Date | null;
 
   @Prop({ type: Date, default: null })

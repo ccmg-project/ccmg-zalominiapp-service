@@ -1,15 +1,14 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsUrl } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString } from 'class-validator';
 import { CreateBannerRequestDto } from './create-banner.request.dto';
 
 export class UpdateBannerRequestDto extends PartialType(CreateBannerRequestDto) {
-  @ApiProperty({
-    description: 'URL ảnh mới (chỉ truyền nếu không upload file)',
-    required: false,
+  @ApiPropertyOptional({
+    description: 'URL ảnh mới khi không upload file',
+    example: 'https://cdn.example.com/banners/banner.png',
   })
   @IsString()
-  @IsUrl()
   @IsOptional()
   imageUrl?: string;
 }

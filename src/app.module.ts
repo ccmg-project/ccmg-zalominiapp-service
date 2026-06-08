@@ -39,6 +39,7 @@ import { MonitoringModule } from './common/monitoring/monitoring.module';
 import { CustomExamsModule } from './modules/custom-exams/custom-exams.module';
 import { CommonSecurityModule } from './common/security/common-security.module';
 import { SecurityThrottlerGuard } from './common/security/security-throttler.guard';
+import { CommonJobsModule } from './common/jobs/common-jobs.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { SecurityThrottlerGuard } from './common/security/security-throttler.gua
     }),
     LoggerModule.forRoot(),
     CommonSecurityModule,
+    CommonJobsModule,
     MonitoringModule,
     ScheduleModule.forRoot(),
     CoursesModule,

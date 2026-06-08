@@ -9,23 +9,33 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { BannerService } from './services/banner.service';
-import { CreateBannerRequestDto } from './dto/create-banner.request.dto';
-import { UpdateBannerRequestDto } from './dto/update-banner.request.dto';
-import { QueryBannerRequestDto } from './dto/query-banner.request.dto';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ApiResponse } from '../../common/response/api-response';
-import { IsPublic } from '../auth/decorators/is-public.decorator';
-import { Permissions } from '../permissions/decorators/permission.decorator';
 import {
   ConfiguredFileInterceptor,
   ConfiguredUploadValidationPipe,
 } from '../../common/storage/configured-upload.util';
+import { IsPublic } from '../auth/decorators/is-public.decorator';
+import { Permissions } from '../permissions/decorators/permission.decorator';
+import { CreateBannerRequestDto } from './dto/create-banner.request.dto';
+import {
+  QueryActiveBannerRequestDto,
+  QueryBannerRequestDto,
+} from './dto/query-banner.request.dto';
+import { UpdateBannerRequestDto } from './dto/update-banner.request.dto';
+import { BannerService } from './services/banner.service';
 
 const DEFAULT_BANNER_IMAGE_MAX_SIZE = 10 * 1024 * 1024;
 const BANNER_IMAGE_MAX_SIZE_CONFIG = 'storage.uploadLimits.bannerImageMaxSize';
@@ -35,14 +45,16 @@ const BANNER_IMAGE_TYPE_MESSAGE =
 
 const BANNER_CREATE_FORM_SCHEMA = {
   type: 'object',
-  required: ['image'],
+  required: ['title', 'description', 'linkUrl', 'image'],
   properties: {
+    title: { type: 'string' },
+    description: { type: 'string' },
+    linkUrl: { type: 'string' },
     image: {
       type: 'string',
       format: 'binary',
       description: 'File ảnh banner jpeg, png hoặc webp.',
     },
-    title: { type: 'string' },
     status: { type: 'string', enum: ['active', 'inactive'] },
     order: { type: 'number' },
     position: {
@@ -50,7 +62,7 @@ const BANNER_CREATE_FORM_SCHEMA = {
       enum: ['HOME', 'COURSE_HUB', 'EXAM_HUB', 'POPUP'],
     },
     startDate: { type: 'string', format: 'date-time' },
-    endDate: { type: 'string', format: 'date-time' },
+    endDate: { type: 'string', format: 'date-time', nullable: true },
   },
 };
 
@@ -79,12 +91,37 @@ export class BannerController {
   @HttpCode(HttpStatus.OK)
   async getActiveBanners(
     @Req() req: Request,
-    @Query() query: QueryBannerRequestDto,
+    @Query() query: QueryActiveBannerRequestDto,
   ) {
     const result = await this.bannerService.getActiveBanners(query.position);
     return ApiResponse.success(
       result,
       'Lấy danh sách banner thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  /**
+   * Kiểm tra trùng tiêu đề banner trước khi tạo hoặc cập nhật.
+   */
+  @Get('check-duplicate')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:banners')
+  @ApiQuery({ name: 'title', required: true })
+  @ApiQuery({ name: 'excludeId', required: false })
+  async checkDuplicate(
+    @Req() req: Request,
+    @Query('title') title: string,
+    @Query('excludeId') excludeId?: string,
+  ) {
+    const result = await this.bannerService.checkDuplicateTitle(
+      title,
+      excludeId,
+    );
+    return ApiResponse.success(
+      result,
+      'Kiểm tra trùng tiêu đề banner thành công',
       HttpStatus.OK,
       req.url,
     );
@@ -161,7 +198,7 @@ export class BannerController {
   }
 
   /**
-   * Cập nhật banner, cho phép thay ảnh bằng file upload mới.
+   * Cập nhật một phần banner, cho phép thay ảnh bằng file upload mới.
    */
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
@@ -200,7 +237,46 @@ export class BannerController {
   }
 
   /**
-   * Xóa banner theo ID.
+   * Cập nhật banner theo kiểu PUT để tương thích màn quản trị cũ.
+   */
+  @Put(':id')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:banners')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: BANNER_UPDATE_FORM_SCHEMA })
+  @UseInterceptors(
+    ConfiguredFileInterceptor(
+      'image',
+      BANNER_IMAGE_MAX_SIZE_CONFIG,
+      DEFAULT_BANNER_IMAGE_MAX_SIZE,
+    ),
+  )
+  async replace(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() dto: UpdateBannerRequestDto,
+    @UploadedFile(
+      ConfiguredUploadValidationPipe({
+        fileIsRequired: false,
+        maxSizeConfigPath: BANNER_IMAGE_MAX_SIZE_CONFIG,
+        fallbackMaxSize: DEFAULT_BANNER_IMAGE_MAX_SIZE,
+        fileType: ACCEPTED_IMAGE_TYPES,
+        fileTypeMessage: BANNER_IMAGE_TYPE_MESSAGE,
+      }),
+    )
+    file?: Express.Multer.File,
+  ) {
+    const result = await this.bannerService.updateBanner(id, dto, file);
+    return ApiResponse.success(
+      result,
+      'Cập nhật banner thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  /**
+   * Xóa banner theo ID và dọn file ảnh liên quan.
    */
   @Delete(':id')
   @HttpCode(HttpStatus.OK)

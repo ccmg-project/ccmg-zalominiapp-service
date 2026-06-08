@@ -1,28 +1,31 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsEnum, IsOptional } from 'class-validator';
-import {
-  BANNER_POSITIONS,
-  BANNER_STATUSES,
-  type BannerPosition,
-  type BannerStatus,
-} from './create-banner.request.dto';
+import { BannerPosition, BannerStatus } from '../schemas/banner.schema';
+import { BANNER_POSITIONS, BANNER_STATUSES } from './create-banner.request.dto';
 
-export class QueryBannerRequestDto {
-  @ApiProperty({
+export class QueryActiveBannerRequestDto {
+  @ApiPropertyOptional({
     description: 'Lọc theo vị trí hiển thị',
     enum: BANNER_POSITIONS,
-    required: false,
   })
-  @IsEnum(BANNER_POSITIONS)
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsEnum(BannerPosition)
   @IsOptional()
   position?: BannerPosition;
+}
 
-  @ApiProperty({
-    description: 'Lọc theo trạng thái (chỉ dành cho Admin)',
+export class QueryBannerRequestDto extends QueryActiveBannerRequestDto {
+  @ApiPropertyOptional({
+    description: 'Lọc theo trạng thái, chỉ dùng cho màn quản trị',
     enum: BANNER_STATUSES,
-    required: false,
   })
-  @IsEnum(BANNER_STATUSES)
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEnum(BannerStatus)
   @IsOptional()
   status?: BannerStatus;
 }

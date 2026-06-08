@@ -25,7 +25,7 @@ export class Announcement {
   @Prop({ default: 0, min: 0 })
   order: number;
 
-  @Prop({ default: Date.now })
+  @Prop({ type: Date, default: Date.now })
   startDate: Date | null;
 
   @Prop({ type: Date, default: null })
