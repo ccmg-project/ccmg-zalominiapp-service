@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -11,7 +12,12 @@ import { VideoAdRepository } from '../repositories/video-ad.repository';
 import { CreateVideoAdRequestDto } from '../dto/create-video-ad.request.dto';
 import { UpdateVideoAdRequestDto } from '../dto/update-video-ad.request.dto';
 import { QueryVideoAdRequestDto } from '../dto/query-video-ad.request.dto';
-import { VideoAdPosition, VideoAdDocument } from '../schemas/video-ad.schema';
+import {
+  VideoAd,
+  VideoAdDocument,
+  VideoAdPosition,
+  VideoAdStatus,
+} from '../schemas/video-ad.schema';
 import {
   STORAGE_SERVICE,
   type IStorageService,
@@ -26,17 +32,18 @@ export class VideoAdsService {
   ) {}
 
   /**
-   * Tạo video ads mới; video có thể đến từ file upload hoặc URL có sẵn.
+   * Tạo video quảng cáo mới; video có thể đến từ file upload hoặc URL có sẵn.
    */
   async create(
     dto: CreateVideoAdRequestDto,
     file?: Express.Multer.File,
   ): Promise<VideoAdDocument> {
-    const data = this.buildBaseData(dto);
+    const data = await this.buildCreateData(dto);
     const uploadedVideoUrl = file ? await this.uploadVideo(file) : undefined;
-    const videoUrl = uploadedVideoUrl || dto.videoUrl;
+    const videoUrl = uploadedVideoUrl || this.normalizeOptionalText(dto.videoUrl);
 
     if (!videoUrl) {
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video quảng cáo mới');
       throw new BadRequestException('Thiếu video quảng cáo.');
     }
 
@@ -46,129 +53,231 @@ export class VideoAdsService {
         videoUrl,
       });
     } catch (error) {
-      // Video vừa upload được dọn khi database lỗi để không để lại orphan trên S3.
-      await this.cleanupStorageUrl(uploadedVideoUrl, 'video ads mới');
+      // File upload được dọn khi database lỗi để tránh sinh orphan trên S3.
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video quảng cáo mới');
       throw error;
     }
   }
 
   /**
-   * Lấy danh sách video ads cho màn quản trị theo bộ lọc.
+   * Lấy danh sách video quảng cáo cho màn quản trị theo bộ lọc.
    */
   async findAll(query: QueryVideoAdRequestDto): Promise<VideoAdDocument[]> {
     return this.videoAdRepository.findAll(query);
   }
 
   /**
-   * Lấy danh sách video ads đang active cho client.
+   * Lấy danh sách video quảng cáo đang hiệu lực cho client.
    */
   async getActive(position?: VideoAdPosition): Promise<VideoAdDocument[]> {
     return this.videoAdRepository.findActive(position);
   }
 
   /**
-   * Lấy chi tiết video ads theo id.
+   * Lấy chi tiết video quảng cáo theo id.
    */
   async findOne(id: string): Promise<VideoAdDocument> {
-    this.ensureValidObjectId(id, 'ID video ads không hợp lệ');
+    this.ensureValidObjectId(id, 'ID video quảng cáo không hợp lệ.');
 
     const videoAd = await this.videoAdRepository.findById(id);
     if (!videoAd) {
-      throw new NotFoundException('Không tìm thấy video ads');
+      throw new NotFoundException('Không tìm thấy video quảng cáo.');
     }
 
     return videoAd;
   }
 
   /**
-   * Cập nhật video ads, dọn video mới nếu database lỗi và dọn video cũ sau khi cập nhật thành công.
+   * Kiểm tra tiêu đề video quảng cáo đã tồn tại hay chưa.
+   */
+  async checkDuplicateTitle(
+    title: string,
+    excludeId?: string,
+  ): Promise<{ exists: boolean }> {
+    const normalizedTitle = this.normalizeRequiredText(
+      title,
+      'Thiếu tiêu đề video quảng cáo.',
+    );
+
+    if (excludeId) {
+      this.ensureValidObjectId(excludeId, 'ID loại trừ không hợp lệ.');
+    }
+
+    const exists = await this.videoAdRepository.existsTitle(
+      this.createFlexibleRegex(normalizedTitle),
+      excludeId,
+    );
+    return { exists };
+  }
+
+  /**
+   * Cập nhật video quảng cáo, có rollback file mới khi DB lỗi và dọn file cũ sau khi thành công.
    */
   async update(
     id: string,
     dto: UpdateVideoAdRequestDto,
     file?: Express.Multer.File,
   ): Promise<VideoAdDocument> {
-    this.ensureValidObjectId(id, 'ID video ads không hợp lệ');
+    this.ensureValidObjectId(id, 'ID video quảng cáo không hợp lệ.');
 
     const existingVideoAd = await this.videoAdRepository.findById(id);
     if (!existingVideoAd) {
-      throw new NotFoundException('Không tìm thấy video ads');
+      throw new NotFoundException('Không tìm thấy video quảng cáo.');
     }
 
-    const data = this.buildBaseData(dto);
+    const data = await this.buildUpdateData(id, existingVideoAd, dto);
     const uploadedVideoUrl = file ? await this.uploadVideo(file) : undefined;
 
     if (uploadedVideoUrl) {
       data.videoUrl = uploadedVideoUrl;
     } else if (dto.videoUrl !== undefined) {
-      data.videoUrl = dto.videoUrl;
+      data.videoUrl = this.normalizeOptionalText(dto.videoUrl);
     }
+
+    this.ensureNonEmptyUpdate(data, uploadedVideoUrl);
 
     let updated: VideoAdDocument | null;
     try {
       updated = await this.videoAdRepository.update(id, data);
     } catch (error) {
-      // Video mới chưa được database tham chiếu nên cần dọn ngay khi update lỗi.
-      await this.cleanupStorageUrl(uploadedVideoUrl, 'video ads mới');
+      // File mới chưa được DB tham chiếu nên cần dọn ngay khi update lỗi.
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video quảng cáo mới');
       throw error;
     }
 
     if (!updated) {
-      await this.cleanupStorageUrl(uploadedVideoUrl, 'video ads mới');
-      throw new NotFoundException('Không tìm thấy video ads');
+      await this.cleanupStorageUrl(uploadedVideoUrl, 'video quảng cáo mới');
+      throw new NotFoundException('Không tìm thấy video quảng cáo.');
     }
 
-    // Video cũ chỉ được xóa sau khi bản ghi đã chuyển sang URL mới.
+    // File cũ chỉ xóa sau khi DB đã chuyển sang URL mới để tránh mất dữ liệu khi update lỗi.
     if (uploadedVideoUrl && existingVideoAd.videoUrl !== updated.videoUrl) {
-      await this.cleanupStorageUrl(existingVideoAd.videoUrl, 'video ads cũ');
+      await this.cleanupStorageUrl(existingVideoAd.videoUrl, 'video quảng cáo cũ');
     }
 
     return updated;
   }
 
   /**
-   * Xóa video ads và dọn file S3 liên quan sau khi DB delete thành công.
+   * Xóa video quảng cáo và dọn file S3 liên quan sau khi DB delete thành công.
    */
   async remove(id: string): Promise<VideoAdDocument> {
-    this.ensureValidObjectId(id, 'ID video ads không hợp lệ');
+    this.ensureValidObjectId(id, 'ID video quảng cáo không hợp lệ.');
 
     const videoAd = await this.videoAdRepository.delete(id);
     if (!videoAd) {
-      throw new NotFoundException('Không tìm thấy video ads');
+      throw new NotFoundException('Không tìm thấy video quảng cáo.');
     }
 
-    // Cleanup file là tác vụ phụ, không làm hỏng kết quả xóa dữ liệu chính.
-    await this.cleanupStorageUrl(videoAd.videoUrl, 'video ads');
+    // Cleanup file là tác vụ phụ, không rollback dữ liệu khi S3 tạm thời lỗi.
+    await this.cleanupStorageUrl(videoAd.videoUrl, 'video quảng cáo');
+    await this.videoAdRepository.normalizeOrders();
 
     return videoAd;
   }
 
   /**
-   * Chuẩn hóa dữ liệu ngày tháng và bỏ các trường media xử lý riêng.
+   * Chuẩn hóa dữ liệu tạo mới và áp dụng default tương thích admin BE cũ.
    */
-  private buildBaseData(
-    dto: CreateVideoAdRequestDto | UpdateVideoAdRequestDto,
-  ): Record<string, unknown> {
-    const {
-      startDate,
-      endDate,
-      autoStartExecutedAt,
-      autoEndExecutedAt,
-      videoUrl,
-      ...rest
-    } = dto;
+  private async buildCreateData(
+    dto: CreateVideoAdRequestDto,
+  ): Promise<Partial<VideoAd>> {
+    const title = this.normalizeRequiredText(
+      dto.title,
+      'Tiêu đề video quảng cáo không được để trống.',
+    );
+    await this.ensureNoDuplicateTitle(title);
+
+    const lastOrder = await this.videoAdRepository.findLastOrder();
+    const startDate = this.normalizeDate(dto.startDate, new Date());
+    const endDate = this.normalizeDate(dto.endDate, null);
+    this.ensureDateRangeValid(startDate, endDate);
 
     return {
-      ...rest,
-      ...(startDate && { startDate: new Date(startDate) }),
-      ...(endDate && { endDate: new Date(endDate) }),
-      ...(autoStartExecutedAt && {
-        autoStartExecutedAt: new Date(autoStartExecutedAt),
-      }),
-      ...(autoEndExecutedAt && {
-        autoEndExecutedAt: new Date(autoEndExecutedAt),
-      }),
+      title,
+      description: this.normalizeOptionalText(dto.description),
+      linkUrl: this.normalizeOptionalText(dto.linkUrl),
+      status: dto.status ?? VideoAdStatus.ACTIVE,
+      order: this.normalizeOrder(dto.order, Number(lastOrder?.order ?? 0) + 1),
+      position: dto.position ?? VideoAdPosition.HOME,
+      startDate,
+      endDate,
+      autoStartExecutedAt: null,
+      autoEndExecutedAt: null,
     };
+  }
+
+  /**
+   * Chuẩn hóa dữ liệu cập nhật và reset marker khi lịch hiệu lực thay đổi.
+   */
+  private async buildUpdateData(
+    id: string,
+    current: VideoAdDocument,
+    dto: UpdateVideoAdRequestDto,
+  ): Promise<Partial<VideoAd>> {
+    const data: Partial<VideoAd> = {};
+
+    if (dto.title !== undefined) {
+      data.title = this.normalizeRequiredText(
+        dto.title,
+        'Tiêu đề video quảng cáo không được để trống.',
+      );
+      await this.ensureNoDuplicateTitle(data.title, id);
+    }
+
+    if (dto.description !== undefined) {
+      data.description = this.normalizeOptionalText(dto.description);
+    }
+    if (dto.linkUrl !== undefined) {
+      data.linkUrl = this.normalizeOptionalText(dto.linkUrl);
+    }
+    if (dto.status !== undefined) {
+      data.status = dto.status;
+    }
+    if (dto.order !== undefined) {
+      data.order = this.normalizeOrder(dto.order, null);
+    }
+    if (dto.position !== undefined) {
+      data.position = dto.position;
+    }
+
+    const hasStartDate = dto.startDate !== undefined;
+    const hasEndDate = dto.endDate !== undefined;
+    if (hasStartDate) {
+      data.startDate = this.normalizeDate(dto.startDate, current.startDate ?? new Date());
+    }
+    if (hasEndDate) {
+      data.endDate = this.normalizeDate(dto.endDate, null);
+    }
+
+    const nextStartDate = hasStartDate ? data.startDate : current.startDate;
+    const nextEndDate = hasEndDate ? data.endDate : current.endDate;
+    this.ensureDateRangeValid(nextStartDate ?? null, nextEndDate ?? null);
+
+    if (hasStartDate && this.isDifferentDate(current.startDate, data.startDate)) {
+      data.autoStartExecutedAt = null;
+    }
+    if (hasEndDate && this.isDifferentDate(current.endDate, data.endDate)) {
+      data.autoEndExecutedAt = null;
+    }
+
+    return data;
+  }
+
+  /**
+   * Đảm bảo tiêu đề không bị trùng theo cách so khớp linh hoạt khoảng trắng và hoa/thường.
+   */
+  private async ensureNoDuplicateTitle(
+    title: string,
+    excludeId?: string,
+  ): Promise<void> {
+    const exists = await this.videoAdRepository.existsTitle(
+      this.createFlexibleRegex(title),
+      excludeId,
+    );
+    if (exists) {
+      throw new ConflictException('Tiêu đề video quảng cáo đã tồn tại.');
+    }
   }
 
   /**
@@ -194,6 +303,84 @@ export class VideoAdsService {
       await this.storageService.deleteFileByUrl(url);
     } catch (error: unknown) {
       console.error(`Không thể xóa ${label} trên S3:`, error);
+    }
+  }
+
+  /**
+   * Chuẩn hóa text bắt buộc, gom khoảng trắng để so trùng và lưu ổn định.
+   */
+  private normalizeRequiredText(value: unknown, message: string): string {
+    const text = this.normalizeOptionalText(value);
+    if (!text) throw new BadRequestException(message);
+    return text;
+  }
+
+  /**
+   * Chuẩn hóa text tùy chọn, trả chuỗi rỗng khi không có giá trị.
+   */
+  private normalizeOptionalText(value: unknown): string {
+    return String(value ?? '')
+      .normalize('NFC')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  /**
+   * Chuẩn hóa ngày, cho phép null/empty dùng fallback.
+   */
+  private normalizeDate(value: unknown, fallback: Date | null): Date | null {
+    if (value === null || value === undefined || value === '') return fallback;
+    const parsed = value instanceof Date ? value : new Date(String(value));
+    return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+  }
+
+  /**
+   * Kiểm tra khoảng thời gian hiệu lực để endDate luôn sau startDate.
+   */
+  private ensureDateRangeValid(startDate: Date | null, endDate: Date | null): void {
+    if (startDate && endDate && endDate.getTime() <= startDate.getTime()) {
+      throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu.');
+    }
+  }
+
+  /**
+   * Chuẩn hóa order thành số nguyên không âm.
+   */
+  private normalizeOrder(value: unknown, fallback: number | null): number {
+    const parsed = Number.parseInt(String(value), 10);
+    if (Number.isInteger(parsed) && parsed >= 0) return parsed;
+    if (fallback !== null) return fallback;
+    throw new BadRequestException('Thứ tự hiển thị phải là số nguyên từ 0 trở lên.');
+  }
+
+  /**
+   * So sánh ngày để biết có cần reset marker auto start/end hay không.
+   */
+  private isDifferentDate(oldValue: unknown, newValue: unknown): boolean {
+    const oldDate = this.normalizeDate(oldValue, null);
+    const nextDate = this.normalizeDate(newValue, null);
+    if (!oldDate && !nextDate) return false;
+    if (!oldDate || !nextDate) return true;
+    return oldDate.getTime() !== nextDate.getTime();
+  }
+
+  /**
+   * Tạo regex so trùng tiêu đề linh hoạt khoảng trắng và không phân biệt hoa/thường.
+   */
+  private createFlexibleRegex(value: string): RegExp {
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${escaped.replace(/\s+/g, '\\s+')}$`, 'i');
+  }
+
+  /**
+   * Chặn update rỗng để client nhận lỗi rõ ràng thay vì lưu no-op.
+   */
+  private ensureNonEmptyUpdate(
+    data: Partial<VideoAd>,
+    uploadedVideoUrl?: string,
+  ): void {
+    if (Object.keys(data).length === 0 && !uploadedVideoUrl) {
+      throw new BadRequestException('Vui lòng nhập ít nhất một trường cần cập nhật.');
     }
   }
 

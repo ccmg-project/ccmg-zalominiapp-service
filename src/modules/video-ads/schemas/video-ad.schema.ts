@@ -39,16 +39,40 @@ export class VideoAd {
   position: VideoAdPosition;
 
   @Prop()
-  startDate?: Date;
+  startDate?: Date | null;
 
   @Prop()
-  endDate?: Date;
+  endDate?: Date | null;
 
   @Prop({ type: Date, default: null })
-  autoStartExecutedAt?: Date;
+  autoStartExecutedAt?: Date | null;
 
   @Prop({ type: Date, default: null })
-  autoEndExecutedAt?: Date;
+  autoEndExecutedAt?: Date | null;
 }
 
 export const VideoAdSchema = SchemaFactory.createForClass(VideoAd);
+
+// Virtual id giúp response thống nhất với dữ liệu admin BE cũ mà không đổi _id trong MongoDB.
+VideoAdSchema.virtual('id').get(function (this: VideoAdDocument) {
+  return this._id?.toString();
+});
+
+// effectiveStatus phản ánh trạng thái hiển thị thực tế theo status và khoảng thời gian hiệu lực.
+VideoAdSchema.virtual('effectiveStatus').get(function (this: VideoAd) {
+  if (this.status !== VideoAdStatus.ACTIVE) return false;
+
+  const now = new Date();
+  if (this.startDate && now < this.startDate) return false;
+  if (this.endDate && now > this.endDate) return false;
+
+  return true;
+});
+
+// Bật virtual trong JSON/object để Swagger và FE nhận được id/effectiveStatus.
+VideoAdSchema.set('toJSON', { virtuals: true });
+VideoAdSchema.set('toObject', { virtuals: true });
+
+// Index phục vụ lọc danh sách active và kiểm tra trùng tiêu đề ổn định hơn.
+VideoAdSchema.index({ status: 1, position: 1, startDate: 1, endDate: 1 });
+VideoAdSchema.index({ title: 1 });

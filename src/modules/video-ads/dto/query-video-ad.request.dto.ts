@@ -1,32 +1,28 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsOptional, IsEnum, IsString } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { VideoAdPosition, VideoAdStatus } from '../schemas/video-ad.schema';
 
 export class QueryVideoAdRequestDto {
-  @ApiProperty({
-    description: 'Lọc theo vị trí',
+  @ApiPropertyOptional({
+    description: 'Lọc theo vị trí hiển thị',
     enum: VideoAdPosition,
-    required: false,
   })
   @IsEnum(VideoAdPosition)
   @IsOptional()
   position?: VideoAdPosition;
 
-  @ApiProperty({
-    description: 'Lọc theo trạng thái (enpoint /active luôn trả về active dù truyền tham số gì)',
+  @ApiPropertyOptional({
+    description: 'Lọc theo trạng thái, chỉ dùng cho danh sách quản trị',
     enum: VideoAdStatus,
-    required: false,
   })
   @IsEnum(VideoAdStatus)
   @IsOptional()
   status?: VideoAdStatus;
 
-  @ApiProperty({
-    description: 'Từ khóa tìm kiếm (theo title)',
-    required: false,
+  @ApiPropertyOptional({
+    description: 'Từ khóa tìm kiếm theo tiêu đề',
   })
   @IsString()
   @IsOptional()
   search?: string;
 }
-

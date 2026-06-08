@@ -14,7 +14,13 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { VideoAdsService } from './services/video-ads.service';
 import { CreateVideoAdRequestDto } from './dto/create-video-ad.request.dto';
 import { UpdateVideoAdRequestDto } from './dto/update-video-ad.request.dto';
@@ -72,11 +78,12 @@ export class VideoAdsController {
   constructor(private readonly videoAdsService: VideoAdsService) {}
 
   /**
-   * Lấy danh sách video ads đang hoạt động cho client.
+   * Lấy danh sách video quảng cáo đang hiệu lực cho client.
    */
   @Get('active')
   @IsPublic()
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Lấy danh sách video quảng cáo đang hoạt động' })
   async getActive(@Req() req: Request, @Query() query: QueryVideoAdRequestDto) {
     const result = await this.videoAdsService.getActive(query.position);
     return ApiResponse.success(
@@ -88,11 +95,35 @@ export class VideoAdsController {
   }
 
   /**
-   * Tạo video ads, cho phép upload file video hoặc truyền videoUrl có sẵn.
+   * Kiểm tra trùng tiêu đề trước khi tạo hoặc cập nhật.
+   */
+  @Get('check-duplicate')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:video-ads')
+  @ApiOperation({ summary: 'Kiểm tra tiêu đề video quảng cáo bị trùng' })
+  async checkDuplicate(
+    @Req() req: Request,
+    @Query('title') title: string,
+    @Query('excludeId') excludeId?: string,
+  ) {
+    const result = await this.videoAdsService.checkDuplicateTitle(
+      title,
+      excludeId,
+    );
+    return ApiResponse.success(
+      result,
+      'Kiểm tra trùng tiêu đề video quảng cáo thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  /**
+   * Tạo video quảng cáo, cho phép upload file video hoặc truyền videoUrl có sẵn.
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Permissions('create:video_ads')
+  @Permissions('create:video-ads')
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: VIDEO_AD_CREATE_FORM_SCHEMA })
   @UseInterceptors(
@@ -126,11 +157,11 @@ export class VideoAdsController {
   }
 
   /**
-   * Lấy danh sách video ads cho màn quản trị.
+   * Lấy danh sách video quảng cáo cho màn quản trị.
    */
   @Get()
   @HttpCode(HttpStatus.OK)
-  @Permissions('read:video_ads')
+  @Permissions('read:video-ads')
   async findAll(@Req() req: Request, @Query() query: QueryVideoAdRequestDto) {
     const result = await this.videoAdsService.findAll(query);
     return ApiResponse.success(
@@ -142,11 +173,11 @@ export class VideoAdsController {
   }
 
   /**
-   * Lấy chi tiết một video ads theo id.
+   * Lấy chi tiết một video quảng cáo theo id.
    */
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('read:video_ads')
+  @Permissions('read:video-ads')
   async findOne(@Req() req: Request, @Param('id') id: string) {
     const result = await this.videoAdsService.findOne(id);
     return ApiResponse.success(
@@ -158,11 +189,11 @@ export class VideoAdsController {
   }
 
   /**
-   * Cập nhật video ads, cho phép thay video bằng file upload mới.
+   * Cập nhật video quảng cáo, cho phép thay video bằng file upload mới.
    */
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('update:video_ads')
+  @Permissions('update:video-ads')
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: VIDEO_AD_UPDATE_FORM_SCHEMA })
   @UseInterceptors(
@@ -197,11 +228,11 @@ export class VideoAdsController {
   }
 
   /**
-   * Xóa video ads và để service xử lý cleanup file liên quan.
+   * Xóa video quảng cáo theo id và dọn file liên quan.
    */
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  @Permissions('delete:video_ads')
+  @Permissions('delete:video-ads')
   async remove(@Req() req: Request, @Param('id') id: string) {
     await this.videoAdsService.remove(id);
     return ApiResponse.success(

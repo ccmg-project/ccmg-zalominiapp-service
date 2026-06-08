@@ -1,52 +1,53 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
-  IsString,
-  IsOptional,
+  IsDateString,
   IsEnum,
   IsNumber,
-  IsDateString,
-  Min,
+  IsOptional,
+  IsString,
   IsUrl,
+  MaxLength,
+  Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { VideoAdPosition, VideoAdStatus } from '../schemas/video-ad.schema';
 
 export class CreateVideoAdRequestDto {
   @ApiProperty({ example: 'Video quảng cáo 1' })
   @IsString()
+  @MaxLength(200)
   title: string;
 
-  @ApiProperty({ example: 'Mô tả video quảng cáo', required: false })
+  @ApiPropertyOptional({ example: 'Mô tả video quảng cáo' })
   @IsString()
+  @MaxLength(5000)
   @IsOptional()
   description?: string;
 
-  @ApiProperty({ example: 'https://example.com/video.mp4', required: false })
+  @ApiPropertyOptional({ example: 'https://example.com/video.mp4' })
   @IsString()
   @IsUrl()
   @IsOptional()
   videoUrl?: string;
 
-  @ApiProperty({ example: 'https://example.com/target', required: false })
+  @ApiPropertyOptional({ example: 'https://example.com/target' })
   @IsString()
   @IsUrl()
   @IsOptional()
   linkUrl?: string;
 
-  @ApiProperty({
-    description: 'Trạng thái',
+  @ApiPropertyOptional({
+    description: 'Trạng thái hiển thị',
     enum: VideoAdStatus,
-    default: VideoAdStatus.INACTIVE,
-    required: false,
+    default: VideoAdStatus.ACTIVE,
   })
   @IsEnum(VideoAdStatus)
   @IsOptional()
   status?: VideoAdStatus;
 
-  @ApiProperty({
-    description: 'Độ ưu tiên hiển thị',
+  @ApiPropertyOptional({
+    description: 'Thứ tự hiển thị, số lớn được ưu tiên hơn',
     default: 0,
-    required: false,
   })
   @Type(() => Number)
   @IsNumber()
@@ -54,37 +55,34 @@ export class CreateVideoAdRequestDto {
   @IsOptional()
   order?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Vị trí hiển thị',
     enum: VideoAdPosition,
     default: VideoAdPosition.HOME,
-    required: false,
   })
   @IsEnum(VideoAdPosition)
   @IsOptional()
   position?: VideoAdPosition;
 
-  @ApiProperty({ example: '2026-03-16T08:25:00.000Z', required: false })
+  @ApiPropertyOptional({ example: '2026-03-16T08:25:00.000Z' })
   @IsDateString()
   @IsOptional()
   startDate?: string;
 
-  @ApiProperty({ example: '2026-04-19T08:26:00.000Z', required: false })
+  @ApiPropertyOptional({ example: '2026-04-19T08:26:00.000Z' })
   @IsDateString()
   @IsOptional()
   endDate?: string;
 
-  @ApiProperty({
-    description: 'Thời điểm thực hiện tự động bật',
-    required: false,
+  @ApiPropertyOptional({
+    description: 'Thời điểm đã xử lý tự động bật theo lịch',
   })
   @IsDateString()
   @IsOptional()
   autoStartExecutedAt?: string;
 
-  @ApiProperty({
-    description: 'Thời điểm thực hiện tự động tắt',
-    required: false,
+  @ApiPropertyOptional({
+    description: 'Thời điểm đã xử lý tự động tắt theo lịch',
   })
   @IsDateString()
   @IsOptional()

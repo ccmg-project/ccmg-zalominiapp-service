@@ -1,13 +1,16 @@
+import { Type } from 'class-transformer';
 import {
-  IsString,
-  IsEnum,
-  IsOptional,
-  IsUrl,
-  IsNumber,
   IsDateString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUrl,
+  MaxLength,
+  Min,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AnnouncementStatus } from 'src/modules/announcements/schemas/announcement.schema';
+import { AnnouncementStatus } from '../../schemas/announcement.schema';
 
 export class CreateAnnouncementRequestDto {
   @ApiProperty({
@@ -15,22 +18,25 @@ export class CreateAnnouncementRequestDto {
     description: 'Tiêu đề thông báo',
   })
   @IsString()
+  @MaxLength(200)
   title: string;
 
   @ApiPropertyOptional({
     example: 'https://example.com/promo',
-    description: 'Đường dẫn liên kết',
+    description: 'Đường dẫn khi người dùng bấm vào thông báo',
   })
   @IsOptional()
   @IsUrl()
   targetUrl?: string;
 
-  @ApiProperty({
-    example: 'popup',
-    description: 'Loại thông báo (popup, banner, etc.)',
+  @ApiPropertyOptional({
+    example: 'news',
+    description: 'Loại thông báo, ví dụ news, exam hoặc system',
   })
   @IsString()
-  type: string;
+  @MaxLength(50)
+  @IsOptional()
+  type?: string;
 
   @ApiPropertyOptional({
     enum: AnnouncementStatus,
@@ -43,25 +49,27 @@ export class CreateAnnouncementRequestDto {
 
   @ApiPropertyOptional({
     example: 1,
-    description: 'Thứ tự ưu tiên',
+    description: 'Thứ tự hiển thị, số nhỏ hiển thị trước',
   })
+  @Type(() => Number)
   @IsOptional()
   @IsNumber()
+  @Min(0)
   order?: number;
 
   @ApiPropertyOptional({
-    example: '2024-01-01T00:00:00Z',
+    example: '2026-01-01T00:00:00Z',
     description: 'Ngày bắt đầu hiển thị',
   })
   @IsOptional()
   @IsDateString()
-  startDate?: Date;
+  startDate?: string;
 
   @ApiPropertyOptional({
-    example: '2024-12-31T23:59:59Z',
+    example: '2026-12-31T23:59:59Z',
     description: 'Ngày kết thúc hiển thị',
   })
   @IsOptional()
   @IsDateString()
-  endDate?: Date;
+  endDate?: string;
 }
