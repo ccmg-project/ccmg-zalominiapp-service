@@ -1,17 +1,31 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
-import { ExamCategory } from 'src/modules/exams/schemas/exam.schema';
+import { Type } from 'class-transformer';
+import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { PaginationQueryDto } from '../../../../common/dto/pagination-query.dto';
+import { ExamCategory } from '../../../exams/schemas/exam.schema';
 import { QuestionStatus } from '../../schemas/question.schema';
 
 export class GetQuestionsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: ExamCategory })
+  @ApiPropertyOptional({ enum: ExamCategory, description: 'Lọc theo danh mục câu hỏi.' })
   @IsOptional()
   @IsEnum(ExamCategory)
   category?: ExamCategory;
 
-  @ApiPropertyOptional({ enum: QuestionStatus })
+  @ApiPropertyOptional({ enum: QuestionStatus, description: 'Lọc theo trạng thái câu hỏi.' })
   @IsOptional()
-  @IsString() // status trong schema đang để là string
-  status?: string;
+  @IsEnum(QuestionStatus)
+  status?: QuestionStatus;
+
+  @ApiPropertyOptional({ example: 9, description: 'Lọc theo chuyên đề.' })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(14)
+  topicNumber?: number;
+
+  @ApiPropertyOptional({ example: 'thủ đô', description: 'Từ khóa tìm trong nội dung câu hỏi.' })
+  @IsOptional()
+  @IsString()
+  keyword?: string;
 }

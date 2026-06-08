@@ -1,119 +1,171 @@
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsString,
-  IsBoolean,
-  ValidateNested,
-  IsOptional,
-  IsArray,
-  IsNumber,
-  IsMongoId,
-} from 'class-validator';
-import { Transform, Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { ExamCategory } from '../../../exams/schemas/exam.schema';
-import { QuestionStatus } from '../../schemas/question.schema';
-import { Types } from 'mongoose';
+import {
+  QuestionAnnotationField,
+  QuestionStatus,
+} from '../../schemas/question.schema';
 
-class OptionDto {
-  @ApiProperty({ example: 'A', description: 'Mã lựa chọn (A, B, C, D...)' })
-  @IsNotEmpty()
+export class QuestionOptionDto {
+  @ApiPropertyOptional({ example: '64f8f1c2e4a7c9d9a1b2c3d4' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
   @IsString()
-  key: string;
+  _id?: string;
 
-  @ApiProperty({ example: 'Hà Nội', description: 'Nội dung lựa chọn' })
+  @ApiPropertyOptional({ example: '64f8f1c2e4a7c9d9a1b2c3d4' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
+  @IsString()
+  id?: string;
+
+  @ApiPropertyOptional({ example: '64f8f1c2e4a7c9d9a1b2c3d4' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
+  @IsString()
+  optionId?: string;
+
+  @ApiProperty({ example: 'A', description: 'Mã lựa chọn, ví dụ A, B, C, D.' })
+  @Transform(({ value, obj }) =>
+    String(value ?? obj?.label ?? '').trim().toUpperCase(),
+  )
+  @IsOptional()
+  @IsString()
+  key?: string;
+
+  @ApiPropertyOptional({ example: 'A', description: 'Alias cũ của key, chỉ dùng để tương thích dữ liệu admin.' })
+  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @IsOptional()
+  @IsString()
+  label?: string;
+
+  @ApiProperty({ example: 'Hà Nội', description: 'Nội dung lựa chọn.' })
+  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
   @IsNotEmpty()
   @IsString()
   text: string;
 
-  @ApiProperty({ example: true, description: 'Đánh dấu đây là đáp án đúng' })
-  @IsNotEmpty()
+  @ApiProperty({ example: true, description: 'Đánh dấu đáp án đúng.' })
   @IsBoolean()
   isCorrect: boolean;
 
-  @ApiPropertyOptional({
-    example: 'voices/options/option-a.mp3',
-    description:
-      'S3 object key dung de generate presigned URL cho file am thanh cua lua chon',
-  })
+  @ApiPropertyOptional({ example: 'voices/questions/question-id/options/A.mp3' })
+  @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
   audioKey?: string;
 }
 
-class AnnotationDto {
+export class QuestionAnnotationDto {
   @ApiProperty({ example: 'Khoản 1 Điều 2' })
+  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @IsNotEmpty()
   @IsString()
   term: string;
 
-  @ApiProperty({ example: '69cbaf98270e52308bc7dd21' })
-  @IsMongoId()
-  @Transform(({ value }) => (value ? new Types.ObjectId(value) : value))
-  dictionaryId: Types.ObjectId;
+  @ApiPropertyOptional({ example: '69cbaf98270e52308bc7dd21' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
+  @IsString()
+  dictionaryId?: string;
 
   @ApiProperty({ example: 8 })
-  @IsNumber()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
   startIndex: number;
 
   @ApiProperty({ example: 38 })
-  @IsNumber()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   endIndex: number;
 
-  @ApiProperty({ example: 'explanation' })
-  @IsString()
-  field: string;
+  @ApiProperty({ enum: QuestionAnnotationField, example: QuestionAnnotationField.EXPLANATION })
+  @IsEnum(QuestionAnnotationField)
+  field: QuestionAnnotationField;
 
   @ApiPropertyOptional({ example: null })
+  @Type(() => Number)
   @IsOptional()
-  @IsNumber()
-  optionIndex?: number;
+  @IsInt()
+  @Min(0)
+  optionIndex?: number | null;
 }
 
-class LastEditedByDto {
-  @ApiProperty({ example: '69a95ef19138373c31112972' })
-  @IsMongoId()
-  @Transform(({ value }) => (value ? new Types.ObjectId(value) : value))
-  id: Types.ObjectId;
-
-  @ApiProperty({ example: 'admin' })
+export class QuestionLastEditedByDto {
+  @ApiPropertyOptional({ example: '69a95ef19138373c31112972' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
   @IsString()
-  username: string;
+  id?: string;
 
-  @ApiProperty({ example: 'Admin Boss' })
+  @ApiPropertyOptional({ example: 'admin' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
   @IsString()
-  displayName: string;
+  username?: string;
+
+  @ApiPropertyOptional({ example: 'Admin Boss' })
+  @Transform(({ value }) => String(value ?? '').trim())
+  @IsOptional()
+  @IsString()
+  displayName?: string;
 }
 
 export class CreateQuestionDto {
-  @ApiProperty({
-    example: 'Thủ đô của Việt Nam là gì?',
-    description: 'Nội dung câu hỏi',
-  })
+  @ApiProperty({ example: 'Thủ đô của Việt Nam là gì?' })
+  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
   @IsNotEmpty()
   @IsString()
+  @MaxLength(10000)
   content: string;
 
-  @ApiProperty({ type: [OptionDto], description: 'Danh sách các lựa chọn' })
+  @ApiProperty({ type: [QuestionOptionDto] })
   @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(10)
   @ValidateNested({ each: true })
-  @Type(() => OptionDto)
-  options: OptionDto[];
+  @Type(() => QuestionOptionDto)
+  options: QuestionOptionDto[];
 
-  @ApiProperty({
-    enum: ExamCategory,
-    example: ExamCategory.CO_SO,
-    description: 'Danh mục câu hỏi',
-  })
-  @IsNotEmpty()
+  @ApiProperty({ enum: ExamCategory, example: ExamCategory.CO_SO })
   @IsEnum(ExamCategory)
   category: ExamCategory;
 
-  @ApiPropertyOptional({
-    example: 'Hà Nội là thủ đô của Việt Nam từ năm 1945.',
-    description: 'Giải thích cho câu hỏi',
-  })
+  @ApiPropertyOptional({ example: 9 })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(14)
+  topicNumber?: number | null;
+
+  @ApiPropertyOptional({ enum: QuestionStatus, default: QuestionStatus.ACTIVE })
+  @IsOptional()
+  @IsEnum(QuestionStatus)
+  status?: QuestionStatus;
+
+  @ApiPropertyOptional({ example: 'Hà Nội là thủ đô của Việt Nam.' })
+  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
   @IsOptional()
   @IsString()
+  @MaxLength(10000)
   explanation?: string;
 
   @ApiPropertyOptional({ default: false })
@@ -127,39 +179,27 @@ export class CreateQuestionDto {
   isPriority?: boolean;
 
   @ApiPropertyOptional({ default: '' })
+  @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
   youtubeUrl?: string;
 
-  @ApiPropertyOptional({
-    example: 'questions/audio/question-123.mp3',
-    description:
-      'S3 object key dùng để generate presigned URL cho file âm thanh của câu hỏi',
-  })
+  @ApiPropertyOptional({ example: 'voices/questions/question-id/question.mp3' })
+  @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
   audioKey?: string;
 
-  @ApiPropertyOptional({ type: [AnnotationDto], default: [] })
+  @ApiPropertyOptional({ type: [QuestionAnnotationDto], default: [] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => AnnotationDto)
-  annotations?: AnnotationDto[];
+  @Type(() => QuestionAnnotationDto)
+  annotations?: QuestionAnnotationDto[];
 
-  @ApiPropertyOptional({ enum: QuestionStatus, default: QuestionStatus.ACTIVE })
-  @IsOptional()
-  @IsEnum(QuestionStatus)
-  status?: string;
-
-  @ApiPropertyOptional({ example: 9 })
-  @IsOptional()
-  @IsNumber()
-  topicNumber?: number;
-
-  @ApiPropertyOptional({ type: LastEditedByDto })
+  @ApiPropertyOptional({ type: QuestionLastEditedByDto })
   @IsOptional()
   @ValidateNested()
-  @Type(() => LastEditedByDto)
-  lastEditedBy?: LastEditedByDto;
+  @Type(() => QuestionLastEditedByDto)
+  lastEditedBy?: QuestionLastEditedByDto;
 }

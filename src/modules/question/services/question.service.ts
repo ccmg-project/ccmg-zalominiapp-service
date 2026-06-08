@@ -1,20 +1,20 @@
-import {
-  Inject,
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
-import { QuestionRepository } from '../repositories/question.repository';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Types } from 'mongoose';
+import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import {
   type IStorageService,
   STORAGE_SERVICE,
 } from '../../../common/storage/storage.interface';
-
 import { ExamCategory } from '../../exams/schemas/exam.schema';
-import { Types } from 'mongoose';
-import { QuestionDocument } from '../schemas/question.schema';
+import {
+  QuestionAnnotationField,
+  QuestionDocument,
+  QuestionStatus,
+} from '../schemas/question.schema';
 import { CreateQuestionDto } from '../dto/request/create-question.request.dto';
 import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
+import { QuestionRepository } from '../repositories/question.repository';
+import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
 
 interface PaginationMeta {
   total: number;
@@ -23,7 +23,7 @@ interface PaginationMeta {
   totalPages: number;
 }
 
-type QuestionResponse = ReturnType<QuestionDocument['toObject']> & {
+export type QuestionResponse = Record<string, any> & {
   audioKey?: string;
   audioPresignedUrl?: string;
 };
@@ -32,28 +32,140 @@ type QuestionResponse = ReturnType<QuestionDocument['toObject']> & {
 export class QuestionService {
   constructor(
     private readonly questionRepository: QuestionRepository,
+    private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
-  ) { }
+  ) {}
 
-  private validateOptions(options: { isCorrect: boolean }[]) {
-    if (!options || options.length === 0) {
-      throw new BadRequestException('Câu hỏi phải có ít nhất một lựa chọn');
-    }
-    const correctOptions = options.filter((opt) => opt.isCorrect === true);
-    if (correctOptions.length === 0) {
-      throw new BadRequestException('Câu hỏi phải có ít nhất một đáp án đúng');
-    }
-    if (correctOptions.length > 1) {
-      throw new BadRequestException('Câu hỏi chỉ được phép có một đáp án đúng');
-    }
+  /**
+   * Tạo câu hỏi theo API `/v1/questions`, dùng cùng rule chuẩn hóa với API admin.
+   */
+  async create(createQuestionDto: CreateQuestionDto): Promise<QuestionResponse> {
+    const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
+      createQuestionDto,
+      {
+        requireFullPayload: true,
+      },
+    );
+    const question = await this.questionRepository.create(normalizedPayload);
+    return this.appendPresignedUrl(question);
   }
 
+  /**
+   * GET list là nguồn chính của BE chủ, chỉ bổ sung filter để admin dùng lại.
+   */
+  async findAll(
+    filter: {
+      category?: ExamCategory;
+      status?: QuestionStatus;
+      topicNumber?: number;
+      keyword?: string;
+    } = {},
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ data: QuestionResponse[]; meta: PaginationMeta }> {
+    const normalizedPage = Math.max(Number(page) || 1, 1);
+    const normalizedLimit = Math.max(Number(limit) || 10, 1);
+    const { data, total } = await this.questionRepository.findAll(
+      filter,
+      normalizedPage,
+      normalizedLimit,
+    );
+
+    return {
+      data: await this.appendPresignedUrls(data),
+      meta: {
+        total,
+        page: normalizedPage,
+        limit: normalizedLimit,
+        totalPages: Math.ceil(total / normalizedLimit),
+      },
+    };
+  }
+
+  /**
+   * Lấy document thô cho các module cần xử lý nghiệp vụ nội bộ.
+   */
+  async findOne(id: string): Promise<QuestionDocument> {
+    return this.getQuestionOrThrow(id);
+  }
+
+  /**
+   * Lấy chi tiết kèm URL audio tạm thời để FE phát được file private.
+   */
+  async findOneWithPresignedUrl(id: string): Promise<QuestionResponse> {
+    const question = await this.getQuestionOrThrow(id);
+    return this.appendPresignedUrl(question);
+  }
+
+  /**
+   * Lấy danh sách theo category cho các module tạo đề/tính toán đang phụ thuộc.
+   */
+  async findByCategory(category: ExamCategory): Promise<QuestionDocument[]> {
+    return this.questionRepository.findByCategory(category);
+  }
+
+  /**
+   * Lấy câu hỏi luyện thi ngẫu nhiên theo chuyên đề, chỉ lấy trạng thái active.
+   */
+  async findRandomByTopicNumber(
+    topicNumber: number,
+    limit: number = 20,
+  ): Promise<QuestionResponse[]> {
+    const questions = await this.questionRepository.findRandomByTopicNumber(
+      topicNumber,
+      Math.max(Number(limit) || 20, 1),
+    );
+    return this.appendPresignedUrls(questions);
+  }
+
+  /**
+   * Cập nhật theo API `/v1/questions/:id`, giữ hướng REST hiện tại của BE chủ.
+   */
+  async update(
+    id: string,
+    updateQuestionDto: UpdateQuestionDto,
+  ): Promise<QuestionResponse> {
+    const existingQuestion = await this.getQuestionOrThrow(id);
+    const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
+      updateQuestionDto,
+      {
+        fallback: existingQuestion.toObject(),
+        requireBusinessChanges: true,
+      },
+    );
+    const updatedQuestion = await this.questionRepository.update(
+      id,
+      normalizedPayload,
+    );
+    if (!updatedQuestion) {
+      throw new NotFoundException('Không tìm thấy câu hỏi.');
+    }
+
+    return this.appendPresignedUrl(updatedQuestion);
+  }
+
+  /**
+   * Xóa theo API hiện tại của BE chủ.
+   */
+  async remove(id: string): Promise<QuestionDocument> {
+    this.assertValidObjectId(id);
+    const deletedQuestion = await this.questionRepository.delete(id);
+    if (!deletedQuestion) {
+      throw new NotFoundException('Không tìm thấy câu hỏi.');
+    }
+    return deletedQuestion;
+  }
+
+  /**
+   * Gắn URL đọc tạm thời cho câu hỏi và audio từng lựa chọn.
+   */
   async appendPresignedUrl(
     question: QuestionDocument | any,
   ): Promise<QuestionResponse> {
-    const data = typeof question.toObject === 'function' ? question.toObject() : question;
-    const result = { ...data };
+    const data =
+      typeof question?.toObject === 'function' ? question.toObject() : question;
+    const result = this.mapQuestionForResponse(data);
 
     if (result.audioKey) {
       result.audioPresignedUrl = await this.storageService.generatePresignedUrl(
@@ -61,18 +173,17 @@ export class QuestionService {
       );
     }
 
-    if (result.options && Array.isArray(result.options)) {
+    if (Array.isArray(result.options)) {
       result.options = await Promise.all(
         result.options.map(async (option: any) => {
-          if (option.audioKey) {
-            return {
-              ...option,
-              audioPresignedUrl: await this.storageService.generatePresignedUrl(
-                option.audioKey,
-              ),
-            };
-          }
-          return option;
+          if (!option.audioKey) return option;
+
+          return {
+            ...option,
+            audioPresignedUrl: await this.storageService.generatePresignedUrl(
+              option.audioKey,
+            ),
+          };
         }),
       );
     }
@@ -80,8 +191,11 @@ export class QuestionService {
     return result;
   }
 
+  /**
+   * Gắn URL tạm thời cho danh sách câu hỏi.
+   */
   async appendPresignedUrls(
-    questions: (QuestionDocument | any)[],
+    questions: Array<QuestionDocument | any>,
   ): Promise<QuestionResponse[]> {
     return Promise.all(
       questions.map((question) => this.appendPresignedUrl(question)),
@@ -89,108 +203,115 @@ export class QuestionService {
   }
 
   private async getQuestionOrThrow(id: string): Promise<QuestionDocument> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(
-        `Question with ID ${id} not found (Invalid ID)`,
-      );
-    }
+    this.assertValidObjectId(id);
     const question = await this.questionRepository.findById(id);
     if (!question) {
-      throw new NotFoundException(`Question with ID ${id} not found`);
+      throw new NotFoundException('Không tìm thấy câu hỏi.');
     }
     return question;
   }
 
-  async create(
-    createQuestionDto: CreateQuestionDto,
-  ): Promise<QuestionResponse> {
-    this.validateOptions(createQuestionDto.options);
-    const question = await this.questionRepository.create(createQuestionDto);
-    return this.appendPresignedUrl(question);
+  private assertValidObjectId(id: string): void {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Không tìm thấy câu hỏi.');
+    }
   }
 
-  async findAll(
-    category?: ExamCategory,
-    status?: string,
-    page: number = 1,
-    limit: number = 10,
-  ): Promise<{ data: QuestionResponse[]; meta: PaginationMeta }> {
-    const { data, total } = await this.questionRepository.findAll(
-      category,
-      status,
-      page,
-      limit,
+  /**
+   * Bóc marker chú thích khi trả response để FE nhận text sạch và annotations chuẩn.
+   */
+  private mapQuestionForResponse(data: any): QuestionResponse {
+    const contentDecoded = decodeTextWithAnnotationMarkup(data?.content || '');
+    const explanationDecoded = decodeTextWithAnnotationMarkup(
+      data?.explanation || '',
+    );
+    const optionEntries = (Array.isArray(data?.options) ? data.options : []).map(
+      (option: any, optionIndex: number) => {
+        const decodedOption = decodeTextWithAnnotationMarkup(option?.text || '');
+        return {
+          option: {
+            ...option,
+            text: decodedOption.text,
+          },
+          annotations: decodedOption.annotations.map((annotation) => ({
+            ...annotation,
+            field: QuestionAnnotationField.OPTION,
+            optionIndex,
+          })),
+        };
+      },
     );
 
+    const markerAnnotations = [
+      ...contentDecoded.annotations.map((annotation) => ({
+        ...annotation,
+        field: QuestionAnnotationField.CONTENT,
+      })),
+      ...explanationDecoded.annotations.map((annotation) => ({
+        ...annotation,
+        field: QuestionAnnotationField.EXPLANATION,
+      })),
+      ...optionEntries.flatMap((entry) => entry.annotations),
+    ];
+
     return {
-      data: await this.appendPresignedUrls(data),
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
+      ...data,
+      id: data?.id || data?._id?.toString?.(),
+      content: contentDecoded.text,
+      explanation: explanationDecoded.text,
+      status: data?.status || QuestionStatus.ACTIVE,
+      options: optionEntries.map((entry) => entry.option),
+      annotations: this.mergeResponseAnnotations(
+        data?.annotations,
+        markerAnnotations,
+      ),
     };
   }
 
-  async findOne(id: string): Promise<QuestionDocument> {
-    return this.getQuestionOrThrow(id);
-  }
+  private mergeResponseAnnotations(
+    storedAnnotations: unknown,
+    markerAnnotations: any[],
+  ) {
+    const result = new Map<string, any>();
+    const pushAnnotation = (annotation: any) => {
+      const field = annotation?.field || QuestionAnnotationField.CONTENT;
+      const optionIndex =
+        field === QuestionAnnotationField.OPTION
+          ? Number(annotation?.optionIndex)
+          : null;
+      const startIndex = Number(annotation?.startIndex);
+      const endIndex = Number(annotation?.endIndex);
+      if (!Number.isInteger(startIndex) || !Number.isInteger(endIndex)) return;
+      if (startIndex < 0 || endIndex <= startIndex) return;
 
-  async findOneWithPresignedUrl(id: string): Promise<QuestionResponse> {
-    const question = await this.getQuestionOrThrow(id);
-    return this.appendPresignedUrl(question);
-  }
+      const key = `${field}:${optionIndex ?? -1}:${startIndex}:${endIndex}`;
+      if (result.has(key)) return;
+      result.set(key, {
+        term: annotation?.term || '',
+        dictionaryId: annotation?.dictionaryId || '',
+        startIndex,
+        endIndex,
+        field,
+        ...(field === QuestionAnnotationField.OPTION ? { optionIndex } : {}),
+      });
+    };
 
-  async findByCategory(category: ExamCategory): Promise<QuestionDocument[]> {
-    return this.questionRepository.findByCategory(category);
-  }
-
-  async findRandomByTopicNumber(
-    topicNumber: number,
-    limit: number = 20,
-  ): Promise<QuestionResponse[]> {
-    const questions = await this.questionRepository.findRandomByTopicNumber(
-      topicNumber,
-      limit,
-    );
-    return this.appendPresignedUrls(questions);
-  }
-
-  async update(
-    id: string,
-    updateQuestionDto: UpdateQuestionDto,
-  ): Promise<QuestionResponse> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(
-        `Question with ID ${id} not found (Invalid ID)`,
-      );
+    for (const annotation of Array.isArray(storedAnnotations)
+      ? storedAnnotations
+      : []) {
+      pushAnnotation(annotation);
+    }
+    for (const annotation of markerAnnotations) {
+      pushAnnotation(annotation);
     }
 
-    if (updateQuestionDto.options) {
-      this.validateOptions(updateQuestionDto.options);
-    }
-
-    const updatedQuestion = await this.questionRepository.update(
-      id,
-      updateQuestionDto,
-    );
-    if (!updatedQuestion) {
-      throw new NotFoundException(`Question with ID ${id} not found`);
-    }
-    return this.appendPresignedUrl(updatedQuestion);
-  }
-
-  async remove(id: string): Promise<QuestionDocument> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException(
-        `Question with ID ${id} not found (Invalid ID)`,
-      );
-    }
-    const deletedQuestion = await this.questionRepository.delete(id);
-    if (!deletedQuestion) {
-      throw new NotFoundException(`Question with ID ${id} not found`);
-    }
-    return deletedQuestion;
+    return Array.from(result.values()).sort((a, b) => {
+      if (a.field !== b.field) return String(a.field).localeCompare(b.field);
+      if ((a.optionIndex ?? -1) !== (b.optionIndex ?? -1)) {
+        return (a.optionIndex ?? -1) - (b.optionIndex ?? -1);
+      }
+      if (a.startIndex !== b.startIndex) return a.startIndex - b.startIndex;
+      return a.endIndex - b.endIndex;
+    });
   }
 }

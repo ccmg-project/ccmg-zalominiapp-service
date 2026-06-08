@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document } from 'mongoose';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export type QuestionDocument = Question & Document;
@@ -10,61 +10,76 @@ export enum QuestionStatus {
   OUTDATE = 'outDate',
 }
 
+export enum QuestionAnnotationField {
+  CONTENT = 'content',
+  OPTION = 'option',
+  EXPLANATION = 'explanation',
+}
+
 @Schema({ _id: true })
-class Option {
-  @Prop({ required: true })
+export class QuestionOption {
+  @Prop({ required: true, trim: true })
   key: string;
 
-  @Prop({ required: true })
+  @Prop({ required: true, trim: true })
   text: string;
 
-  @Prop({ required: true })
+  @Prop({ default: false })
   isCorrect: boolean;
 
-  @Prop({ required: false })
+  @Prop({ default: '', trim: true })
   audioKey?: string;
 }
 
 @Schema({ _id: false })
-class Annotation {
-  @Prop({ required: true })
+export class QuestionAnnotation {
+  @Prop({ required: true, trim: true })
   term: string;
 
-  @Prop({ type: Types.ObjectId, required: true })
-  dictionaryId: Types.ObjectId;
+  @Prop({ default: '', trim: true })
+  dictionaryId: string;
 
-  @Prop({ required: true })
+  @Prop({ required: true, min: 0 })
   startIndex: number;
 
-  @Prop({ required: true })
+  @Prop({ required: true, min: 1 })
   endIndex: number;
 
-  @Prop({ required: true })
-  field: string;
+  @Prop({
+    enum: Object.values(QuestionAnnotationField),
+    default: QuestionAnnotationField.CONTENT,
+    index: true,
+  })
+  field: QuestionAnnotationField;
 
-  @Prop({ default: null })
-  optionIndex?: number;
+  @Prop({ type: Number, default: null, min: 0 })
+  optionIndex?: number | null;
 }
 
 @Schema({ _id: false })
-class LastEditedBy {
-  @Prop({ type: Types.ObjectId, required: true })
-  id: Types.ObjectId;
+export class QuestionLastEditedBy {
+  @Prop({ default: '', trim: true })
+  id: string;
 
-  @Prop({ required: true })
+  @Prop({ default: '', trim: true })
   username: string;
 
-  @Prop({ required: true })
+  @Prop({ default: '', trim: true })
   displayName: string;
 }
 
-@Schema({ timestamps: true })
+@Schema({
+  timestamps: true,
+  collection: 'questions',
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true },
+})
 export class Question {
-  @Prop({ required: true })
+  @Prop({ required: true, trim: true })
   content: string;
 
-  @Prop({ type: [Option], required: true })
-  options: Option[];
+  @Prop({ type: [QuestionOption], required: true, default: [] })
+  options: QuestionOption[];
 
   @Prop({
     type: String,
@@ -74,7 +89,18 @@ export class Question {
   })
   category: ExamCategory;
 
-  @Prop()
+  @Prop({ type: Number, default: null, min: 1, max: 14, index: true })
+  topicNumber?: number | null;
+
+  @Prop({
+    type: String,
+    enum: Object.values(QuestionStatus),
+    default: QuestionStatus.ACTIVE,
+    index: true,
+  })
+  status: QuestionStatus;
+
+  @Prop({ default: '', trim: true })
   explanation?: string;
 
   @Prop({ default: false })
@@ -83,29 +109,27 @@ export class Question {
   @Prop({ default: false })
   isPriority: boolean;
 
-  @Prop({ default: '' })
+  @Prop({ default: '', trim: true })
   youtubeUrl: string;
 
-  @Prop({ required: false })
+  @Prop({ default: '', trim: true })
   audioKey?: string;
 
-  @Prop({ type: [Annotation], default: [] })
-  annotations: Annotation[];
+  @Prop({ type: [QuestionAnnotation], default: [] })
+  annotations: QuestionAnnotation[];
 
-  @Prop({
-    type: String,
-    enum: Object.values(QuestionStatus),
-    default: QuestionStatus.ACTIVE,
-  })
-  status: string;
-
-  @Prop({ required: false })
-  topicNumber?: number;
-
-  @Prop({ type: LastEditedBy, required: false })
-  lastEditedBy?: LastEditedBy;
+  @Prop({ type: QuestionLastEditedBy, default: null })
+  lastEditedBy?: QuestionLastEditedBy | null;
 }
 
 export const QuestionSchema = SchemaFactory.createForClass(Question);
 
+// Virtual id giúp response thống nhất mà không thay đổi _id đang lưu trong MongoDB.
+QuestionSchema.virtual('id').get(function (this: QuestionDocument) {
+  return this._id?.toString();
+});
+
+// Index phục vụ list/filter, random theo chuyên đề và so trùng nội dung khi quản trị.
+QuestionSchema.index({ category: 1, topicNumber: 1, status: 1 });
+QuestionSchema.index({ category: 1, content: 1 });
 QuestionSchema.index({ content: 'text' });

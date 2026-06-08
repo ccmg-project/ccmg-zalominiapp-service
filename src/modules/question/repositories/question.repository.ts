@@ -1,8 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { Question, QuestionDocument } from '../schemas/question.schema';
+import { Model, Types, UpdateQuery } from 'mongoose';
+import {
+  Question,
+  QuestionDocument,
+  QuestionStatus,
+} from '../schemas/question.schema';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
+
+export interface QuestionFindAllFilter {
+  category?: ExamCategory;
+  status?: QuestionStatus | string;
+  topicNumber?: number;
+  keyword?: string;
+}
 
 @Injectable()
 export class QuestionRepository {
@@ -11,31 +22,31 @@ export class QuestionRepository {
     private readonly questionModel: Model<QuestionDocument>,
   ) {}
 
-  async create(
-    createQuestionDto: Partial<Question>,
-  ): Promise<QuestionDocument> {
-    const newQuestion = new this.questionModel(createQuestionDto);
-    return newQuestion.save();
+  /**
+   * Tạo mới document câu hỏi bằng schema hiện tại của BE chủ.
+   */
+  async create(questionData: Partial<Question>): Promise<QuestionDocument> {
+    const question = new this.questionModel(questionData);
+    return question.save();
   }
 
+  /**
+   * Lấy danh sách có phân trang, giữ GET API của BE chủ nhưng bổ sung filter phục vụ admin.
+   */
   async findAll(
-    category?: ExamCategory,
-    status?: string,
+    filter: QuestionFindAllFilter = {},
     page: number = 1,
     limit: number = 10,
   ): Promise<{ data: QuestionDocument[]; total: number }> {
-    const query: Partial<Question> = {};
-    if (category) query.category = category;
-    if (status) query.status = status;
-
-    const skip = (page - 1) * limit;
+    const query = this.buildListQuery(filter);
+    const skip = (Math.max(page, 1) - 1) * Math.max(limit, 1);
 
     const [data, total] = await Promise.all([
       this.questionModel
         .find(query)
         .sort({ createdAt: -1 })
         .skip(skip)
-        .limit(limit)
+        .limit(Math.max(limit, 1))
         .exec(),
       this.questionModel.countDocuments(query).exec(),
     ]);
@@ -43,15 +54,66 @@ export class QuestionRepository {
     return { data, total };
   }
 
+  /**
+   * Tìm theo id để các service dùng chung một nhánh kiểm tra tồn tại.
+   */
   async findById(id: string): Promise<QuestionDocument | null> {
     return this.questionModel.findById(id).exec();
   }
 
+  /**
+   * Tìm câu hỏi trong đúng danh mục, dùng cho API admin theo category.
+   */
+  async findByCategoryAndId(
+    category: ExamCategory,
+    questionId: string,
+  ): Promise<QuestionDocument | null> {
+    return this.questionModel
+      .findOne({ _id: questionId, category })
+      .exec();
+  }
+
+  /**
+   * Lấy toàn bộ câu hỏi của một danh mục để giữ tương thích với các module đang gọi nội bộ.
+   */
   async findByCategory(category: ExamCategory): Promise<QuestionDocument[]> {
     return this.questionModel.find({ category }).sort({ createdAt: -1 }).exec();
   }
 
-  // Lấy ngẫu nhiên n câu hỏi theo danh mục (hữu ích để tạo đề tự động)
+  /**
+   * Lấy ứng viên theo danh mục để service tự quyết định trùng nội dung/bộ đáp án.
+   */
+  async findDuplicateCandidatesByCategory(
+    category: ExamCategory,
+    excludeId?: string,
+  ): Promise<QuestionDocument[]> {
+    const query: Record<string, any> = {
+      category,
+      status: { $ne: QuestionStatus.INACTIVE },
+    };
+
+    if (excludeId && Types.ObjectId.isValid(excludeId)) {
+      query._id = { $ne: new Types.ObjectId(excludeId) };
+    }
+
+    return this.questionModel
+      .find(query)
+      .sort({ updatedAt: -1 })
+      .exec();
+  }
+
+  /**
+   * Lấy nhiều câu hỏi theo danh sách id đã khử trùng lặp.
+   */
+  async findByIds(questionIds: string[]): Promise<QuestionDocument[]> {
+    return this.questionModel
+      .find({ _id: { $in: questionIds.map((id) => new Types.ObjectId(id)) } })
+      .exec();
+  }
+
+  /**
+   * Lấy ngẫu nhiên n câu hỏi theo danh mục, phục vụ các luồng tạo đề tự động.
+   */
   async findRandomByCategory(
     category: ExamCategory,
     limit: number,
@@ -61,31 +123,94 @@ export class QuestionRepository {
       .exec();
   }
 
-  // Lấy ngẫu nhiên n câu hỏi theo topic number
+  /**
+   * Lấy ngẫu nhiên n câu hỏi theo chuyên đề cho luồng luyện thi hiện tại.
+   */
   async findRandomByTopicNumber(
     topicNumber: number,
     limit: number,
   ): Promise<QuestionDocument[]> {
     return this.questionModel
-      .aggregate([{ $match: { topicNumber } }, { $sample: { size: limit } }])
+      .aggregate([
+        { $match: { topicNumber, status: QuestionStatus.ACTIVE } },
+        { $sample: { size: limit } },
+      ])
       .exec();
   }
 
-  // Tìm kiếm câu hỏi theo nội dung (full-text search)
+  /**
+   * Tìm kiếm full-text theo nội dung, giữ lại cho các module cũ đang phụ thuộc.
+   */
   async search(keyword: string): Promise<QuestionDocument[]> {
     return this.questionModel.find({ $text: { $search: keyword } }).exec();
   }
 
+  /**
+   * Cập nhật theo id và trả document mới nhất.
+   */
   async update(
     id: string,
-    updateQuestionDto: Partial<Question>,
+    updateData: UpdateQuery<Question>,
   ): Promise<QuestionDocument | null> {
     return this.questionModel
-      .findByIdAndUpdate(id, updateQuestionDto, { new: true })
+      .findByIdAndUpdate(id, updateData, { new: true })
       .exec();
   }
 
+  /**
+   * Cập nhật nhiều câu hỏi cùng lúc cho các thao tác bulk.
+   */
+  async updateManyByIds(
+    questionIds: string[],
+    updateData: UpdateQuery<Question>,
+  ): Promise<number> {
+    const result = await this.questionModel
+      .updateMany(
+        { _id: { $in: questionIds.map((id) => new Types.ObjectId(id)) } },
+        updateData,
+      )
+      .exec();
+
+    return result.modifiedCount ?? 0;
+  }
+
+  /**
+   * Xóa một câu hỏi theo id.
+   */
   async delete(id: string): Promise<QuestionDocument | null> {
     return this.questionModel.findByIdAndDelete(id).exec();
+  }
+
+  /**
+   * Xóa nhiều câu hỏi theo danh sách id đã kiểm tra hợp lệ.
+   */
+  async deleteManyByIds(questionIds: string[]): Promise<number> {
+    const result = await this.questionModel
+      .deleteMany({
+        _id: { $in: questionIds.map((id) => new Types.ObjectId(id)) },
+      })
+      .exec();
+
+    return result.deletedCount ?? 0;
+  }
+
+  /**
+   * Tạo query list tập trung để tránh controller/service tự ghép điều kiện Mongo.
+   */
+  private buildListQuery(
+    filter: QuestionFindAllFilter,
+  ): Record<string, any> {
+    const query: Record<string, any> = {};
+
+    if (filter.category) query.category = filter.category;
+    if (filter.status) query.status = filter.status;
+    if (Number.isInteger(filter.topicNumber)) {
+      query.topicNumber = filter.topicNumber;
+    }
+    if (filter.keyword?.trim()) {
+      query.$text = { $search: filter.keyword.trim() };
+    }
+
+    return query;
   }
 }

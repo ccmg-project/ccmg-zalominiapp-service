@@ -1,45 +1,57 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Param,
+  Controller,
   Delete,
-  Query,
-  Put,
-  HttpStatus,
-  Req,
-  UseInterceptors,
+  Get,
   HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiOperation,
-  ApiOkResponse,
-  ApiCreatedResponse,
-  ApiBody,
-  ApiParam,
   ApiBearerAuth,
+  ApiBody,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
   ApiQuery,
+  ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { CacheInterceptor } from '@nestjs/cache-manager';
-import { QuestionService } from './services/question.service';
-import { CreateQuestionDto } from './dto/request/create-question.request.dto';
-import { UpdateQuestionDto } from './dto/request/update-question.request.dto';
+import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { Permissions } from '../permissions/decorators/permission.decorator';
+import { CreateQuestionDto } from './dto/request/create-question.request.dto';
 import { GetQuestionsQueryDto } from './dto/request/get-questions-query.request.dto';
-import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
-import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
+import {
+  BulkDeleteQuestionRequestDto,
+  BulkUpdateQuestionStatusRequestDto,
+  BulkUpdateQuestionTopicRequestDto,
+} from './dto/request/question-admin.request.dto';
+import { UpdateQuestionDto } from './dto/request/update-question.request.dto';
+import { QuestionAdminService } from './services/question-admin.service';
+import { QuestionService } from './services/question.service';
 
 @ApiTags('Questions')
 @ApiBearerAuth()
 @Controller('v1/questions')
 export class QuestionController {
-  constructor(private readonly questionService: QuestionService) { }
+  constructor(
+    private readonly questionService: QuestionService,
+    private readonly questionAdminService: QuestionAdminService,
+  ) {}
 
   @Post()
+  @HttpCode(HttpStatus.CREATED)
   @Permissions('create:questions')
   @ApiOperation({ summary: 'Tạo câu hỏi mới' })
   @ApiCreatedResponse({ description: 'Câu hỏi đã được tạo thành công' })
@@ -60,16 +72,20 @@ export class QuestionController {
   @Get()
   @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
-  @ApiOperation({ summary: 'Lấy danh sách câu hỏi (có phân trang)' })
+  @ApiOperation({ summary: 'Lấy danh sách câu hỏi' })
   @ApiOkResponse({ description: 'Lấy danh sách thành công' })
   async findAll(@Req() req: Request, @Query() query: GetQuestionsQueryDto) {
-    const { page, limit, category, status } = query;
     const result = await this.questionService.findAll(
-      category,
-      status,
-      page,
-      limit,
+      {
+        category: query.category,
+        status: query.status,
+        topicNumber: query.topicNumber,
+        keyword: query.keyword,
+      },
+      query.page,
+      query.limit,
     );
+
     return ApiResponse.success(
       result.data,
       'Lấy danh sách câu hỏi thành công',
@@ -79,12 +95,102 @@ export class QuestionController {
     );
   }
 
+  @Post('topic-number/bulk-update')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:questions')
+  @ApiOperation({ summary: 'Cập nhật chuyên đề hàng loạt cho câu hỏi' })
+  @ApiBody({ type: BulkUpdateQuestionTopicRequestDto })
+  async bulkUpdateTopic(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: BulkUpdateQuestionTopicRequestDto,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.questionAdminService.bulkUpdateTopic(
+      dto,
+      buildCurrentUserEditorInfo(user),
+    );
+    const statusCode = result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    res.status(statusCode);
+    return ApiResponse.success(
+      result,
+      'Xử lý cập nhật chuyên đề hàng loạt thành công',
+      statusCode,
+      req.url,
+    );
+  }
+
+  @Post('status/bulk-update')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:questions')
+  @ApiOperation({ summary: 'Cập nhật trạng thái hàng loạt cho câu hỏi' })
+  @ApiBody({ type: BulkUpdateQuestionStatusRequestDto })
+  async bulkUpdateStatus(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: BulkUpdateQuestionStatusRequestDto,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.questionAdminService.bulkUpdateStatus(
+      dto,
+      buildCurrentUserEditorInfo(user),
+    );
+    const statusCode = result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    res.status(statusCode);
+    return ApiResponse.success(
+      result,
+      'Xử lý cập nhật trạng thái hàng loạt thành công',
+      statusCode,
+      req.url,
+    );
+  }
+
+  @Post('bulk-delete')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('delete:questions')
+  @ApiOperation({ summary: 'Xóa hàng loạt câu hỏi' })
+  @ApiBody({ type: BulkDeleteQuestionRequestDto })
+  async bulkDelete(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: BulkDeleteQuestionRequestDto,
+  ) {
+    const result = await this.questionAdminService.bulkDelete(dto);
+    const statusCode = result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    res.status(statusCode);
+    return ApiResponse.success(
+      result,
+      'Xử lý xóa hàng loạt câu hỏi thành công',
+      statusCode,
+      req.url,
+    );
+  }
+
+  @Get('bulk-actions/jobs/:jobId')
+  @Permissions('read:questions')
+  @ApiOperation({ summary: 'Lấy trạng thái job bulk câu hỏi' })
+  @ApiParam({ name: 'jobId', description: 'ID job cần polling' })
+  async getBulkJobStatus(@Req() req: Request, @Param('jobId') jobId: string) {
+    const result = this.questionAdminService.getBulkJobStatus(jobId);
+    return ApiResponse.success(
+      result,
+      'Lấy trạng thái job bulk câu hỏi thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
   @Get('practice/topic/:topicNumber')
   @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
-  @ApiOperation({ summary: 'Lấy danh sách câu hỏi ngẫu nhiên theo topic number để luyện thi' })
-  @ApiParam({ name: 'topicNumber', description: 'Số topic' })
-  @ApiQuery({ name: 'limit', required: false, description: 'Số lượng câu hỏi (mặc định 20)', type: Number })
+  @ApiOperation({ summary: 'Lấy danh sách câu hỏi ngẫu nhiên theo chuyên đề để luyện thi' })
+  @ApiParam({ name: 'topicNumber', description: 'Số chuyên đề' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Số lượng câu hỏi, mặc định 20',
+    type: Number,
+  })
   @ApiOkResponse({ description: 'Lấy danh sách thành công' })
   async findRandomByTopic(
     @Req() req: Request,
@@ -97,7 +203,7 @@ export class QuestionController {
     );
     return ApiResponse.success(
       result,
-      'Lấy danh sách câu hỏi luyện thi theo topic thành công',
+      'Lấy danh sách câu hỏi luyện thi theo chuyên đề thành công',
       HttpStatus.OK,
       req.url,
     );
