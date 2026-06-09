@@ -57,27 +57,6 @@ export class QuestionController {
     );
   }
 
-  @Get()
-  @UseInterceptors(CacheInterceptor)
-  @Permissions('read:questions')
-  @ApiOperation({ summary: 'Lấy danh sách câu hỏi (có phân trang)' })
-  @ApiOkResponse({ description: 'Lấy danh sách thành công' })
-  async findAll(@Req() req: Request, @Query() query: GetQuestionsQueryDto) {
-    const { page, limit, category, status } = query;
-    const result = await this.questionService.findAll(
-      category,
-      status,
-      page,
-      limit,
-    );
-    return ApiResponse.success(
-      result.data,
-      'Lấy danh sách câu hỏi thành công',
-      HttpStatus.OK,
-      req.url,
-      result.meta,
-    );
-  }
 
   @Get('practice/topic/:topicNumber')
   @UseInterceptors(CacheInterceptor)
