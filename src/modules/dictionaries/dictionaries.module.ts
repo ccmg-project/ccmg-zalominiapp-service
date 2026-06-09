@@ -26,6 +26,10 @@ import { DictionaryImportPreviewStoreService } from './services/dictionary-impor
     DictionaryImportPreviewStoreService,
     BulkActionJobStoreService,
   ],
-  exports: [DictionaryRepository, DictionaryService],
+  exports: [
+    DictionaryRepository,
+    DictionaryService,
+    DictionaryAnnotationService,
+  ],
 })
 export class DictionariesModule {}

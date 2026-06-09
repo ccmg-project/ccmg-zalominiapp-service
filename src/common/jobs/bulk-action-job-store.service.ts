@@ -151,6 +151,15 @@ export class BulkActionJobStoreService {
   }
 
   /**
+   * Cập nhật result cho các bước hậu xử lý, ví dụ commit audio sau khi job đã hoàn tất.
+   */
+  updateResult(jobId: string, result: unknown): void {
+    const job = this.getJob(jobId);
+    job.result = result;
+    job.updatedAt = Date.now();
+  }
+
+  /**
    * Đánh dấu thất bại, giữ message lỗi để frontend hiển thị.
    */
   markFailed(jobId: string, error: unknown): void {

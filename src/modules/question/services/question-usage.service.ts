@@ -75,9 +75,12 @@ export class QuestionUsageService {
       questionId,
     );
     const snapshot = this.buildQuestionSnapshot(question);
-    const objectId = new Types.ObjectId(questionId);
+    const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
+    const questionIdSet = new Set(
+      questionIdCandidates.map((candidate) => String(candidate)),
+    );
     const histories = await this.examHistoryModel
-      .find({ 'answers.questionId': objectId })
+      .find({ 'answers.questionId': { $in: questionIdCandidates } })
       .select(
         '_id answers.questionId answers.questionSnapshot answers.questionStatus',
       )
@@ -88,7 +91,7 @@ export class QuestionUsageService {
     let outdatedAnswerCount = 0;
     for (const history of histories as any[]) {
       for (const answer of history.answers || []) {
-        if (String(answer.questionId) !== questionId) continue;
+        if (!questionIdSet.has(String(answer.questionId))) continue;
         answerUsageCount += 1;
         if (
           this.isSnapshotOutdated(
@@ -197,18 +200,22 @@ export class QuestionUsageService {
       category,
       questionId,
     );
-    const objectId = new Types.ObjectId(questionId);
+    const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
     const snapshot = this.buildQuestionSnapshot(question);
     const result = await this.examHistoryModel
       .updateMany(
-        { 'answers.questionId': objectId },
+        { 'answers.questionId': { $in: questionIdCandidates } },
         {
           $set: {
             'answers.$[answer].questionSnapshot': snapshot,
             'answers.$[answer].questionStatus': question.status,
           },
         },
-        { arrayFilters: [{ 'answer.questionId': objectId }] },
+        {
+          arrayFilters: [
+            { 'answer.questionId': { $in: questionIdCandidates } },
+          ],
+        },
       )
       .exec();
 
@@ -245,6 +252,15 @@ export class QuestionUsageService {
       throw new NotFoundException('Không tìm thấy câu hỏi trong danh mục.');
     }
     return question;
+  }
+
+  private buildQuestionIdCandidates(questionId: string) {
+    const normalizedId = String(questionId || '').trim();
+    const candidates: Array<string | Types.ObjectId> = [normalizedId];
+    if (Types.ObjectId.isValid(normalizedId)) {
+      candidates.push(new Types.ObjectId(normalizedId));
+    }
+    return candidates;
   }
 
   private buildQuestionSnapshot(question: QuestionDocument) {

@@ -22,6 +22,7 @@ import {
   Question,
   QuestionDocument,
 } from '../../question/schemas/question.schema';
+import { Dictionary, DictionaryDocument } from '../schemas/dictionary.schema';
 
 interface DictionaryAnnotationItem {
   dictionaryId: string;
@@ -71,7 +72,51 @@ export class DictionaryAnnotationService {
     private readonly questionModel: Model<QuestionDocument>,
     @InjectModel(Essay.name)
     private readonly essayModel: Model<EssayDocument>,
+    @InjectModel(Dictionary.name)
+    private readonly dictionaryModel: Model<DictionaryDocument>,
   ) {}
+
+  /**
+   * Tạo danh sách annotation tự động cho một payload câu hỏi trước khi lưu DB.
+   */
+  async buildQuestionAutoAnnotations(payload: {
+    content?: string;
+    explanation?: string;
+    options?: Array<Record<string, unknown>>;
+    annotations?: StoredAnnotation[];
+  }): Promise<StoredAnnotation[]> {
+    const dictionaries = this.normalizeDictionaryItems(
+      (
+        await this.dictionaryModel.find({ autoAnnotateEnabled: true }).exec()
+      ).map((dictionary) => ({
+        dictionaryId: String(dictionary._id),
+        term: dictionary.term,
+        enabled: dictionary.autoAnnotateEnabled,
+      })),
+    );
+    if (dictionaries.length === 0) {
+      return Array.isArray(payload.annotations) ? payload.annotations : [];
+    }
+
+    const decoded = this.extractQuestionSources(payload);
+    const affectedDictionaryIds = new Set(
+      dictionaries.map((item) => item.dictionaryId),
+    );
+    const mergedAnnotations = this.mergeAllAnnotations(
+      payload.annotations,
+      decoded,
+    );
+    const manualAnnotations = mergedAnnotations.filter(
+      (item) => !affectedDictionaryIds.has(sanitizeId(item.dictionaryId)),
+    );
+    const { nextAnnotations } = this.addAutoAnnotations({
+      annotations: manualAnnotations,
+      sources: decoded.sources,
+      dictionaries,
+    });
+
+    return nextAnnotations;
+  }
 
   /**
    * Đồng bộ auto annotate cho một thuật ngữ, dùng chung pipeline với xử lý theo lô.

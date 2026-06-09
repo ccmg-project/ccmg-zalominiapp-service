@@ -23,6 +23,7 @@ import { QuestionImportExportService } from './services/question-import-export.s
 import { QuestionUsageService } from './services/question-usage.service';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { TtsAbbreviationsModule } from '../tts-abbreviations/tts-abbreviations.module';
+import { DictionariesModule } from '../dictionaries/dictionaries.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { TtsAbbreviationsModule } from '../tts-abbreviations/tts-abbreviations.m
     JwtModule.register({}),
     ConfigModule,
     TtsAbbreviationsModule,
+    DictionariesModule,
   ],
   controllers: [QuestionController, QuestionAdminController],
   providers: [

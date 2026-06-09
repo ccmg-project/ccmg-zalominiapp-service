@@ -20,6 +20,7 @@ import {
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -302,10 +303,33 @@ export class QuestionController {
   @HttpCode(HttpStatus.OK)
   @Permissions('update:questions')
   @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary: 'Upload file audio thủ công cho câu hỏi hoặc đáp án',
   })
-  @ApiBody({ type: UploadQuestionVoiceFileRequestDto })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['questionId', 'file'],
+      properties: {
+        questionId: { type: 'string', description: 'ID câu hỏi' },
+        targetType: {
+          type: 'string',
+          enum: ['question', 'option'],
+          default: 'question',
+        },
+        optionId: {
+          type: 'string',
+          description: 'ID đáp án, bắt buộc khi targetType = option',
+        },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'File audio mp3/wav/m4a/aac/ogg',
+        },
+      },
+    },
+  })
   async uploadVoiceFile(
     @Req() req: Request,
     @Body() dto: UploadQuestionVoiceFileRequestDto,

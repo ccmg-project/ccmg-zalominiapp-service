@@ -121,6 +121,23 @@ export class QuestionAdminController {
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Quét file import câu hỏi theo danh mục' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        sheetName: {
+          type: 'string',
+          description: 'Tên sheet cần đọc, bỏ trống để dùng sheet đầu tiên',
+        },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'File Excel/CSV import câu hỏi',
+        },
+      },
+    },
+  })
   async previewImport(
     @Req() req: Request,
     @Param('category') category: string,

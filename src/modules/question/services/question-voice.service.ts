@@ -162,6 +162,17 @@ export class QuestionVoiceService {
       optionId: input.optionId,
     });
 
+    const committedResult = this.resolveCommittedResult(result, {
+      questionId: sanitizeId(question._id),
+      targetType,
+      optionId: input.optionId,
+      jobId: input.jobId,
+      requestedBy: input.requestedBy,
+    });
+    if (committedResult) {
+      return committedResult;
+    }
+
     const audioBuffer = await this.downloadAudioBuffer(result.previewAudioUrl);
     const key = this.buildAudioKey({
       questionId: sanitizeId(question._id),
@@ -175,7 +186,7 @@ export class QuestionVoiceService {
       'audio/mpeg',
     );
 
-    return {
+    const response = {
       questionId: sanitizeId(question._id),
       targetType,
       optionId: targetType === 'option' ? sanitizeId(input.optionId) : '',
@@ -185,6 +196,15 @@ export class QuestionVoiceService {
       jobId: input.jobId,
       requestedBy: sanitizeId(input.requestedBy),
     };
+
+    // Lưu kết quả commit vào job để lần commit sau trả lại key cũ, không upload S3 lặp.
+    this.bulkActionJobStore.updateResult(input.jobId, {
+      ...result,
+      ...response,
+      committedAt: new Date().toISOString(),
+    });
+
+    return response;
   }
 
   /**
@@ -305,6 +325,43 @@ export class QuestionVoiceService {
     if (input.targetType === 'option' && jobOptionId !== requestOptionId) {
       throw new BadRequestException('Job TTS không thuộc đáp án đang yêu cầu.');
     }
+  }
+
+  private resolveCommittedResult(
+    jobResult: any,
+    input: {
+      questionId: string;
+      targetType: VoiceTargetType;
+      optionId?: string;
+      jobId: string;
+      requestedBy?: string;
+    },
+  ) {
+    const committedAudioKey = sanitizeId(jobResult?.audioKey);
+    if (!committedAudioKey) return null;
+
+    const committedQuestionId = sanitizeId(jobResult?.questionId);
+    const committedTargetType = this.normalizeTargetType(jobResult?.targetType);
+    const committedOptionId = sanitizeId(jobResult?.optionId);
+    const requestedOptionId = sanitizeId(input.optionId);
+    const isSameTarget =
+      committedQuestionId === input.questionId &&
+      committedTargetType === input.targetType &&
+      (input.targetType === 'question' ||
+        committedOptionId === requestedOptionId);
+
+    if (!isSameTarget) return null;
+
+    return {
+      questionId: input.questionId,
+      targetType: input.targetType,
+      optionId: input.targetType === 'option' ? requestedOptionId : '',
+      audioKey: committedAudioKey,
+      audioUrl: sanitizeId(jobResult?.audioUrl),
+      provider: sanitizeId(jobResult?.provider) || 'ever_ai',
+      jobId: input.jobId,
+      requestedBy: sanitizeId(input.requestedBy),
+    };
   }
 
   private async downloadAudioBuffer(audioUrl: string): Promise<Buffer> {

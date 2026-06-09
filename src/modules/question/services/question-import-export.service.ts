@@ -6,6 +6,7 @@ import {
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
+import { DictionaryAnnotationService } from '../../dictionaries/services/dictionary-annotation.service';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { QuestionStatus } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
@@ -20,6 +21,18 @@ import { QuestionSpreadsheetService } from './question-spreadsheet.service';
 export const QUESTION_IMPORT_JOB_MODULE = 'question_import';
 export const QUESTION_IMPORT_CONFIRM_ACTION = 'confirm_import';
 
+interface ExistingQuestionIndex {
+  byExactKey: Map<string, ExistingQuestionEntry>;
+  byContentKey: Map<string, ExistingQuestionEntry[]>;
+}
+
+interface ExistingQuestionEntry {
+  id: string;
+  data: Record<string, any>;
+  exactKey: string;
+  contentKey: string;
+}
+
 @Injectable()
 export class QuestionImportExportService {
   constructor(
@@ -29,10 +42,11 @@ export class QuestionImportExportService {
     private readonly questionSpreadsheetService: QuestionSpreadsheetService,
     private readonly questionImportPreviewStore: QuestionImportPreviewStoreService,
     private readonly bulkActionJobStore: BulkActionJobStoreService,
+    private readonly dictionaryAnnotationService: DictionaryAnnotationService,
   ) {}
 
   /**
-   * Tạo file mẫu import dùng chung cho màn admin.
+   * Tạo file mẫu import dùng chung cho màn quản trị câu hỏi.
    */
   generateImportTemplate() {
     return this.questionSpreadsheetService.buildImportTemplate();
@@ -77,7 +91,7 @@ export class QuestionImportExportService {
     const results: any[] = [];
     const importQueue: any[] = [];
     for (const row of parsed.rows) {
-      const rowResult = this.buildPreviewRow({
+      const rowResult = await this.buildPreviewRow({
         row,
         category,
         existingIndex,
@@ -185,10 +199,10 @@ export class QuestionImportExportService {
     return this.bulkActionJobStore.toResponse(job);
   }
 
-  private buildPreviewRow(input: {
+  private async buildPreviewRow(input: {
     row: any;
     category: ExamCategory;
-    existingIndex: Map<string, any>;
+    existingIndex: ExistingQuestionIndex;
     seenInFile: Set<string>;
     editorInfo?: QuestionEditorInfo | null;
   }) {
@@ -226,8 +240,10 @@ export class QuestionImportExportService {
     }
 
     try {
-      const payload = this.questionPayloadNormalizer.normalizeForSave(
-        {
+      const payload = await this.buildNormalizedImportPayload({
+        category: input.category,
+        editorInfo: input.editorInfo,
+        payload: {
           content: row.content,
           options: parsedOptions.options.map((option) => ({
             ...option,
@@ -239,12 +255,7 @@ export class QuestionImportExportService {
           topicNumber: row.topicNumber,
           status: this.normalizeStatus(row.status),
         },
-        {
-          category: input.category,
-          requireFullPayload: true,
-          editorInfo: input.editorInfo,
-        },
-      );
+      });
 
       const duplicateKey = this.buildDuplicateKey(payload);
       if (input.seenInFile.has(duplicateKey)) {
@@ -252,7 +263,20 @@ export class QuestionImportExportService {
       }
       input.seenInFile.add(duplicateKey);
 
-      const existing = input.existingIndex.get(duplicateKey);
+      const contentKey = this.buildContentKey(payload);
+      const existing = input.existingIndex.byExactKey.get(duplicateKey);
+      const sameContentCandidates =
+        input.existingIndex.byContentKey.get(contentKey) || [];
+      const hasSameContentConflict = sameContentCandidates.some(
+        (candidate) => candidate.exactKey !== duplicateKey,
+      );
+      if (!existing && hasSameContentConflict) {
+        return this.buildErrorRow(
+          base,
+          'Câu hỏi đã có cùng nội dung nhưng khác bộ đáp án. Vui lòng kiểm tra lại trước khi import.',
+        );
+      }
+
       const operation = existing
         ? this.hasImportChanges(existing, payload)
           ? 'update'
@@ -302,24 +326,39 @@ export class QuestionImportExportService {
     for (let index = 0; index < importQueue.length; index += 1) {
       const item = importQueue[index];
       try {
+        const checkedItem = await this.resolveQueueItemBeforePersist(
+          category,
+          item,
+        );
+        if (checkedItem.operation === 'skip') {
+          results.push({
+            rowNumber: item.rowNumber,
+            stt: item.stt,
+            operation: 'skip',
+            status: 'skipped',
+            message: checkedItem.message,
+          });
+          continue;
+        }
+
         const saved =
-          item.operation === 'update'
+          checkedItem.operation === 'update'
             ? await this.questionAdminService.updateByCategory(
                 category,
-                item.targetId,
-                item.payload,
+                checkedItem.targetId,
+                checkedItem.payload,
                 editorInfo,
               )
             : await this.questionAdminService.createByCategory(
                 category,
-                item.payload,
+                checkedItem.payload,
                 editorInfo,
               );
 
         results.push({
           rowNumber: item.rowNumber,
           stt: item.stt,
-          operation: item.operation,
+          operation: checkedItem.operation,
           status: 'success',
           questionId: saved.id,
         });
@@ -351,30 +390,148 @@ export class QuestionImportExportService {
       updated: results.filter(
         (item) => item.operation === 'update' && item.status === 'success',
       ).length,
+      skipped: results.filter((item) => item.status === 'skipped').length,
       failed: results.filter((item) => item.status === 'failed').length,
     };
     return { summary, results };
   }
 
-  private buildExistingQuestionIndex(questions: any[]): Map<string, any> {
-    const index = new Map<string, any>();
+  private async resolveQueueItemBeforePersist(
+    category: ExamCategory,
+    item: any,
+  ) {
+    const payload = await this.buildNormalizedImportPayload({
+      category,
+      payload: item.payload,
+    });
+    const duplicateKey = this.buildDuplicateKey(payload);
+    const contentKey = this.buildContentKey(payload);
+    const existingQuestions =
+      await this.questionRepository.findDuplicateCandidatesByCategory(category);
+    const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
+    const exactExisting = existingIndex.byExactKey.get(duplicateKey);
+    const sameContentCandidates =
+      existingIndex.byContentKey.get(contentKey) || [];
+
+    // Bước confirm kiểm tra lại DB vì dữ liệu có thể đã thay đổi sau preview.
+    if (item.operation === 'create') {
+      if (exactExisting) {
+        return {
+          ...item,
+          operation: 'skip',
+          message:
+            'Câu hỏi đã tồn tại sau thời điểm preview, bỏ qua dòng import.',
+        };
+      }
+      if (sameContentCandidates.length > 0) {
+        throw new BadRequestException(
+          'Câu hỏi đã có cùng nội dung nhưng khác bộ đáp án.',
+        );
+      }
+      return { ...item, payload };
+    }
+
+    if (item.operation === 'update') {
+      const targetId = sanitizeId(item.targetId);
+      const target = await this.questionRepository.findByCategoryAndId(
+        category,
+        targetId,
+      );
+      if (!target) {
+        throw new NotFoundException('Không tìm thấy câu hỏi cần cập nhật.');
+      }
+
+      if (exactExisting && sanitizeId(exactExisting.id) !== targetId) {
+        throw new BadRequestException(
+          'Dữ liệu import trùng với một câu hỏi khác trong cùng danh mục.',
+        );
+      }
+
+      const conflictingSameContent = sameContentCandidates.find(
+        (candidate) =>
+          sanitizeId(candidate.id) !== targetId &&
+          candidate.exactKey !== duplicateKey,
+      );
+      if (conflictingSameContent) {
+        throw new BadRequestException(
+          'Câu hỏi đã có cùng nội dung nhưng khác bộ đáp án.',
+        );
+      }
+
+      return { ...item, payload };
+    }
+
+    return item;
+  }
+
+  private async buildNormalizedImportPayload(input: {
+    category: ExamCategory;
+    payload: any;
+    editorInfo?: QuestionEditorInfo | null;
+  }) {
+    const cleanPayload = this.questionPayloadNormalizer.normalizeForSave(
+      this.decodeImportPayload(input.payload),
+      {
+        category: input.category,
+        requireFullPayload: true,
+        editorInfo: input.editorInfo,
+      },
+    );
+    const annotations =
+      await this.dictionaryAnnotationService.buildQuestionAutoAnnotations(
+        cleanPayload as any,
+      );
+
+    // Trả payload sạch kèm annotations; service lưu DB sẽ gắn marker đúng một lần.
+    return {
+      ...cleanPayload,
+      annotations,
+    };
+  }
+
+  private decodeImportPayload(payload: any) {
+    return {
+      ...payload,
+      content: decodeTextWithAnnotationMarkup(payload?.content || '').text,
+      explanation: decodeTextWithAnnotationMarkup(payload?.explanation || '')
+        .text,
+      options: (Array.isArray(payload?.options) ? payload.options : []).map(
+        (option: any) => ({
+          ...option,
+          text: decodeTextWithAnnotationMarkup(option?.text || '').text,
+        }),
+      ),
+    };
+  }
+
+  private buildExistingQuestionIndex(questions: any[]): ExistingQuestionIndex {
+    const byExactKey = new Map<string, ExistingQuestionEntry>();
+    const byContentKey = new Map<string, ExistingQuestionEntry[]>();
+
     for (const question of questions) {
       const data = question.toObject();
-      const key = this.buildDuplicateKey({
-        ...data,
-        content: decodeTextWithAnnotationMarkup(data.content || '').text,
-        explanation: decodeTextWithAnnotationMarkup(data.explanation || '')
-          .text,
-        options: (data.options || []).map((option: any) => ({
-          ...option,
-          text: decodeTextWithAnnotationMarkup(option.text || '').text,
-        })),
-      });
-      if (key && !index.has(key)) {
-        index.set(key, { id: data._id?.toString(), data });
+      const decodedQuestion = this.decodeImportPayload(data);
+      const exactKey = this.buildDuplicateKey(decodedQuestion);
+      const contentKey = this.buildContentKey(decodedQuestion);
+      const entry: ExistingQuestionEntry = {
+        id: data._id?.toString() || '',
+        data,
+        exactKey,
+        contentKey,
+      };
+
+      if (exactKey && !byExactKey.has(exactKey)) {
+        byExactKey.set(exactKey, entry);
+      }
+      if (contentKey) {
+        byContentKey.set(contentKey, [
+          ...(byContentKey.get(contentKey) || []),
+          entry,
+        ]);
       }
     }
-    return index;
+
+    return { byExactKey, byContentKey };
   }
 
   private buildDuplicateKey(payload: any): string {
@@ -384,7 +541,13 @@ export class QuestionImportExportService {
     ].join('|');
   }
 
-  private hasImportChanges(existing: any, payload: any): boolean {
+  private buildContentKey(payload: any): string {
+    return this.questionPayloadNormalizer.normalizeDuplicateText(
+      payload.content,
+    );
+  }
+
+  private hasImportChanges(existing: ExistingQuestionEntry, payload: any) {
     const current = existing.data || {};
     return (
       JSON.stringify(this.toComparable(current)) !==
@@ -393,20 +556,20 @@ export class QuestionImportExportService {
   }
 
   private toComparable(question: any) {
+    const decodedQuestion = this.decodeImportPayload(question);
     return {
       content: this.questionPayloadNormalizer.normalizeDuplicateText(
-        decodeTextWithAnnotationMarkup(question.content || '').text,
+        decodedQuestion.content,
       ),
       options: this.questionPayloadNormalizer.buildOptionCompareKey(
-        question.options || [],
+        decodedQuestion.options || [],
       ),
-      explanation: decodeTextWithAnnotationMarkup(
-        question.explanation || '',
-      ).text.trim(),
+      explanation: String(decodedQuestion.explanation || '').trim(),
       topicNumber: Number(question.topicNumber || 0),
       status: question.status || QuestionStatus.ACTIVE,
       isLawUpdating: Boolean(question.isLawUpdating),
       isPriority: Boolean(question.isPriority),
+      annotations: question.annotations || [],
     };
   }
 
