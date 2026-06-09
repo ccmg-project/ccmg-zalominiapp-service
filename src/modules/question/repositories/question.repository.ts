@@ -68,9 +68,7 @@ export class QuestionRepository {
     category: ExamCategory,
     questionId: string,
   ): Promise<QuestionDocument | null> {
-    return this.questionModel
-      .findOne({ _id: questionId, category })
-      .exec();
+    return this.questionModel.findOne({ _id: questionId, category }).exec();
   }
 
   /**
@@ -78,6 +76,16 @@ export class QuestionRepository {
    */
   async findByCategory(category: ExamCategory): Promise<QuestionDocument[]> {
     return this.questionModel.find({ category }).sort({ createdAt: -1 }).exec();
+  }
+
+  /**
+   * Lấy toàn bộ ngân hàng câu hỏi để export Excel, không phân trang vì đây là luồng tải file.
+   */
+  async findAllForExport(): Promise<QuestionDocument[]> {
+    return this.questionModel
+      .find({})
+      .sort({ category: 1, topicNumber: 1, createdAt: 1, _id: 1 })
+      .exec();
   }
 
   /**
@@ -96,10 +104,7 @@ export class QuestionRepository {
       query._id = { $ne: new Types.ObjectId(excludeId) };
     }
 
-    return this.questionModel
-      .find(query)
-      .sort({ updatedAt: -1 })
-      .exec();
+    return this.questionModel.find(query).sort({ updatedAt: -1 }).exec();
   }
 
   /**
@@ -197,9 +202,7 @@ export class QuestionRepository {
   /**
    * Tạo query list tập trung để tránh controller/service tự ghép điều kiện Mongo.
    */
-  private buildListQuery(
-    filter: QuestionFindAllFilter,
-  ): Record<string, any> {
+  private buildListQuery(filter: QuestionFindAllFilter): Record<string, any> {
     const query: Record<string, any> = {};
 
     if (filter.category) query.category = filter.category;

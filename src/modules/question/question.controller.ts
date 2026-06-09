@@ -6,12 +6,16 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseFilePipe,
   Post,
   Put,
   Query,
   Req,
   Res,
+  UploadedFile,
   UseInterceptors,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -24,6 +28,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CacheInterceptor } from '@nestjs/cache-manager';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
 import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
@@ -37,9 +42,20 @@ import {
   BulkUpdateQuestionStatusRequestDto,
   BulkUpdateQuestionTopicRequestDto,
 } from './dto/request/question-admin.request.dto';
+import {
+  CommitQuestionVoiceTtsJobRequestDto,
+  CreateQuestionVoiceTtsJobRequestDto,
+  UploadQuestionVoiceFileRequestDto,
+} from './dto/request/question-voice.request.dto';
 import { UpdateQuestionDto } from './dto/request/update-question.request.dto';
 import { QuestionAdminService } from './services/question-admin.service';
+import { QuestionImportExportService } from './services/question-import-export.service';
 import { QuestionService } from './services/question.service';
+import { QuestionVoiceService } from './services/question-voice.service';
+
+const MAX_AUDIO_FILE_SIZE = 20 * 1024 * 1024;
+const ACCEPTED_AUDIO_TYPES =
+  /(audio\/mpeg|audio\/mp3|audio\/wav|audio\/x-wav|audio\/aac|audio\/ogg|audio\/mp4)/;
 
 @ApiTags('Questions')
 @ApiBearerAuth()
@@ -48,6 +64,8 @@ export class QuestionController {
   constructor(
     private readonly questionService: QuestionService,
     private readonly questionAdminService: QuestionAdminService,
+    private readonly questionVoiceService: QuestionVoiceService,
+    private readonly questionImportExportService: QuestionImportExportService,
   ) {}
 
   @Post()
@@ -110,7 +128,8 @@ export class QuestionController {
       dto,
       buildCurrentUserEditorInfo(user),
     );
-    const statusCode = result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    const statusCode =
+      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
@@ -135,7 +154,8 @@ export class QuestionController {
       dto,
       buildCurrentUserEditorInfo(user),
     );
-    const statusCode = result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    const statusCode =
+      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
@@ -156,7 +176,8 @@ export class QuestionController {
     @Body() dto: BulkDeleteQuestionRequestDto,
   ) {
     const result = await this.questionAdminService.bulkDelete(dto);
-    const statusCode = result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+    const statusCode =
+      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
@@ -180,10 +201,147 @@ export class QuestionController {
     );
   }
 
+  @Get('import/template')
+  @Permissions('read:questions')
+  @ApiOperation({ summary: 'Tải file mẫu import câu hỏi' })
+  async downloadImportTemplate(@Res() res: Response) {
+    const { fileName, buffer } =
+      this.questionImportExportService.generateImportTemplate();
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.status(HttpStatus.OK).send(buffer);
+  }
+
+  @Get('export')
+  @Permissions('read:questions')
+  @ApiOperation({ summary: 'Export toàn bộ ngân hàng câu hỏi ra Excel' })
+  async downloadExportWorkbook(@Res() res: Response) {
+    const { fileName, buffer } =
+      await this.questionImportExportService.generateExportWorkbook();
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.status(HttpStatus.OK).send(buffer);
+  }
+
+  @Post('voice/tts/jobs')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Permissions('update:questions')
+  @ApiOperation({ summary: 'Tạo job chuyển nội dung câu hỏi thành audio' })
+  @ApiBody({ type: CreateQuestionVoiceTtsJobRequestDto })
+  async createVoiceTtsJob(
+    @Req() req: Request,
+    @Body() dto: CreateQuestionVoiceTtsJobRequestDto,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const editorInfo = buildCurrentUserEditorInfo(user);
+    const result = this.questionVoiceService.startGenerateQuestionVoiceJob({
+      ...dto,
+      requestedBy: editorInfo?.username || editorInfo?.id || '',
+    });
+
+    return ApiResponse.success(
+      result,
+      'Đã tiếp nhận yêu cầu tạo giọng đọc. Hệ thống đang xử lý nền.',
+      HttpStatus.ACCEPTED,
+      req.url,
+    );
+  }
+
+  @Get('voice/tts/jobs/:jobId')
+  @Permissions('read:questions')
+  @ApiOperation({ summary: 'Lấy trạng thái job tạo giọng đọc câu hỏi' })
+  @ApiParam({ name: 'jobId', description: 'ID job TTS cần polling' })
+  async getVoiceTtsJobStatus(
+    @Req() req: Request,
+    @Param('jobId') jobId: string,
+  ) {
+    const result =
+      this.questionVoiceService.getGenerateQuestionVoiceJobStatus(jobId);
+    return ApiResponse.success(
+      result,
+      'Lấy trạng thái job tạo giọng đọc thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  @Post('voice/tts/jobs/:jobId/commit')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:questions')
+  @ApiOperation({ summary: 'Lưu audio TTS đã tạo lên S3' })
+  @ApiParam({ name: 'jobId', description: 'ID job TTS đã hoàn tất' })
+  @ApiBody({ type: CommitQuestionVoiceTtsJobRequestDto })
+  async commitVoiceTtsJob(
+    @Req() req: Request,
+    @Param('jobId') jobId: string,
+    @Body() dto: CommitQuestionVoiceTtsJobRequestDto,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const editorInfo = buildCurrentUserEditorInfo(user);
+    const result = await this.questionVoiceService.commitQuestionVoiceFromJob({
+      ...dto,
+      jobId,
+      requestedBy: editorInfo?.username || editorInfo?.id || '',
+    });
+
+    return ApiResponse.success(
+      result,
+      'Đã lưu audio câu hỏi lên S3 thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
+  @Post('voice/upload')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('update:questions')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiOperation({
+    summary: 'Upload file audio thủ công cho câu hỏi hoặc đáp án',
+  })
+  @ApiBody({ type: UploadQuestionVoiceFileRequestDto })
+  async uploadVoiceFile(
+    @Req() req: Request,
+    @Body() dto: UploadQuestionVoiceFileRequestDto,
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: true,
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_AUDIO_FILE_SIZE }),
+          new FileTypeValidator({ fileType: ACCEPTED_AUDIO_TYPES }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const editorInfo = buildCurrentUserEditorInfo(user);
+    const result = await this.questionVoiceService.uploadQuestionVoiceFile({
+      ...dto,
+      file,
+      requestedBy: editorInfo?.username || editorInfo?.id || '',
+    });
+
+    return ApiResponse.success(
+      result,
+      'Đã upload file audio lên S3 thành công',
+      HttpStatus.OK,
+      req.url,
+    );
+  }
+
   @Get('practice/topic/:topicNumber')
   @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
-  @ApiOperation({ summary: 'Lấy danh sách câu hỏi ngẫu nhiên theo chuyên đề để luyện thi' })
+  @ApiOperation({
+    summary: 'Lấy danh sách câu hỏi ngẫu nhiên theo chuyên đề để luyện thi',
+  })
   @ApiParam({ name: 'topicNumber', description: 'Số chuyên đề' })
   @ApiQuery({
     name: 'limit',

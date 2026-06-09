@@ -8,6 +8,7 @@ import jobsConfig from './jobs.config';
 import loggerConfig from './logger.config';
 import securityConfig from './security.config';
 import storageConfig from './storage.config';
+import ttsConfig from './tts.config';
 
 // Gom toàn bộ config namespace để truyền vào ConfigModule.forRoot({ load: appConfigs }).
 // Mỗi config được tạo bằng registerAs, ví dụ: app, database, cors, auth...
@@ -22,6 +23,7 @@ export const appConfigs = [
   loggerConfig,
   securityConfig,
   storageConfig,
+  ttsConfig,
 ];
 
 // Export riêng từng config để module/service khác có thể import trực tiếp khi cần inject theo KEY,
@@ -37,4 +39,5 @@ export {
   loggerConfig,
   securityConfig,
   storageConfig,
+  ttsConfig,
 };
