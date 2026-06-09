@@ -113,6 +113,7 @@ const RESOURCES = [
   'registration',
   'storage',
   'custom-exams',
+  'notifications',
 ] as const;
 
 type Action = (typeof ACTIONS)[number];

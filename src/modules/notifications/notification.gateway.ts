@@ -64,6 +64,22 @@ export class NotificationGateway
     return true;
   }
 
+  sendNotification(userId: string, data: any): boolean {
+    const socketId = this.userSockets.get(userId);
+    if (socketId) {
+      this.server.to(socketId).emit('onNotification', data);
+      this.logger.log(`Notification sent to user ${userId}`);
+      return true;
+    }
+    this.logger.warn(`User ${userId} not connected, notification not pushed`);
+    return false;
+  }
+
+  broadcastNotification(data: any): void {
+    this.server.emit('onNotification', data);
+    this.logger.log(`Notification broadcast to all (${this.userSockets.size} connected)`);
+  }
+
   private extractSocketToken(client: Socket): string {
     const token =
       client.handshake.auth?.token || client.handshake.headers?.authorization;
