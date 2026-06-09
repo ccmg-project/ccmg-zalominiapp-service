@@ -1,14 +1,17 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ExamService } from './services/exam.service';
-import { ExamRepository } from './repositories/exam.repository';
-import { Exam, ExamSchema } from './schemas/exam.schema';
-import { ExamController } from './exam.controller';
-import { ExamHistory, ExamHistorySchema } from './schemas/exam-history.schema';
+import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { Question, QuestionSchema } from '../question/schemas/question.schema';
-// import { AuthModule } from '../auth/auth.module';
-import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module';
 import { QuestionModule } from '../question/question.module';
+import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module';
+import { ExamController } from './exam.controller';
+import { ExamRepository } from './repositories/exam.repository';
+import { ExamHistory, ExamHistorySchema } from './schemas/exam-history.schema';
+import { Exam, ExamSchema } from './schemas/exam.schema';
+import { ExamAdminService } from './services/exam-admin.service';
+import { ExamCompositionRuleService } from './services/exam-composition-rule.service';
+import { ExamScoringService } from './services/exam-scoring.service';
+import { ExamService } from './services/exam.service';
 
 @Module({
   imports: [
@@ -21,7 +24,14 @@ import { QuestionModule } from '../question/question.module';
     WrongQuestionsModule,
   ],
   controllers: [ExamController],
-  providers: [ExamRepository, ExamService],
-  exports: [ExamRepository, ExamService],
+  providers: [
+    ExamRepository,
+    ExamService,
+    ExamAdminService,
+    ExamCompositionRuleService,
+    ExamScoringService,
+    BulkActionJobStoreService,
+  ],
+  exports: [ExamRepository, ExamService, ExamAdminService],
 })
 export class ExamsModule {}

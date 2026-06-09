@@ -14,43 +14,65 @@ export enum ExamStatus {
 
 export type ExamDocument = Exam & Document;
 
-@Schema({ timestamps: true })
-export class Exam {
+@Schema({ _id: false })
+export class ExamQuestion {
   @Prop({ required: true })
+  order: number;
+
+  @Prop({ type: Types.ObjectId, ref: 'Question', required: true })
+  questionId: Types.ObjectId;
+}
+
+@Schema({
+  timestamps: true,
+  collection: 'exams',
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true },
+})
+export class Exam {
+  @Prop({ required: true, trim: true })
   name: string;
 
-  // Trường phân loại bộ đề
+  /**
+   * Nhóm nghiệp vụ của bộ đề, hiện chỉ phục vụ luồng đề trắc nghiệm.
+   */
   @Prop({
-    name: String,
+    type: String,
     enum: Object.values(ExamCategory),
     required: true,
-    index: true, // Đánh index để lọc cực nhanh
+    index: true,
   })
   category: ExamCategory;
 
+  /**
+   * Field cũ của BE chủ được giữ để không làm vỡ dữ liệu/app đang dùng course.
+   */
   @Prop({ type: Types.ObjectId, ref: 'Course', index: true })
-  courseId: Types.ObjectId;
+  courseId?: Types.ObjectId;
 
   @Prop({ required: true })
   time: number;
 
-  @Prop({
-    type: [
-      {
-        order: { type: Number, required: true },
-        questionId: { type: Types.ObjectId, ref: 'Question', required: true },
-      },
-    ],
-    required: true,
-  })
-  questions: { order: number; questionId: Types.ObjectId }[];
+  /**
+   * Danh sách câu hỏi theo thứ tự hiển thị trong bộ đề.
+   */
+  @Prop({ type: [ExamQuestion], required: true, default: [] })
+  questions: ExamQuestion[];
 
   @Prop({
     type: String,
     enum: Object.values(ExamStatus),
     default: ExamStatus.ACTIVE,
+    index: true,
   })
-  status: string;
+  status: ExamStatus;
+
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export const ExamSchema = SchemaFactory.createForClass(Exam);
+
+// Index phục vụ list, check duplicate và lọc theo category/status.
+ExamSchema.index({ category: 1, status: 1 });
+ExamSchema.index({ category: 1, name: 1 });
