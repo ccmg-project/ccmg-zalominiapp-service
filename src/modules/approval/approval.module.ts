@@ -14,6 +14,7 @@ import {
   DictionaryDocument,
   DictionarySchema,
 } from '../dictionaries/schemas/dictionary.schema';
+import { DictionaryAnnotationProcessorService } from '../dictionaries/services/dictionary-annotation-processor.service';
 import { DictionaryAnnotationService } from '../dictionaries/services/dictionary-annotation.service';
 import { Essay, EssayDocument, EssaySchema } from '../essays/schemas/essay.schema';
 import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
@@ -146,6 +147,7 @@ const buildProductionConnectionOptions = (configService: ConfigService) => {
     BulkActionJobStoreService,
     ChangeRequestRepository,
     ChangeTargetMapRepository,
+    DictionaryAnnotationProcessorService,
     DictionaryAnnotationService,
     {
       provide: APPROVAL_PRODUCTION_DICTIONARY_ANNOTATION_SERVICE,
@@ -153,16 +155,19 @@ const buildProductionConnectionOptions = (configService: ConfigService) => {
         questionModel: Model<QuestionDocument>,
         essayModel: Model<EssayDocument>,
         dictionaryModel: Model<DictionaryDocument>,
+        annotationProcessor: DictionaryAnnotationProcessorService,
       ) =>
         new DictionaryAnnotationService(
           questionModel,
           essayModel,
           dictionaryModel,
+          annotationProcessor,
         ),
       inject: [
         getModelToken(Question.name, APPROVAL_PRODUCTION_CONNECTION_NAME),
         getModelToken(Essay.name, APPROVAL_PRODUCTION_CONNECTION_NAME),
         getModelToken(Dictionary.name, APPROVAL_PRODUCTION_CONNECTION_NAME),
+        DictionaryAnnotationProcessorService,
       ],
     },
     ExamCompositionRuleService,

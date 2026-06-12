@@ -7,8 +7,10 @@ import { Dictionary, DictionarySchema } from './schemas/dictionary.schema';
 import { Question, QuestionSchema } from '../question/schemas/question.schema';
 import { Essay, EssaySchema } from '../essays/schemas/essay.schema';
 import { DictionaryAnnotationService } from './services/dictionary-annotation.service';
+import { DictionaryAnnotationProcessorService } from './services/dictionary-annotation-processor.service';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { DictionaryImportPreviewStoreService } from './services/dictionary-import-preview-store.service';
+import { DictionaryImportParserService } from './services/dictionary-import-parser.service';
 import { ApprovalModule } from '../approval/approval.module';
 
 @Module({
@@ -25,7 +27,9 @@ import { ApprovalModule } from '../approval/approval.module';
     DictionaryRepository,
     DictionaryService,
     DictionaryAnnotationService,
+    DictionaryAnnotationProcessorService,
     DictionaryImportPreviewStoreService,
+    DictionaryImportParserService,
     BulkActionJobStoreService,
   ],
   exports: [

@@ -149,16 +149,52 @@ export class DictionaryController {
   @ApiOperation({ summary: 'Xác nhận import từ điển' })
   async confirmImport(
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
     @Body() dto: ConfirmDictionaryImportRequestDto,
     @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.dictionaryService.confirmImportFromSpreadsheet(
+    const approvalActor = this.buildOptionalApprovalActor(user);
+    const shouldRunAsync = this.dictionaryService.shouldRunImportConfirmAsync(
       dto.previewId,
-      this.buildOptionalApprovalActor(user),
+      dto.async,
     );
+    const result = shouldRunAsync
+      ? await this.dictionaryService.startImportConfirmJob(
+          dto.previewId,
+          approvalActor,
+        )
+      : await this.dictionaryService.confirmImportFromSpreadsheet(
+          dto.previewId,
+          approvalActor,
+        );
+    const statusCode = shouldRunAsync ? HttpStatus.ACCEPTED : HttpStatus.OK;
+
+    res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Lưu import từ điển thành công',
+      shouldRunAsync
+        ? 'Đã tạo job xác nhận import từ điển'
+        : 'Lưu import từ điển thành công',
+      statusCode,
+      req.url,
+    );
+  }
+
+  /**
+   * Lấy trạng thái job confirm import để frontend polling khi request được xử lý nền.
+   */
+  @Get('import/confirm/jobs/:jobId')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:dictionaries')
+  @ApiOperation({ summary: 'Lấy trạng thái job xác nhận import từ điển' })
+  async getImportConfirmJob(
+    @Req() req: Request,
+    @Param('jobId') jobId: string,
+  ) {
+    const result = this.dictionaryService.getImportConfirmJobStatus(jobId);
+    return ApiResponse.success(
+      result,
+      'Lấy trạng thái job xác nhận import từ điển thành công',
       HttpStatus.OK,
       req.url,
     );

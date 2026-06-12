@@ -12,6 +12,12 @@ export function resolveDictionaryConfig() {
       30 * 60 * 1000,
     ),
 
+    // Số dòng tối thiểu để tự chuyển confirm import sang job nền, giúp tránh timeout HTTP khi dữ liệu lớn.
+    importConfirmAsyncThreshold: parseInteger(
+      process.env.DICTIONARY_IMPORT_CONFIRM_ASYNC_THRESHOLD,
+      200,
+    ),
+
     // Thời gian cache danh sách viết tắt active khi tạo voice liên tiếp.
     ttsAbbreviationCacheTtlMs: parseInteger(
       process.env.TTS_ABBREVIATION_CACHE_TTL_MS,
