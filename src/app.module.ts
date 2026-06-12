@@ -40,6 +40,7 @@ import { CustomExamsModule } from './modules/custom-exams/custom-exams.module';
 import { CommonSecurityModule } from './common/security/common-security.module';
 import { SecurityThrottlerGuard } from './common/security/security-throttler.guard';
 import { CommonJobsModule } from './common/jobs/common-jobs.module';
+import { ApprovalModule } from './modules/approval/approval.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { CommonJobsModule } from './common/jobs/common-jobs.module';
     LoggerModule.forRoot(),
     CommonSecurityModule,
     CommonJobsModule,
+    ApprovalModule,
     MonitoringModule,
     ScheduleModule.forRoot(),
     CoursesModule,

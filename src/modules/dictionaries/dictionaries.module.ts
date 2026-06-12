@@ -9,9 +9,11 @@ import { Essay, EssaySchema } from '../essays/schemas/essay.schema';
 import { DictionaryAnnotationService } from './services/dictionary-annotation.service';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { DictionaryImportPreviewStoreService } from './services/dictionary-import-preview-store.service';
+import { ApprovalModule } from '../approval/approval.module';
 
 @Module({
   imports: [
+    ApprovalModule,
     MongooseModule.forFeature([
       { name: Dictionary.name, schema: DictionarySchema },
       { name: Question.name, schema: QuestionSchema },

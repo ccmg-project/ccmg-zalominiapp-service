@@ -35,6 +35,7 @@ import { ApiResponse } from '../../common/response/api-response';
 import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CreateQuestionDto } from './dto/request/create-question.request.dto';
 import { GetQuestionsQueryDto } from './dto/request/get-questions-query.request.dto';
@@ -78,8 +79,12 @@ export class QuestionController {
   async create(
     @Req() req: Request,
     @Body() createQuestionDto: CreateQuestionDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.questionService.create(createQuestionDto);
+    const result = await this.questionService.create(
+      createQuestionDto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo câu hỏi thành công',
@@ -128,13 +133,18 @@ export class QuestionController {
     const result = await this.questionAdminService.bulkUpdateTopic(
       dto,
       buildCurrentUserEditorInfo(user),
+      buildApprovalActor(user),
     );
     const statusCode =
-      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+      ['async', 'approval'].includes(result.mode)
+        ? HttpStatus.ACCEPTED
+        : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Xử lý cập nhật chuyên đề hàng loạt thành công',
+      result.mode === 'approval'
+        ? 'Đã gửi yêu cầu cập nhật chuyên đề hàng loạt vào hàng chờ duyệt'
+        : 'Xử lý cập nhật chuyên đề hàng loạt thành công',
       statusCode,
       req.url,
     );
@@ -154,13 +164,18 @@ export class QuestionController {
     const result = await this.questionAdminService.bulkUpdateStatus(
       dto,
       buildCurrentUserEditorInfo(user),
+      buildApprovalActor(user),
     );
     const statusCode =
-      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+      ['async', 'approval'].includes(result.mode)
+        ? HttpStatus.ACCEPTED
+        : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Xử lý cập nhật trạng thái hàng loạt thành công',
+      result.mode === 'approval'
+        ? 'Đã gửi yêu cầu cập nhật trạng thái hàng loạt vào hàng chờ duyệt'
+        : 'Xử lý cập nhật trạng thái hàng loạt thành công',
       statusCode,
       req.url,
     );
@@ -175,14 +190,22 @@ export class QuestionController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
     @Body() dto: BulkDeleteQuestionRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.questionAdminService.bulkDelete(dto);
+    const result = await this.questionAdminService.bulkDelete(
+      dto,
+      buildApprovalActor(user),
+    );
     const statusCode =
-      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+      ['async', 'approval'].includes(result.mode)
+        ? HttpStatus.ACCEPTED
+        : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Xử lý xóa hàng loạt câu hỏi thành công',
+      result.mode === 'approval'
+        ? 'Đã gửi yêu cầu xóa hàng loạt câu hỏi vào hàng chờ duyệt'
+        : 'Xử lý xóa hàng loạt câu hỏi thành công',
       statusCode,
       req.url,
     );
@@ -417,8 +440,13 @@ export class QuestionController {
     @Req() req: Request,
     @Param('id') id: string,
     @Body() updateQuestionDto: UpdateQuestionDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.questionService.update(id, updateQuestionDto);
+    const result = await this.questionService.update(
+      id,
+      updateQuestionDto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật câu hỏi thành công',
@@ -432,8 +460,12 @@ export class QuestionController {
   @ApiOperation({ summary: 'Xóa câu hỏi' })
   @ApiParam({ name: 'id', description: 'ID của câu hỏi' })
   @ApiOkResponse({ description: 'Xóa thành công' })
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    await this.questionService.remove(id);
+  async remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @CurrentUser() user?: UserDto,
+  ) {
+    await this.questionService.remove(id, buildApprovalActor(user));
     return ApiResponse.success(
       null,
       'Xóa câu hỏi thành công',

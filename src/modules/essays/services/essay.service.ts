@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { isValidObjectId } from 'mongoose';
 
+import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
 import { EssayRepository } from '../repositories/essay.repository';
 import { EssayMapper } from '../mappers/essay.mapper';
 
@@ -16,20 +18,20 @@ import {
   EssayResponseDto,
   EssayCategoriesResponseDto,
 } from '../dto/response/essay.response.dto';
+import { EssayPayloadNormalizerService } from './essay-payload-normalizer.service';
 
 @Injectable()
 export class EssayService {
-  constructor(private readonly essayRepository: EssayRepository) {}
-
-  // ─── Helpers ─────────────────────────────────────────────
+  constructor(
+    private readonly essayRepository: EssayRepository,
+    private readonly essayNormalizer: EssayPayloadNormalizerService,
+  ) {}
 
   private validateObjectId(id: string): void {
     if (!isValidObjectId(id)) {
       throw new BadRequestException(`ID không hợp lệ: ${id}`);
     }
   }
-
-  // ─── Public Methods ──────────────────────────────────────
 
   async findAll(query: GetEssaysQueryDto): Promise<EssayResponseDto[]> {
     const { group, search } = query;
@@ -66,8 +68,13 @@ export class EssayService {
     return EssayMapper.toDto(essay);
   }
 
-  async create(dto: CreateEssayRequestDto): Promise<EssayResponseDto> {
-    const essay = await this.essayRepository.create(dto);
+  async create(
+    dto: CreateEssayRequestDto,
+    editorInfo?: CurrentUserEditorInfo | null,
+  ): Promise<EssayResponseDto> {
+    const payload = this.essayNormalizer.normalizeCreate(dto, editorInfo);
+    await this.ensureContentIsUnique(payload.content);
+    const essay = await this.essayRepository.create(payload);
 
     return EssayMapper.toDto(essay);
   }
@@ -75,10 +82,25 @@ export class EssayService {
   async update(
     id: string,
     dto: UpdateEssayRequestDto,
+    editorInfo?: CurrentUserEditorInfo | null,
   ): Promise<EssayResponseDto> {
     this.validateObjectId(id);
 
-    const essay = await this.essayRepository.update(id, dto);
+    const currentEssay = await this.essayRepository.findById(id);
+    if (!currentEssay) {
+      throw new NotFoundException(`Không tìm thấy bài luận với ID: ${id}`);
+    }
+
+    const payload = this.essayNormalizer.normalizeUpdate(
+      dto,
+      currentEssay,
+      editorInfo,
+    );
+    if (dto.content !== undefined) {
+      await this.ensureContentIsUnique(payload.content, id);
+    }
+
+    const essay = await this.essayRepository.update(id, payload);
 
     if (!essay) {
       throw new NotFoundException(`Không tìm thấy bài luận với ID: ${id}`);
@@ -99,5 +121,28 @@ export class EssayService {
     return {
       message: 'Xóa bài luận thành công',
     };
+  }
+
+  /**
+   * Kiểm tra trùng nội dung sau khi bỏ marker chú thích để tránh tạo hai câu tự luận giống nhau.
+   */
+  private async ensureContentIsUnique(
+    content: unknown,
+    excludeId?: string,
+  ): Promise<void> {
+    const incomingKey = this.essayNormalizer.buildDuplicateKey(content);
+    if (!incomingKey) return;
+
+    const candidates =
+      await this.essayRepository.findDuplicateCandidates(excludeId);
+    const duplicate = candidates.find(
+      (candidate) =>
+        this.essayNormalizer.buildDuplicateKey(candidate.content) ===
+        incomingKey,
+    );
+
+    if (duplicate) {
+      throw new ConflictException('Câu hỏi tự luận này đã tồn tại.');
+    }
   }
 }

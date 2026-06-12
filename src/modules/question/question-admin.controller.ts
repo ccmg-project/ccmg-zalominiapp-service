@@ -32,6 +32,7 @@ import { ApiResponse } from '../../common/response/api-response';
 import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CreateQuestionDto } from './dto/request/create-question.request.dto';
 import { CheckQuestionExistenceRequestDto } from './dto/request/question-admin.request.dto';
@@ -79,6 +80,7 @@ export class QuestionAdminController {
       category,
       dto,
       buildCurrentUserEditorInfo(user),
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,
@@ -188,6 +190,7 @@ export class QuestionAdminController {
       previewId: dto.previewId,
       async: dto.async,
       editorInfo: buildCurrentUserEditorInfo(user),
+      approvalActor: buildApprovalActor(user),
     });
     const statusCode =
       result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
@@ -196,6 +199,8 @@ export class QuestionAdminController {
       result,
       result.mode === 'async'
         ? 'Đã nhận yêu cầu xác nhận import. Hệ thống đang xử lý nền.'
+        : result.mode === 'approval'
+          ? 'Đã gửi các câu hỏi import vào hàng chờ duyệt'
         : 'Lưu câu hỏi import thành công',
       statusCode,
       req.url,
@@ -242,6 +247,7 @@ export class QuestionAdminController {
       questionId,
       dto,
       buildCurrentUserEditorInfo(user),
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,
@@ -302,20 +308,26 @@ export class QuestionAdminController {
     @Param('category') category: string,
     @Param('questionId') questionId: string,
     @Body() dto: SyncQuestionExamHistoryRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
     const result = await this.questionUsageService.syncExamHistories({
       category,
       questionId,
       async: dto.async,
+      approvalActor: buildApprovalActor(user),
     });
     const statusCode =
-      result.mode === 'async' ? HttpStatus.ACCEPTED : HttpStatus.OK;
+      ['async', 'approval'].includes(result.mode)
+        ? HttpStatus.ACCEPTED
+        : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
-      result.mode === 'async'
-        ? 'Đã nhận yêu cầu đồng bộ lịch sử thi. Hệ thống đang xử lý nền.'
-        : 'Đồng bộ snapshot câu hỏi vào lịch sử thi thành công',
+      result.mode === 'approval'
+        ? 'Đã gửi yêu cầu đồng bộ lịch sử thi vào hàng chờ duyệt'
+        : result.mode === 'async'
+          ? 'Đã nhận yêu cầu đồng bộ lịch sử thi. Hệ thống đang xử lý nền.'
+          : 'Đồng bộ snapshot câu hỏi vào lịch sử thi thành công',
       statusCode,
       req.url,
     );
@@ -351,10 +363,12 @@ export class QuestionAdminController {
     @Req() req: Request,
     @Param('category') category: string,
     @Param('questionId') questionId: string,
+    @CurrentUser() user?: UserDto,
   ) {
     const result = await this.questionAdminService.deleteByCategory(
       category,
       questionId,
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,

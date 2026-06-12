@@ -89,7 +89,7 @@ export class BulkActionJobStoreService {
   }
 
   /**
-   * Lấy job đúng module/action để tránh polling nhầm job của nghiệp vụ khác.
+   * Lấy đúng job theo module/action để tránh polling nhầm nghiệp vụ khác.
    */
   getJobForAction(input: {
     jobId: string;
@@ -151,7 +151,7 @@ export class BulkActionJobStoreService {
   }
 
   /**
-   * Cập nhật result cho các bước hậu xử lý, ví dụ commit audio sau khi job đã hoàn tất.
+   * Cập nhật result cho các bước hậu xử lý, ví dụ commit audio sau job.
    */
   updateResult(jobId: string, result: unknown): void {
     const job = this.getJob(jobId);
@@ -171,7 +171,7 @@ export class BulkActionJobStoreService {
   }
 
   /**
-   * Chuẩn hóa response job, tránh trả Map/object nội bộ.
+   * Chuẩn hóa response job, tránh trả Map hoặc object nội bộ.
    */
   toResponse(job: BulkActionJob) {
     return {

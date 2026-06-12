@@ -110,9 +110,7 @@ export class BannerRepository {
     id: string,
     data: Partial<Banner>,
   ): Promise<BannerDocument | null> {
-    return this.bannerModel
-      .findByIdAndUpdate(id, data, { new: true })
-      .exec();
+    return this.bannerModel.findByIdAndUpdate(id, data, { new: true }).exec();
   }
 
   /**

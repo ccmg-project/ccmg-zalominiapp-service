@@ -12,6 +12,13 @@ import {
   STORAGE_SERVICE,
   type IStorageService,
 } from '../../../common/storage/storage.interface';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import { CreateBannerRequestDto } from '../dto/create-banner.request.dto';
 import { QueryBannerRequestDto } from '../dto/query-banner.request.dto';
 import { UpdateBannerRequestDto } from '../dto/update-banner.request.dto';
@@ -27,6 +34,8 @@ import {
 export class BannerService {
   constructor(
     private readonly bannerRepository: BannerRepository,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
   ) {}
@@ -37,11 +46,21 @@ export class BannerService {
   async createBanner(
     dto: CreateBannerRequestDto,
     file: Express.Multer.File,
-  ): Promise<BannerDocument> {
+    requester?: ApprovalActor,
+  ): Promise<BannerDocument | Record<string, unknown>> {
     const data = await this.buildCreateData(dto);
     const imageUrl = await this.uploadBannerImage(file);
 
     try {
+      if (this.shouldQueueApproval()) {
+        return await this.approvalRequestService.createRequest({
+          module: ChangeModule.BANNER,
+          operation: ChangeOperation.CREATE,
+          payload: { ...data, imageUrl } as Record<string, unknown>,
+          requester: this.requireApprovalActor(requester),
+        });
+      }
+
       const banner = await this.bannerRepository.create({ ...data, imageUrl });
       await this.bannerRepository.normalizeOrders();
       return this.getBannerById(banner._id.toString());
@@ -62,7 +81,9 @@ export class BannerService {
   /**
    * Lấy danh sách banner cho màn quản trị.
    */
-  async getAllBanners(query?: QueryBannerRequestDto): Promise<BannerDocument[]> {
+  async getAllBanners(
+    query?: QueryBannerRequestDto,
+  ): Promise<BannerDocument[]> {
     return this.bannerRepository.findAll(query);
   }
 
@@ -110,7 +131,8 @@ export class BannerService {
     id: string,
     dto: UpdateBannerRequestDto,
     file?: Express.Multer.File,
-  ): Promise<BannerDocument> {
+    requester?: ApprovalActor,
+  ): Promise<BannerDocument | Record<string, unknown>> {
     this.ensureValidObjectId(id, 'ID banner không hợp lệ.');
 
     const existingBanner = await this.bannerRepository.findById(id);
@@ -133,6 +155,21 @@ export class BannerService {
     }
 
     this.ensureUpdateHasChanges(updateData);
+
+    if (this.shouldQueueApproval()) {
+      try {
+        return await this.approvalRequestService.createRequest({
+          module: ChangeModule.BANNER,
+          operation: ChangeOperation.UPDATE,
+          targetId: id,
+          payload: updateData as Record<string, unknown>,
+          requester: this.requireApprovalActor(requester),
+        });
+      } catch (error) {
+        await this.cleanupStorageUrl(uploadedImageUrl, 'ảnh banner mới');
+        throw error;
+      }
+    }
 
     let updated: BannerDocument | null;
     try {
@@ -168,17 +205,47 @@ export class BannerService {
   /**
    * Xóa banner và dọn ảnh S3 sau khi bản ghi đã được xóa khỏi database.
    */
-  async deleteBanner(id: string): Promise<void> {
-    this.ensureValidObjectId(id, 'ID banner không hợp lệ.');
+  async deleteBanner(
+    id: string,
+    requester?: ApprovalActor,
+  ): Promise<void | Record<string, unknown>> {
+    this.ensureValidObjectId(id, 'ID banner kh?ng h?p l?.');
+
+    if (this.shouldQueueApproval()) {
+      await this.getBannerById(id);
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.BANNER,
+        operation: ChangeOperation.DELETE,
+        targetId: id,
+        requester: this.requireApprovalActor(requester),
+      });
+    }
 
     const deleted = await this.bannerRepository.delete(id);
     if (!deleted) {
-      throw new NotFoundException('Không tìm thấy banner.');
+      throw new NotFoundException('Kh?ng t?m th?y banner.');
     }
 
-    // Cleanup file là tác vụ phụ, không rollback dữ liệu khi S3 tạm thời lỗi.
-    await this.cleanupStorageUrl(deleted.imageUrl, 'ảnh banner');
+    // Cleanup file l? t?c v? ph?, kh?ng rollback d? li?u khi S3 t?m th?i l?i.
+    await this.cleanupStorageUrl(deleted.imageUrl, '?nh banner');
     await this.bannerRepository.normalizeOrders();
+  }
+
+  /**
+   * Ki?m tra banner c? ?ang b?t lu?ng approval hay kh?ng.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.BANNER);
+  }
+
+  /**
+   * B?t bu?c c? actor ?? audit request approval.
+   */
+  private requireApprovalActor(requester?: ApprovalActor): ApprovalActor {
+    if (!requester) {
+      throw new BadRequestException('Thi?u th?ng tin ng??i t?o y?u c?u duy?t.');
+    }
+    return requester;
   }
 
   /**
@@ -273,7 +340,10 @@ export class BannerService {
     const nextEndDate = hasEndDate ? data.endDate : current.endDate;
     this.ensureDateRangeValid(nextStartDate ?? null, nextEndDate ?? null);
 
-    if (hasStartDate && this.isDifferentDate(current.startDate, data.startDate)) {
+    if (
+      hasStartDate &&
+      this.isDifferentDate(current.startDate, data.startDate)
+    ) {
       data.autoStartExecutedAt = null;
     }
     if (hasEndDate && this.isDifferentDate(current.endDate, data.endDate)) {
@@ -378,7 +448,10 @@ export class BannerService {
   /**
    * Kiểm tra khoảng thời gian hiệu lực để endDate luôn sau startDate.
    */
-  private ensureDateRangeValid(startDate: Date | null, endDate: Date | null): void {
+  private ensureDateRangeValid(
+    startDate: Date | null,
+    endDate: Date | null,
+  ): void {
     if (startDate && endDate && endDate.getTime() <= startDate.getTime()) {
       throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu.');
     }
@@ -392,7 +465,9 @@ export class BannerService {
     if (Number.isInteger(parsed) && parsed >= 0) return parsed;
     if (fallback !== null) return fallback;
 
-    throw new BadRequestException('Thứ tự hiển thị phải là số nguyên từ 0 trở lên.');
+    throw new BadRequestException(
+      'Thứ tự hiển thị phải là số nguyên từ 0 trở lên.',
+    );
   }
 
   /**

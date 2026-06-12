@@ -2,6 +2,34 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Expose, Transform } from 'class-transformer';
 import { ExamCategory } from 'src/modules/exams/schemas/exam.schema';
 
+export class EssayAnnotationResponseDto {
+  @ApiProperty({ description: 'Thuật ngữ được chú thích' })
+  term: string;
+
+  @ApiProperty({ description: 'ID thuật ngữ trong từ điển' })
+  dictionaryId: string;
+
+  @ApiProperty({ description: 'Vị trí bắt đầu trong content' })
+  startIndex: number;
+
+  @ApiProperty({ description: 'Vị trí kết thúc trong content' })
+  endIndex: number;
+
+  @ApiProperty({ description: 'Vùng dữ liệu được chú thích', example: 'content' })
+  field: string;
+}
+
+export class EssayEditorResponseDto {
+  @ApiProperty({ description: 'ID người chỉnh sửa' })
+  id: string;
+
+  @ApiProperty({ description: 'Tên đăng nhập người chỉnh sửa' })
+  username: string;
+
+  @ApiProperty({ description: 'Tên hiển thị người chỉnh sửa' })
+  displayName: string;
+}
+
 export class EssayResponseDto {
   @ApiProperty({
     description: 'ID bài luận',
@@ -33,6 +61,14 @@ export class EssayResponseDto {
   @Expose()
   category: ExamCategory;
 
+  @ApiPropertyOptional({
+    description: 'Số chuyên đề của câu tự luận',
+    example: 3,
+    nullable: true,
+  })
+  @Expose()
+  topicNumber: number | null;
+
   @ApiProperty({
     description: 'Danh sách từ khóa',
     type: [String],
@@ -54,6 +90,28 @@ export class EssayResponseDto {
   })
   @Expose()
   isLawUpdating: boolean;
+
+  @ApiProperty({
+    description: 'Câu tự luận ưu tiên',
+    example: false,
+  })
+  @Expose()
+  isPriority: boolean;
+
+  @ApiProperty({
+    description: 'Danh sách chú thích thuật ngữ trong nội dung',
+    type: [EssayAnnotationResponseDto],
+  })
+  @Expose()
+  annotations: EssayAnnotationResponseDto[];
+
+  @ApiPropertyOptional({
+    description: 'Người chỉnh sửa gần nhất',
+    type: EssayEditorResponseDto,
+    nullable: true,
+  })
+  @Expose()
+  lastEditedBy: EssayEditorResponseDto | null;
 
   @ApiProperty({
     description: 'Thời gian tạo',

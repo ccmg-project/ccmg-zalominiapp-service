@@ -24,6 +24,7 @@ import { QuestionUsageService } from './services/question-usage.service';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { TtsAbbreviationsModule } from '../tts-abbreviations/tts-abbreviations.module';
 import { DictionariesModule } from '../dictionaries/dictionaries.module';
+import { ApprovalModule } from '../approval/approval.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { DictionariesModule } from '../dictionaries/dictionaries.module';
     ConfigModule,
     TtsAbbreviationsModule,
     DictionariesModule,
+    ApprovalModule,
   ],
   controllers: [QuestionController, QuestionAdminController],
   providers: [

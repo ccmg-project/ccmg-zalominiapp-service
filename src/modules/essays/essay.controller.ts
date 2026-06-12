@@ -37,12 +37,15 @@ import { IsPublic } from 'src/modules/auth/decorators/is-public.decorator';
 import { ApiResponse } from 'src/common/response/api-response';
 import { GetEssaysQueryDto } from './dto/request/query-essay.request.dto';
 import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 
 @ApiTags('Essays')
 @ApiBearerAuth()
 @Controller('v1/essays')
 export class EssayController {
-  constructor(private readonly essayService: EssayService) { }
+  constructor(private readonly essayService: EssayService) {}
 
   // ─────────────────────────────────────────────────────────────────────────────
   // GET /v1/essays/category   ← must be BEFORE /:essayId to avoid route conflict
@@ -206,8 +209,15 @@ export class EssayController {
   @ApiBadRequestResponse({ description: 'Dữ liệu không hợp lệ' })
   @ApiUnauthorizedResponse({ description: 'Chưa xác thực' })
   @ApiForbiddenResponse({ description: 'Không có quyền thực hiện' })
-  async create(@Req() req: Request, @Body() dto: CreateEssayRequestDto) {
-    const result = await this.essayService.create(dto);
+  async create(
+    @Req() req: Request,
+    @CurrentUser() user: UserDto,
+    @Body() dto: CreateEssayRequestDto,
+  ) {
+    const result = await this.essayService.create(
+      dto,
+      buildCurrentUserEditorInfo(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo bài luận thành công',
@@ -242,10 +252,15 @@ export class EssayController {
   @ApiForbiddenResponse({ description: 'Không có quyền thực hiện' })
   async update(
     @Req() req: Request,
+    @CurrentUser() user: UserDto,
     @Param('id') id: string,
     @Body() dto: UpdateEssayRequestDto,
   ) {
-    const result = await this.essayService.update(id, dto);
+    const result = await this.essayService.update(
+      id,
+      dto,
+      buildCurrentUserEditorInfo(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật bài luận thành công',

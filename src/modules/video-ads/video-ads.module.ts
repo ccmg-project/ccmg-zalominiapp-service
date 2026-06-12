@@ -4,9 +4,11 @@ import { VideoAdsController } from './video-ads.controller';
 import { VideoAdsService } from './services/video-ads.service';
 import { VideoAdRepository } from './repositories/video-ad.repository';
 import { VideoAd, VideoAdSchema } from './schemas/video-ad.schema';
+import { ApprovalModule } from '../approval/approval.module';
 
 @Module({
   imports: [
+    ApprovalModule,
     MongooseModule.forFeature([{ name: VideoAd.name, schema: VideoAdSchema }]),
   ],
   controllers: [VideoAdsController],

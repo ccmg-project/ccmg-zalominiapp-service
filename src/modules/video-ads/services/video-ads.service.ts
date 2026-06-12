@@ -22,11 +22,20 @@ import {
   STORAGE_SERVICE,
   type IStorageService,
 } from '../../../common/storage/storage.interface';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 
 @Injectable()
 export class VideoAdsService {
   constructor(
     private readonly videoAdRepository: VideoAdRepository,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
   ) {}
@@ -37,10 +46,12 @@ export class VideoAdsService {
   async create(
     dto: CreateVideoAdRequestDto,
     file?: Express.Multer.File,
-  ): Promise<VideoAdDocument> {
+    requester?: ApprovalActor,
+  ): Promise<VideoAdDocument | Record<string, unknown>> {
     const data = await this.buildCreateData(dto);
     const uploadedVideoUrl = file ? await this.uploadVideo(file) : undefined;
-    const videoUrl = uploadedVideoUrl || this.normalizeOptionalText(dto.videoUrl);
+    const videoUrl =
+      uploadedVideoUrl || this.normalizeOptionalText(dto.videoUrl);
 
     if (!videoUrl) {
       await this.cleanupStorageUrl(uploadedVideoUrl, 'video quảng cáo mới');
@@ -48,6 +59,15 @@ export class VideoAdsService {
     }
 
     try {
+      if (this.shouldQueueApproval()) {
+        return await this.approvalRequestService.createRequest({
+          module: ChangeModule.VIDEO_AD,
+          operation: ChangeOperation.CREATE,
+          payload: { ...data, videoUrl } as Record<string, unknown>,
+          requester: this.requireApprovalActor(requester),
+        });
+      }
+
       return await this.videoAdRepository.create({
         ...data,
         videoUrl,
@@ -117,7 +137,8 @@ export class VideoAdsService {
     id: string,
     dto: UpdateVideoAdRequestDto,
     file?: Express.Multer.File,
-  ): Promise<VideoAdDocument> {
+    requester?: ApprovalActor,
+  ): Promise<VideoAdDocument | Record<string, unknown>> {
     this.ensureValidObjectId(id, 'ID video quảng cáo không hợp lệ.');
 
     const existingVideoAd = await this.videoAdRepository.findById(id);
@@ -136,6 +157,21 @@ export class VideoAdsService {
 
     this.ensureNonEmptyUpdate(data, uploadedVideoUrl);
 
+    if (this.shouldQueueApproval()) {
+      try {
+        return await this.approvalRequestService.createRequest({
+          module: ChangeModule.VIDEO_AD,
+          operation: ChangeOperation.UPDATE,
+          targetId: id,
+          payload: data as Record<string, unknown>,
+          requester: this.requireApprovalActor(requester),
+        });
+      } catch (error) {
+        await this.cleanupStorageUrl(uploadedVideoUrl, 'video quảng cáo mới');
+        throw error;
+      }
+    }
+
     let updated: VideoAdDocument | null;
     try {
       updated = await this.videoAdRepository.update(id, data);
@@ -152,7 +188,10 @@ export class VideoAdsService {
 
     // File cũ chỉ xóa sau khi DB đã chuyển sang URL mới để tránh mất dữ liệu khi update lỗi.
     if (uploadedVideoUrl && existingVideoAd.videoUrl !== updated.videoUrl) {
-      await this.cleanupStorageUrl(existingVideoAd.videoUrl, 'video quảng cáo cũ');
+      await this.cleanupStorageUrl(
+        existingVideoAd.videoUrl,
+        'video quảng cáo cũ',
+      );
     }
 
     return updated;
@@ -161,19 +200,49 @@ export class VideoAdsService {
   /**
    * Xóa video quảng cáo và dọn file S3 liên quan sau khi DB delete thành công.
    */
-  async remove(id: string): Promise<VideoAdDocument> {
-    this.ensureValidObjectId(id, 'ID video quảng cáo không hợp lệ.');
+  async remove(
+    id: string,
+    requester?: ApprovalActor,
+  ): Promise<VideoAdDocument | Record<string, unknown>> {
+    this.ensureValidObjectId(id, 'ID video qu?ng c?o kh?ng h?p l?.');
+
+    if (this.shouldQueueApproval()) {
+      await this.findOne(id);
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.VIDEO_AD,
+        operation: ChangeOperation.DELETE,
+        targetId: id,
+        requester: this.requireApprovalActor(requester),
+      });
+    }
 
     const videoAd = await this.videoAdRepository.delete(id);
     if (!videoAd) {
-      throw new NotFoundException('Không tìm thấy video quảng cáo.');
+      throw new NotFoundException('Kh?ng t?m th?y video qu?ng c?o.');
     }
 
-    // Cleanup file là tác vụ phụ, không rollback dữ liệu khi S3 tạm thời lỗi.
-    await this.cleanupStorageUrl(videoAd.videoUrl, 'video quảng cáo');
+    // Cleanup file l? t?c v? ph?, kh?ng rollback d? li?u khi S3 t?m th?i l?i.
+    await this.cleanupStorageUrl(videoAd.videoUrl, 'video qu?ng c?o');
     await this.videoAdRepository.normalizeOrders();
 
     return videoAd;
+  }
+
+  /**
+   * Ki?m tra video ads c? ?ang b?t lu?ng approval hay kh?ng.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.VIDEO_AD);
+  }
+
+  /**
+   * B?t bu?c c? actor ?? audit request approval.
+   */
+  private requireApprovalActor(requester?: ApprovalActor): ApprovalActor {
+    if (!requester) {
+      throw new BadRequestException('Thi?u th?ng tin ng??i t?o y?u c?u duy?t.');
+    }
+    return requester;
   }
 
   /**
@@ -244,7 +313,10 @@ export class VideoAdsService {
     const hasStartDate = dto.startDate !== undefined;
     const hasEndDate = dto.endDate !== undefined;
     if (hasStartDate) {
-      data.startDate = this.normalizeDate(dto.startDate, current.startDate ?? new Date());
+      data.startDate = this.normalizeDate(
+        dto.startDate,
+        current.startDate ?? new Date(),
+      );
     }
     if (hasEndDate) {
       data.endDate = this.normalizeDate(dto.endDate, null);
@@ -254,7 +326,10 @@ export class VideoAdsService {
     const nextEndDate = hasEndDate ? data.endDate : current.endDate;
     this.ensureDateRangeValid(nextStartDate ?? null, nextEndDate ?? null);
 
-    if (hasStartDate && this.isDifferentDate(current.startDate, data.startDate)) {
+    if (
+      hasStartDate &&
+      this.isDifferentDate(current.startDate, data.startDate)
+    ) {
       data.autoStartExecutedAt = null;
     }
     if (hasEndDate && this.isDifferentDate(current.endDate, data.endDate)) {
@@ -337,7 +412,10 @@ export class VideoAdsService {
   /**
    * Kiểm tra khoảng thời gian hiệu lực để endDate luôn sau startDate.
    */
-  private ensureDateRangeValid(startDate: Date | null, endDate: Date | null): void {
+  private ensureDateRangeValid(
+    startDate: Date | null,
+    endDate: Date | null,
+  ): void {
     if (startDate && endDate && endDate.getTime() <= startDate.getTime()) {
       throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu.');
     }
@@ -350,7 +428,9 @@ export class VideoAdsService {
     const parsed = Number.parseInt(String(value), 10);
     if (Number.isInteger(parsed) && parsed >= 0) return parsed;
     if (fallback !== null) return fallback;
-    throw new BadRequestException('Thứ tự hiển thị phải là số nguyên từ 0 trở lên.');
+    throw new BadRequestException(
+      'Thứ tự hiển thị phải là số nguyên từ 0 trở lên.',
+    );
   }
 
   /**
@@ -380,7 +460,9 @@ export class VideoAdsService {
     uploadedVideoUrl?: string,
   ): void {
     if (Object.keys(data).length === 0 && !uploadedVideoUrl) {
-      throw new BadRequestException('Vui lòng nhập ít nhất một trường cần cập nhật.');
+      throw new BadRequestException(
+        'Vui lòng nhập ít nhất một trường cần cập nhật.',
+      );
     }
   }
 

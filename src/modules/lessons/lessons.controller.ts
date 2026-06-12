@@ -20,6 +20,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiResponse } from '../../common/response/api-response';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CreateLessonRequestDto } from './dto/request/create-lesson.request.dto';
 import { LessonQueryRequestDto } from './dto/request/lesson-query.request.dto';
@@ -98,8 +101,14 @@ export class LessonController {
     @Param('category') category: string,
     @Param('topicId') topicId: string,
     @Body() dto: CreateLessonRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.lessonService.createLesson(category, topicId, dto);
+    const result = await this.lessonService.createLesson(
+      category,
+      topicId,
+      dto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo bài học thành công',
@@ -121,8 +130,9 @@ export class LessonController {
     @Param('topicId') topicId: string,
     @Param('lessonId') lessonId: string,
     @Body() dto: UpdateLessonRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    return this.updateResponse(req, category, topicId, lessonId, dto);
+    return this.updateResponse(req, category, topicId, lessonId, dto, user);
   }
 
   /**
@@ -138,8 +148,9 @@ export class LessonController {
     @Param('topicId') topicId: string,
     @Param('lessonId') lessonId: string,
     @Body() dto: UpdateLessonRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    return this.updateResponse(req, category, topicId, lessonId, dto);
+    return this.updateResponse(req, category, topicId, lessonId, dto, user);
   }
 
   /**
@@ -154,11 +165,13 @@ export class LessonController {
     @Param('category') category: string,
     @Param('topicId') topicId: string,
     @Param('lessonId') lessonId: string,
+    @CurrentUser() user?: UserDto,
   ) {
     const result = await this.lessonService.deleteLesson(
       category,
       topicId,
       lessonId,
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,
@@ -177,12 +190,14 @@ export class LessonController {
     topicId: string,
     lessonId: string,
     dto: UpdateLessonRequestDto,
+    user?: UserDto,
   ) {
     const result = await this.lessonService.updateLesson(
       category,
       topicId,
       lessonId,
       dto,
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,

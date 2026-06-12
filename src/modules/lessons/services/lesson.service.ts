@@ -9,6 +9,13 @@ import {
   normalizeMultilineContent,
   normalizeQuestionContent,
 } from '../../../common/utils/text-sanitizer.util';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { TopicRepository, TopicResponse } from '../../topics/repositories/topic.repository';
 import { CreateLessonRequestDto } from '../dto/request/create-lesson.request.dto';
@@ -22,6 +29,8 @@ export class LessonService {
   constructor(
     private readonly lessonRepository: LessonRepository,
     private readonly topicRepository: TopicRepository,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
   ) {}
 
   /**
@@ -164,7 +173,8 @@ export class LessonService {
     categoryParam: string,
     topicId: string,
     dto: CreateLessonRequestDto,
-  ): Promise<LessonDto> {
+    approvalActor?: ApprovalActor,
+  ): Promise<LessonDto | Record<string, unknown>> {
     const category = this.validateCategory(categoryParam);
     await this.getTopicOrThrow(category, topicId);
 
@@ -181,7 +191,7 @@ export class LessonService {
       );
     }
 
-    const created = await this.lessonRepository.create({
+    const payload = {
       lessonName,
       order: finalOrder,
       topicId: new Types.ObjectId(topicId),
@@ -189,7 +199,20 @@ export class LessonService {
       description: normalizeMultilineContent(dto.description),
       content: normalizeHtmlContent(dto.content),
       imageUrl: dto.imageUrl,
-    });
+    };
+
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.LESSON,
+        operation: ChangeOperation.CREATE,
+        category,
+        topicId,
+        payload: { ...payload, topicId },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
+    const created = await this.lessonRepository.create(payload);
 
     return this.mapLesson(created);
   }
@@ -202,7 +225,8 @@ export class LessonService {
     topicId: string,
     lessonId: string,
     dto: UpdateLessonRequestDto,
-  ): Promise<LessonDto> {
+    approvalActor?: ApprovalActor,
+  ): Promise<LessonDto | Record<string, unknown>> {
     const category = this.validateCategory(categoryParam);
     this.assertUpdatePayload(dto);
     await this.getTopicOrThrow(category, topicId);
@@ -243,6 +267,18 @@ export class LessonService {
       updateData.imageUrl = dto.imageUrl;
     }
 
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.LESSON,
+        operation: ChangeOperation.UPDATE,
+        category,
+        topicId,
+        targetId: lessonId,
+        payload: { ...updateData, topicId, category } as Record<string, unknown>,
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     const updated = await this.lessonRepository.updateById(lessonId, updateData);
     if (!updated) {
       throw new NotFoundException('Không tìm thấy bài học.');
@@ -258,10 +294,23 @@ export class LessonService {
     categoryParam: string,
     topicId: string,
     lessonId: string,
-  ): Promise<{ deleted: true }> {
+    approvalActor?: ApprovalActor,
+  ): Promise<{ deleted: true } | Record<string, unknown>> {
     const category = this.validateCategory(categoryParam);
     await this.getTopicOrThrow(category, topicId);
     await this.getLessonOrThrow(category, topicId, lessonId);
+
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.LESSON,
+        operation: ChangeOperation.DELETE,
+        category,
+        topicId,
+        targetId: lessonId,
+        payload: { deleted: true, topicId, category },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
 
     const deleted = await this.lessonRepository.deleteById(lessonId);
     if (!deleted) {
@@ -269,5 +318,22 @@ export class LessonService {
     }
 
     return { deleted: true };
+  }
+
+  /**
+   * Kiểm tra lesson có đang dùng luồng approval hay không.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.LESSON);
+  }
+
+  /**
+   * Bắt buộc có thông tin người thao tác để lưu audit request approval.
+   */
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor) {
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
+    }
+    return actor;
   }
 }

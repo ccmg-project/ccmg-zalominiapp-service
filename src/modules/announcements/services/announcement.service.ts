@@ -5,6 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Types } from 'mongoose';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import { AnnouncementRepository } from '../repositories/announcement.repository';
 import {
   Announcement,
@@ -21,7 +28,11 @@ import { ReorderAnnouncementsRequestDto } from '../dto/request/reorder-announcem
 
 @Injectable()
 export class AnnouncementService {
-  constructor(private readonly announcementRepository: AnnouncementRepository) {}
+  constructor(
+    private readonly announcementRepository: AnnouncementRepository,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
+  ) {}
 
   /**
    * Lấy danh sách thông báo đang hiệu lực cho client.
@@ -80,8 +91,20 @@ export class AnnouncementService {
   /**
    * Tạo thông báo mới với default tương thích admin BE cũ.
    */
-  async create(dto: CreateAnnouncementRequestDto): Promise<AnnouncementDocument> {
+  async create(
+    dto: CreateAnnouncementRequestDto,
+    requester?: ApprovalActor,
+  ): Promise<AnnouncementDocument | Record<string, unknown>> {
     const data = await this.buildCreateData(dto);
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.ANNOUNCEMENT,
+        operation: ChangeOperation.CREATE,
+        payload: data as Record<string, unknown>,
+        requester: this.requireApprovalActor(requester),
+      });
+    }
+
     const announcement = await this.announcementRepository.create(data);
 
     // Chuẩn hóa order sau khi tạo để dữ liệu cũ bị lệch không làm hở thứ tự.
@@ -95,7 +118,8 @@ export class AnnouncementService {
   async update(
     id: string,
     dto: UpdateAnnouncementRequestDto,
-  ): Promise<AnnouncementDocument> {
+    requester?: ApprovalActor,
+  ): Promise<AnnouncementDocument | Record<string, unknown>> {
     this.ensureValidObjectId(id, 'ID thông báo không hợp lệ.');
 
     const current = await this.announcementRepository.findById(id);
@@ -105,6 +129,16 @@ export class AnnouncementService {
 
     const data = await this.buildUpdateData(id, current, dto);
     this.ensureNonEmptyUpdate(data);
+
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.ANNOUNCEMENT,
+        operation: ChangeOperation.UPDATE,
+        targetId: id,
+        payload: data as Record<string, unknown>,
+        requester: this.requireApprovalActor(requester),
+      });
+    }
 
     const updated = await this.announcementRepository.update(id, data);
     if (!updated) {
@@ -141,7 +175,8 @@ export class AnnouncementService {
     const updatedCount = await this.announcementRepository.bulkUpdateOrders(
       dto.updates,
     );
-    const normalizedResult = await this.announcementRepository.normalizeOrders();
+    const normalizedResult =
+      await this.announcementRepository.normalizeOrders();
 
     return {
       updatedCount,
@@ -153,12 +188,25 @@ export class AnnouncementService {
   /**
    * Xóa thông báo và chuẩn hóa lại thứ tự hiển thị.
    */
-  async remove(id: string): Promise<void> {
-    this.ensureValidObjectId(id, 'ID thông báo không hợp lệ.');
+  async remove(
+    id: string,
+    requester?: ApprovalActor,
+  ): Promise<void | Record<string, unknown>> {
+    this.ensureValidObjectId(id, 'ID th?ng b?o kh?ng h?p l?.');
+
+    if (this.shouldQueueApproval()) {
+      await this.findOne(id);
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.ANNOUNCEMENT,
+        operation: ChangeOperation.DELETE,
+        targetId: id,
+        requester: this.requireApprovalActor(requester),
+      });
+    }
 
     const deleted = await this.announcementRepository.delete(id);
     if (!deleted) {
-      throw new NotFoundException('Không tìm thấy thông báo.');
+      throw new NotFoundException('Kh?ng t?m th?y th?ng b?o.');
     }
 
     await this.announcementRepository.normalizeOrders();
@@ -167,6 +215,23 @@ export class AnnouncementService {
   /**
    * Chuẩn hóa dữ liệu tạo mới và kiểm tra trùng tiêu đề.
    */
+  /**
+   * Ki?m tra announcement c? ?ang b?t lu?ng approval hay kh?ng.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.ANNOUNCEMENT);
+  }
+
+  /**
+   * B?t bu?c c? actor ?? audit request approval.
+   */
+  private requireApprovalActor(requester?: ApprovalActor): ApprovalActor {
+    if (!requester) {
+      throw new BadRequestException('Thi?u th?ng tin ng??i t?o y?u c?u duy?t.');
+    }
+    return requester;
+  }
+
   private async buildCreateData(
     dto: CreateAnnouncementRequestDto,
   ): Promise<Partial<Announcement>> {
@@ -227,7 +292,10 @@ export class AnnouncementService {
     const hasStartDate = dto.startDate !== undefined;
     const hasEndDate = dto.endDate !== undefined;
     if (hasStartDate) {
-      data.startDate = this.normalizeDate(dto.startDate, current.startDate ?? new Date());
+      data.startDate = this.normalizeDate(
+        dto.startDate,
+        current.startDate ?? new Date(),
+      );
     }
     if (hasEndDate) {
       data.endDate = this.normalizeDate(dto.endDate, null);
@@ -237,7 +305,10 @@ export class AnnouncementService {
     const nextEndDate = hasEndDate ? data.endDate : current.endDate;
     this.ensureDateRangeValid(nextStartDate ?? null, nextEndDate ?? null);
 
-    if (hasStartDate && this.isDifferentDate(current.startDate, data.startDate)) {
+    if (
+      hasStartDate &&
+      this.isDifferentDate(current.startDate, data.startDate)
+    ) {
       data.autoStartExecutedAt = null;
     }
     if (hasEndDate && this.isDifferentDate(current.endDate, data.endDate)) {
@@ -264,7 +335,9 @@ export class AnnouncementService {
       return announcements.filter((item) => item.endDate && item.endDate < now);
     }
 
-    return announcements.filter((item) => item.status === AnnouncementStatus.INACTIVE);
+    return announcements.filter(
+      (item) => item.status === AnnouncementStatus.INACTIVE,
+    );
   }
 
   /**
@@ -334,7 +407,10 @@ export class AnnouncementService {
   /**
    * Kiểm tra khoảng thời gian hiệu lực để endDate luôn sau startDate.
    */
-  private ensureDateRangeValid(startDate: Date | null, endDate: Date | null): void {
+  private ensureDateRangeValid(
+    startDate: Date | null,
+    endDate: Date | null,
+  ): void {
     if (startDate && endDate && endDate.getTime() <= startDate.getTime()) {
       throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu.');
     }
@@ -347,7 +423,9 @@ export class AnnouncementService {
     const parsed = Number.parseInt(String(value), 10);
     if (Number.isInteger(parsed) && parsed >= 0) return parsed;
     if (fallback !== null) return fallback;
-    throw new BadRequestException('Thứ tự hiển thị phải là số nguyên từ 0 trở lên.');
+    throw new BadRequestException(
+      'Thứ tự hiển thị phải là số nguyên từ 0 trở lên.',
+    );
   }
 
   /**
@@ -374,7 +452,9 @@ export class AnnouncementService {
    */
   private ensureNonEmptyUpdate(data: Partial<Announcement>): void {
     if (Object.keys(data).length === 0) {
-      throw new BadRequestException('Vui lòng nhập ít nhất một trường cần cập nhật.');
+      throw new BadRequestException(
+        'Vui lòng nhập ít nhất một trường cần cập nhật.',
+      );
     }
   }
 

@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import {
@@ -6,6 +11,13 @@ import {
   STORAGE_SERVICE,
 } from '../../../common/storage/storage.interface';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import {
   QuestionAnnotationField,
   QuestionDocument,
@@ -33,6 +45,8 @@ export class QuestionService {
   constructor(
     private readonly questionRepository: QuestionRepository,
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
   ) {}
@@ -40,7 +54,20 @@ export class QuestionService {
   /**
    * Tạo câu hỏi theo API `/v1/questions`, dùng cùng rule chuẩn hóa với API admin.
    */
-  async create(createQuestionDto: CreateQuestionDto): Promise<QuestionResponse> {
+  async create(
+    createQuestionDto: CreateQuestionDto,
+    approvalActor?: ApprovalActor,
+  ): Promise<QuestionResponse> {
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.QUESTION,
+        operation: ChangeOperation.CREATE,
+        category: createQuestionDto.category,
+        payload: createQuestionDto as unknown as Record<string, unknown>,
+        requester: this.requireApprovalActor(approvalActor),
+      }) as Promise<QuestionResponse>;
+    }
+
     const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
       createQuestionDto,
       {
@@ -125,8 +152,20 @@ export class QuestionService {
   async update(
     id: string,
     updateQuestionDto: UpdateQuestionDto,
+    approvalActor?: ApprovalActor,
   ): Promise<QuestionResponse> {
     const existingQuestion = await this.getQuestionOrThrow(id);
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.QUESTION,
+        operation: ChangeOperation.UPDATE,
+        category: existingQuestion.category,
+        targetId: id,
+        payload: updateQuestionDto as unknown as Record<string, unknown>,
+        requester: this.requireApprovalActor(approvalActor),
+      }) as Promise<QuestionResponse>;
+    }
+
     const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
       updateQuestionDto,
       {
@@ -148,8 +187,23 @@ export class QuestionService {
   /**
    * Xóa theo API hiện tại của BE chủ.
    */
-  async remove(id: string): Promise<QuestionDocument> {
+  async remove(
+    id: string,
+    approvalActor?: ApprovalActor,
+  ): Promise<QuestionDocument | QuestionResponse> {
     this.assertValidObjectId(id);
+    if (this.shouldQueueApproval()) {
+      const existingQuestion = await this.getQuestionOrThrow(id);
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.QUESTION,
+        operation: ChangeOperation.DELETE,
+        category: existingQuestion.category,
+        targetId: id,
+        payload: { deleted: true },
+        requester: this.requireApprovalActor(approvalActor),
+      }) as Promise<QuestionResponse>;
+    }
+
     const deletedQuestion = await this.questionRepository.delete(id);
     if (!deletedQuestion) {
       throw new NotFoundException('Không tìm thấy câu hỏi.');
@@ -215,6 +269,19 @@ export class QuestionService {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('Không tìm thấy câu hỏi.');
     }
+  }
+
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.QUESTION);
+  }
+
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor?.id || !actor?.username) {
+      throw new BadRequestException(
+        'Thiếu thông tin người tạo yêu cầu duyệt.',
+      );
+    }
+    return actor;
   }
 
   /**

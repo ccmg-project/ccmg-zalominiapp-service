@@ -20,6 +20,21 @@ class Annotation {
 
   @Prop({ default: 'content' })
   field: string;
+
+  @Prop({ type: Number, default: null })
+  optionIndex?: number | null;
+}
+
+@Schema({ _id: false })
+class EssayLastEditedBy {
+  @Prop({ default: '' })
+  id: string;
+
+  @Prop({ default: '' })
+  username: string;
+
+  @Prop({ default: '' })
+  displayName: string;
 }
 
 @Schema({ timestamps: true })
@@ -38,6 +53,9 @@ export class Essay {
   })
   category: ExamCategory;
 
+  @Prop({ type: Number, default: null, min: 1, max: 14, index: true })
+  topicNumber: number | null;
+
   @Prop({ type: [String], default: [] })
   keywords: string[];
 
@@ -51,6 +69,12 @@ export class Essay {
   isLawUpdating: boolean;
 
   @Prop({ default: false })
+  isPriority: boolean;
+
+  @Prop({ type: EssayLastEditedBy, default: null })
+  lastEditedBy: EssayLastEditedBy | null;
+
+  @Prop({ default: false })
   isDeleted: boolean;
 
   @Prop({ type: Date, default: null })
@@ -62,5 +86,5 @@ export class Essay {
 
 export const EssaySchema = SchemaFactory.createForClass(Essay);
 
-// Full-text search index
+// Tạo text index để tìm kiếm nhanh theo nội dung và từ khóa.
 EssaySchema.index({ content: 'text', keywords: 'text' });

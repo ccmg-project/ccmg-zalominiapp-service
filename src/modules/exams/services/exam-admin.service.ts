@@ -14,6 +14,13 @@ import {
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
 import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+import {
   Question,
   QuestionDocument,
   QuestionStatus,
@@ -53,6 +60,8 @@ export class ExamAdminService {
     private readonly examRepository: ExamRepository,
     private readonly compositionRuleService: ExamCompositionRuleService,
     private readonly bulkActionJobStore: BulkActionJobStoreService,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
     @InjectModel(Question.name)
     private readonly questionModel: Model<QuestionDocument>,
   ) {}
@@ -115,11 +124,22 @@ export class ExamAdminService {
   async createMultipleChoiceExam(
     category: string,
     dto: CreateAdminExamRequestDto,
+    approvalActor?: ApprovalActor,
   ) {
     const normalizedCategory = this.normalizeCategory(category);
     const payload = await this.buildExamPayload(normalizedCategory, dto);
 
     await this.ensureNameIsUnique(payload.name, normalizedCategory);
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.EXAM,
+        operation: ChangeOperation.CREATE,
+        category: normalizedCategory,
+        payload: this.toApprovalPayload(payload),
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     const exam = await this.examRepository.createAdminExam(payload);
 
     return this.mapExam(exam);
@@ -132,12 +152,25 @@ export class ExamAdminService {
     category: string,
     examId: string,
     dto: CreateAdminExamRequestDto,
+    approvalActor?: ApprovalActor,
   ) {
     const normalizedCategory = this.normalizeCategory(category);
     this.assertValidObjectId(examId, 'ID bộ đề không hợp lệ.');
 
+    await this.getMultipleChoiceExam(normalizedCategory, examId);
+
     const payload = await this.buildExamPayload(normalizedCategory, dto);
     await this.ensureNameIsUnique(payload.name, normalizedCategory, examId);
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.EXAM,
+        operation: ChangeOperation.UPDATE,
+        category: normalizedCategory,
+        targetId: examId,
+        payload: this.toApprovalPayload(payload),
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
 
     const exam = await this.examRepository.updateByCategoryAndId(
       normalizedCategory,
@@ -154,9 +187,26 @@ export class ExamAdminService {
   /**
    * Xóa đề trắc nghiệm theo đúng category/type.
    */
-  async deleteMultipleChoiceExam(category: string, examId: string) {
+  async deleteMultipleChoiceExam(
+    category: string,
+    examId: string,
+    approvalActor?: ApprovalActor,
+  ) {
     const normalizedCategory = this.normalizeCategory(category);
     this.assertValidObjectId(examId, 'ID bộ đề không hợp lệ.');
+
+    await this.getMultipleChoiceExam(normalizedCategory, examId);
+
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.EXAM,
+        operation: ChangeOperation.DELETE,
+        category: normalizedCategory,
+        targetId: examId,
+        payload: { deleted: true },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
 
     const deleted = await this.examRepository.deleteByCategoryAndId(
       normalizedCategory,
@@ -567,6 +617,39 @@ export class ExamAdminService {
       .replace(/[\p{P}\p{S}]+/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  /**
+   * Kiểm tra bộ đề có cần đi qua approval hay được ghi trực tiếp vào DB runtime.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.EXAM);
+  }
+
+  /**
+   * Bắt buộc có actor khi bật approval để request lưu đủ thông tin audit.
+   */
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor) {
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
+    }
+    return actor;
+  }
+
+  /**
+   * Chuyển payload có ObjectId sang JSON thuần để lưu an toàn trong change request.
+   */
+  private toApprovalPayload(payload: AdminExamPayload): Record<string, unknown> {
+    return {
+      name: payload.name,
+      category: payload.category,
+      time: payload.time,
+      status: payload.status,
+      questions: payload.questions.map((question) => ({
+        order: question.order,
+        questionId: sanitizeId(question.questionId),
+      })),
+    };
   }
 
   private buildTopicCandidateMap(questions: any[]): Map<number, any[]> {

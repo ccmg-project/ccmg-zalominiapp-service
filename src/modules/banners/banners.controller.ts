@@ -28,6 +28,9 @@ import {
   ConfiguredUploadValidationPipe,
 } from '../../common/storage/configured-upload.util';
 import { IsPublic } from '../auth/decorators/is-public.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CreateBannerRequestDto } from './dto/create-banner.request.dto';
 import {
@@ -155,8 +158,13 @@ export class BannerController {
       }),
     )
     file: Express.Multer.File,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.bannerService.createBanner(dto, file);
+    const result = await this.bannerService.createBanner(
+      dto,
+      file,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo banner thành công',
@@ -226,8 +234,14 @@ export class BannerController {
       }),
     )
     file?: Express.Multer.File,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.bannerService.updateBanner(id, dto, file);
+    const result = await this.bannerService.updateBanner(
+      id,
+      dto,
+      file,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật banner thành công',
@@ -265,8 +279,14 @@ export class BannerController {
       }),
     )
     file?: Express.Multer.File,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.bannerService.updateBanner(id, dto, file);
+    const result = await this.bannerService.updateBanner(
+      id,
+      dto,
+      file,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật banner thành công',
@@ -281,10 +301,17 @@ export class BannerController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:banners')
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    await this.bannerService.deleteBanner(id);
+  async remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.bannerService.deleteBanner(
+      id,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
-      null,
+      result ?? null,
       'Xóa banner thành công',
       HttpStatus.OK,
       req.url,

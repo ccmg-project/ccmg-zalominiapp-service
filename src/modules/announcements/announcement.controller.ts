@@ -27,6 +27,9 @@ import { UpdateAnnouncementRequestDto } from './dto/request/update-announcement.
 import { QueryAnnouncementRequestDto } from './dto/request/query-announcement.request.dto';
 import { ReorderAnnouncementsRequestDto } from './dto/request/reorder-announcements.request.dto';
 import { Permissions } from '../permissions/decorators/permission.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 
 @ApiTags('Announcements')
 @ApiBearerAuth()
@@ -104,8 +107,15 @@ export class AnnouncementController {
   @ApiOperation({ summary: 'Tạo thông báo mới' })
   @ApiCreatedResponse({ description: 'Tạo thông báo thành công' })
   @Permissions('create:announcements')
-  async create(@Body() dto: CreateAnnouncementRequestDto, @Req() req: Request) {
-    const result = await this.announcementService.create(dto);
+  async create(
+    @Body() dto: CreateAnnouncementRequestDto,
+    @Req() req: Request,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.announcementService.create(
+      dto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo thông báo thành công',
@@ -162,8 +172,13 @@ export class AnnouncementController {
     @Req() req: Request,
     @Param('id') id: string,
     @Body() dto: UpdateAnnouncementRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.announcementService.update(id, dto);
+    const result = await this.announcementService.update(
+      id,
+      dto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật thông báo thành công',
@@ -183,8 +198,13 @@ export class AnnouncementController {
     @Req() req: Request,
     @Param('id') id: string,
     @Body() dto: UpdateAnnouncementRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.announcementService.update(id, dto);
+    const result = await this.announcementService.update(
+      id,
+      dto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật thông báo thành công',
@@ -200,10 +220,17 @@ export class AnnouncementController {
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:announcements')
   @ApiOperation({ summary: 'Xóa thông báo' })
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    await this.announcementService.remove(id);
+  async remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.announcementService.remove(
+      id,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
-      null,
+      result ?? null,
       'Xóa thông báo thành công',
       HttpStatus.OK,
       req.url,

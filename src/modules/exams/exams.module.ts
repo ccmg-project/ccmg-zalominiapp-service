@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
+import { ApprovalModule } from '../approval/approval.module';
 import { Question, QuestionSchema } from '../question/schemas/question.schema';
 import { QuestionModule } from '../question/question.module';
 import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module';
@@ -20,6 +21,7 @@ import { ExamService } from './services/exam.service';
       { name: ExamHistory.name, schema: ExamHistorySchema },
       { name: Question.name, schema: QuestionSchema },
     ]),
+    ApprovalModule,
     QuestionModule,
     WrongQuestionsModule,
   ],

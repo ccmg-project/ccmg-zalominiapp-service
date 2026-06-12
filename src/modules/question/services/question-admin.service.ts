@@ -14,7 +14,19 @@ import {
   STORAGE_SERVICE,
 } from '../../../common/storage/storage.interface';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import { Exam, ExamCategory, ExamDocument } from '../../exams/schemas/exam.schema';
+import {
+  QUESTION_BULK_ACTIONS,
+  QUESTION_BULK_JOB_MODULE,
+  type QuestionBulkAction,
+} from '../constants/question-approval-actions.constant';
 import {
   Question,
   QuestionDocument,
@@ -32,16 +44,6 @@ import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
 import { QuestionService } from './question.service';
 
-export const QUESTION_BULK_JOB_MODULE = 'questions';
-export const QUESTION_BULK_ACTIONS = {
-  UPDATE_TOPIC: 'bulk_update_topic_number',
-  UPDATE_STATUS: 'bulk_update_status',
-  DELETE: 'bulk_delete_question',
-} as const;
-
-type QuestionBulkAction =
-  (typeof QUESTION_BULK_ACTIONS)[keyof typeof QUESTION_BULK_ACTIONS];
-
 export interface QuestionEditorInfo {
   id?: string;
   username?: string;
@@ -55,6 +57,8 @@ export class QuestionAdminService {
     private readonly questionService: QuestionService,
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
     private readonly bulkActionJobStore: BulkActionJobStoreService,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
     @InjectModel(Exam.name)
     private readonly examModel: Model<ExamDocument>,
     @Inject(STORAGE_SERVICE)
@@ -68,6 +72,7 @@ export class QuestionAdminService {
     category: string,
     dto: CreateQuestionDto,
     editorInfo?: QuestionEditorInfo | null,
+    approvalActor?: ApprovalActor,
   ) {
     const normalizedCategory =
       this.questionPayloadNormalizer.normalizeCategory(category);
@@ -81,6 +86,20 @@ export class QuestionAdminService {
     );
 
     await this.ensureNoExactDuplicate(normalizedCategory, normalizedPayload);
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.QUESTION,
+        operation: ChangeOperation.CREATE,
+        category: normalizedCategory,
+        payload: {
+          ...dto,
+          category: normalizedCategory,
+          ...(editorInfo ? { lastEditedBy: editorInfo } : {}),
+        } as Record<string, unknown>,
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     const question = await this.questionRepository.create(normalizedPayload);
     return this.questionService.appendPresignedUrl(question);
   }
@@ -93,6 +112,7 @@ export class QuestionAdminService {
     questionId: string,
     dto: UpdateQuestionDto,
     editorInfo?: QuestionEditorInfo | null,
+    approvalActor?: ApprovalActor,
   ) {
     const normalizedCategory =
       this.questionPayloadNormalizer.normalizeCategory(category);
@@ -117,6 +137,20 @@ export class QuestionAdminService {
       normalizedPayload,
       questionId,
     );
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.QUESTION,
+        operation: ChangeOperation.UPDATE,
+        category: normalizedCategory,
+        targetId: questionId,
+        payload: {
+          ...dto,
+          category: normalizedCategory,
+          ...(editorInfo ? { lastEditedBy: editorInfo } : {}),
+        } as Record<string, unknown>,
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
 
     const updatedQuestion = await this.questionRepository.update(
       questionId,
@@ -138,7 +172,11 @@ export class QuestionAdminService {
   /**
    * Xóa câu hỏi sau khi kiểm tra đang được bộ đề tham chiếu hay không.
    */
-  async deleteByCategory(category: string, questionId: string) {
+  async deleteByCategory(
+    category: string,
+    questionId: string,
+    approvalActor?: ApprovalActor,
+  ) {
     const normalizedCategory =
       this.questionPayloadNormalizer.normalizeCategory(category);
     const existingQuestion = await this.getQuestionInCategoryOrThrow(
@@ -147,6 +185,17 @@ export class QuestionAdminService {
     );
 
     await this.ensureQuestionsAreNotUsed([questionId]);
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.QUESTION,
+        operation: ChangeOperation.DELETE,
+        category: normalizedCategory,
+        targetId: questionId,
+        payload: { deleted: true },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     const deletedQuestion = await this.questionRepository.delete(questionId);
     if (!deletedQuestion) {
       throw new NotFoundException('Không tìm thấy câu hỏi.');
@@ -209,7 +258,22 @@ export class QuestionAdminService {
   async bulkUpdateTopic(
     dto: BulkUpdateQuestionTopicRequestDto,
     editorInfo?: QuestionEditorInfo | null,
+    approvalActor?: ApprovalActor,
   ) {
+    if (this.shouldQueueApproval()) {
+      return this.createBulkApprovalRequest({
+        operation: ChangeOperation.UPDATE,
+        action: QUESTION_BULK_ACTIONS.UPDATE_TOPIC,
+        payload: {
+          action: QUESTION_BULK_ACTIONS.UPDATE_TOPIC,
+          questionIds: dto.questionIds || [],
+          topicNumber: dto.topicNumber,
+          ...(editorInfo ? { lastEditedBy: editorInfo } : {}),
+        },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     return this.runBulkAction({
       async: Boolean(dto.async),
       action: QUESTION_BULK_ACTIONS.UPDATE_TOPIC,
@@ -227,7 +291,22 @@ export class QuestionAdminService {
   async bulkUpdateStatus(
     dto: BulkUpdateQuestionStatusRequestDto,
     editorInfo?: QuestionEditorInfo | null,
+    approvalActor?: ApprovalActor,
   ) {
+    if (this.shouldQueueApproval()) {
+      return this.createBulkApprovalRequest({
+        operation: ChangeOperation.UPDATE,
+        action: QUESTION_BULK_ACTIONS.UPDATE_STATUS,
+        payload: {
+          action: QUESTION_BULK_ACTIONS.UPDATE_STATUS,
+          questionIds: dto.questionIds || [],
+          status: dto.status,
+          ...(editorInfo ? { lastEditedBy: editorInfo } : {}),
+        },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     return this.runBulkAction({
       async: Boolean(dto.async),
       action: QUESTION_BULK_ACTIONS.UPDATE_STATUS,
@@ -242,7 +321,23 @@ export class QuestionAdminService {
   /**
    * Xóa nhanh nhiều câu hỏi, có kiểm tra usage trước khi xóa.
    */
-  async bulkDelete(dto: BulkDeleteQuestionRequestDto) {
+  async bulkDelete(
+    dto: BulkDeleteQuestionRequestDto,
+    approvalActor?: ApprovalActor,
+  ) {
+    if (this.shouldQueueApproval()) {
+      return this.createBulkApprovalRequest({
+        operation: ChangeOperation.DELETE,
+        action: QUESTION_BULK_ACTIONS.DELETE,
+        payload: {
+          action: QUESTION_BULK_ACTIONS.DELETE,
+          questionIds: dto.questionIds || [],
+          topicNumber: dto.topicNumber ?? null,
+        },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     return this.runBulkAction({
       async: Boolean(dto.async),
       action: QUESTION_BULK_ACTIONS.DELETE,
@@ -409,6 +504,27 @@ export class QuestionAdminService {
     };
   }
 
+  private async createBulkApprovalRequest(input: {
+    operation: ChangeOperation;
+    action: QuestionBulkAction;
+    payload: Record<string, unknown>;
+    requester: ApprovalActor;
+  }) {
+    // Các thao tác bulk không đại diện cho một document cụ thể nên dùng targetId ổn định theo action.
+    const request = await this.approvalRequestService.createRequest({
+      module: ChangeModule.QUESTION,
+      operation: input.operation,
+      targetId: input.action,
+      payload: input.payload,
+      requester: input.requester,
+    });
+
+    return {
+      mode: 'approval',
+      ...request,
+    };
+  }
+
   private async ensureNoExactDuplicate(
     category: ExamCategory,
     payload: Partial<Question>,
@@ -542,5 +658,16 @@ export class QuestionAdminService {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('Không tìm thấy câu hỏi.');
     }
+  }
+
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.QUESTION);
+  }
+
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor?.id || !actor?.username) {
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
+    }
+    return actor;
   }
 }

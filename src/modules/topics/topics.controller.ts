@@ -20,6 +20,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiResponse } from '../../common/response/api-response';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CheckTopicDuplicateRequestDto } from './dto/request/check-topic-duplicate.request.dto';
 import { CreateTopicRequestDto } from './dto/request/create-topic.request.dto';
@@ -114,8 +117,13 @@ export class TopicController {
     @Req() req: Request,
     @Param('category') category: string,
     @Body() dto: CreateTopicRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.topicService.createTopic(category, dto);
+    const result = await this.topicService.createTopic(
+      category,
+      dto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo chủ đề thành công',
@@ -136,8 +144,9 @@ export class TopicController {
     @Param('category') category: string,
     @Param('topicId') topicId: string,
     @Body() dto: UpdateTopicRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    return this.updateResponse(req, category, topicId, dto);
+    return this.updateResponse(req, category, topicId, dto, user);
   }
 
   /**
@@ -152,8 +161,9 @@ export class TopicController {
     @Param('category') category: string,
     @Param('topicId') topicId: string,
     @Body() dto: UpdateTopicRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    return this.updateResponse(req, category, topicId, dto);
+    return this.updateResponse(req, category, topicId, dto, user);
   }
 
   /**
@@ -167,8 +177,13 @@ export class TopicController {
     @Req() req: Request,
     @Param('category') category: string,
     @Param('topicId') topicId: string,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.topicService.deleteTopic(category, topicId);
+    const result = await this.topicService.deleteTopic(
+      category,
+      topicId,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Xóa chủ đề thành công',
@@ -185,8 +200,14 @@ export class TopicController {
     category: string,
     topicId: string,
     dto: UpdateTopicRequestDto,
+    user?: UserDto,
   ) {
-    const result = await this.topicService.updateTopic(category, topicId, dto);
+    const result = await this.topicService.updateTopic(
+      category,
+      topicId,
+      dto,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật chủ đề thành công',

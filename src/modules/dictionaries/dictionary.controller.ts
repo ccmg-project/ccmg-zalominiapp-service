@@ -30,6 +30,9 @@ import { extname } from 'path';
 import { ApiResponse } from '../../common/response/api-response';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { ConfiguredFileInterceptor } from '../../common/storage/configured-upload.util';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { BulkAutoAnnotateDictionaryRequestDto } from './dto/bulk-auto-annotate-dictionary.request.dto';
 import { ConfirmDictionaryImportRequestDto } from './dto/confirm-dictionary-import.request.dto';
 import { CreateDictionaryRequestDto } from './dto/create-dictionary.request.dto';
@@ -147,9 +150,11 @@ export class DictionaryController {
   async confirmImport(
     @Req() req: Request,
     @Body() dto: ConfirmDictionaryImportRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
     const result = await this.dictionaryService.confirmImportFromSpreadsheet(
       dto.previewId,
+      this.buildOptionalApprovalActor(user),
     );
     return ApiResponse.success(
       result,
@@ -212,8 +217,12 @@ export class DictionaryController {
   async bulkAutoAnnotate(
     @Req() req: Request,
     @Body() dto: BulkAutoAnnotateDictionaryRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = this.dictionaryService.startBulkAutoAnnotateJob(dto);
+    const result = await this.dictionaryService.startBulkAutoAnnotateJob(
+      dto,
+      this.buildOptionalApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Đã tạo job cập nhật auto annotate',
@@ -249,12 +258,24 @@ export class DictionaryController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions('create:dictionaries')
   @ApiOperation({ summary: 'Tạo thuật ngữ từ điển' })
-  async create(@Req() req: Request, @Body() dto: CreateDictionaryRequestDto) {
-    const result = await this.dictionaryService.create(dto);
+  async create(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: CreateDictionaryRequestDto,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.dictionaryService.create(
+      dto,
+      this.buildOptionalApprovalActor(user),
+    );
+    const statusCode = this.resolveMutationStatusCode(result, HttpStatus.CREATED);
+    res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Tạo thuật ngữ từ điển thành công',
-      HttpStatus.CREATED,
+      statusCode === HttpStatus.ACCEPTED
+        ? 'Đã tạo yêu cầu duyệt thuật ngữ từ điển'
+        : 'Tạo thuật ngữ từ điển thành công',
+      statusCode,
       req.url,
     );
   }
@@ -286,10 +307,12 @@ export class DictionaryController {
   @ApiOperation({ summary: 'Cập nhật thuật ngữ từ điển' })
   async update(
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
     @Param('id') id: string,
     @Body() dto: UpdateDictionaryRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    return this.updateResponse(req, id, dto);
+    return this.updateResponse(req, res, id, dto, user);
   }
 
   /**
@@ -301,10 +324,12 @@ export class DictionaryController {
   @ApiOperation({ summary: 'Cập nhật thuật ngữ từ điển' })
   async replace(
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
     @Param('id') id: string,
     @Body() dto: UpdateDictionaryRequestDto,
+    @CurrentUser() user?: UserDto,
   ) {
-    return this.updateResponse(req, id, dto);
+    return this.updateResponse(req, res, id, dto, user);
   }
 
   /**
@@ -314,12 +339,24 @@ export class DictionaryController {
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:dictionaries')
   @ApiOperation({ summary: 'Xóa thuật ngữ từ điển' })
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    const result = await this.dictionaryService.remove(id);
+  async remove(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Param('id') id: string,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.dictionaryService.remove(
+      id,
+      this.buildOptionalApprovalActor(user),
+    );
+    const statusCode = this.resolveMutationStatusCode(result, HttpStatus.OK);
+    res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Xóa từ điển thành công',
-      HttpStatus.OK,
+      statusCode === HttpStatus.ACCEPTED
+        ? 'Đã tạo yêu cầu duyệt xóa từ điển'
+        : 'Xóa từ điển thành công',
+      statusCode,
       req.url,
     );
   }
@@ -354,15 +391,43 @@ export class DictionaryController {
    */
   private async updateResponse(
     req: Request,
+    res: Response,
     id: string,
     dto: UpdateDictionaryRequestDto,
+    user?: UserDto,
   ) {
-    const result = await this.dictionaryService.update(id, dto);
+    const result = await this.dictionaryService.update(
+      id,
+      dto,
+      this.buildOptionalApprovalActor(user),
+    );
+    const statusCode = this.resolveMutationStatusCode(result, HttpStatus.OK);
+    res.status(statusCode);
     return ApiResponse.success(
       result,
-      'Cập nhật từ điển thành công',
-      HttpStatus.OK,
+      statusCode === HttpStatus.ACCEPTED
+        ? 'Đã tạo yêu cầu duyệt cập nhật từ điển'
+        : 'Cập nhật từ điển thành công',
+      statusCode,
       req.url,
     );
+  }
+
+  /**
+   * Chuẩn hóa status cho response mutation: approval dùng 202, ghi trực tiếp giữ status gốc.
+   */
+  private resolveMutationStatusCode(result: unknown, directStatus: HttpStatus) {
+    return result &&
+      typeof result === 'object' &&
+      (result as { mode?: string }).mode === 'approval'
+      ? HttpStatus.ACCEPTED
+      : directStatus;
+  }
+
+  /**
+   * Chỉ dựng actor khi JWT có user; service sẽ kiểm tra bắt buộc nếu approval đang bật.
+   */
+  private buildOptionalApprovalActor(user?: UserDto) {
+    return user ? buildApprovalActor(user) : undefined;
   }
 }

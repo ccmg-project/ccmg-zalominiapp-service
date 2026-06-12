@@ -8,6 +8,15 @@ import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
 import { DictionaryAnnotationService } from '../../dictionaries/services/dictionary-annotation.service';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ApprovalBatchService } from '../../approval/core/approval-batch.service';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+import {
+  ChangeBatchType,
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
 import { QuestionStatus } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
 import {
@@ -43,6 +52,9 @@ export class QuestionImportExportService {
     private readonly questionImportPreviewStore: QuestionImportPreviewStoreService,
     private readonly bulkActionJobStore: BulkActionJobStoreService,
     private readonly dictionaryAnnotationService: DictionaryAnnotationService,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
+    private readonly approvalBatchService: ApprovalBatchService,
   ) {}
 
   /**
@@ -131,6 +143,7 @@ export class QuestionImportExportService {
     previewId: string;
     async?: boolean;
     editorInfo?: QuestionEditorInfo | null;
+    approvalActor?: ApprovalActor;
   }) {
     const category = this.questionPayloadNormalizer.normalizeCategory(
       input.category,
@@ -156,8 +169,9 @@ export class QuestionImportExportService {
         try {
           const result = await this.executeConfirmImport(
             category,
-            preview.importQueue,
+            preview,
             input.editorInfo,
+            input.approvalActor,
             job.jobId,
           );
           this.questionImportPreviewStore.remove(input.previewId);
@@ -180,8 +194,9 @@ export class QuestionImportExportService {
 
     const result = await this.executeConfirmImport(
       category,
-      preview.importQueue,
+      preview,
       input.editorInfo,
+      input.approvalActor,
     );
     this.questionImportPreviewStore.remove(input.previewId);
     return { mode: 'sync', ...result };
@@ -270,12 +285,6 @@ export class QuestionImportExportService {
       const hasSameContentConflict = sameContentCandidates.some(
         (candidate) => candidate.exactKey !== duplicateKey,
       );
-      if (!existing && hasSameContentConflict) {
-        return this.buildErrorRow(
-          base,
-          'Câu hỏi đã có cùng nội dung nhưng khác bộ đáp án. Vui lòng kiểm tra lại trước khi import.',
-        );
-      }
 
       const operation = existing
         ? this.hasImportChanges(existing, payload)
@@ -288,12 +297,10 @@ export class QuestionImportExportService {
         status: operation === 'skip' ? 'skipped' : 'valid',
         operation,
         targetId: existing?.id || '',
-        message:
-          operation === 'skip'
-            ? 'Câu hỏi đã tồn tại và không có thay đổi.'
-            : operation === 'update'
-              ? 'Câu hỏi hợp lệ và sẽ cập nhật bản ghi hiện có.'
-              : 'Câu hỏi hợp lệ và sẽ được tạo mới.',
+        message: this.buildPreviewMessage({
+          operation,
+          hasSameContentConflict: !existing && hasSameContentConflict,
+        }),
         payload,
         queueItem:
           operation === 'skip'
@@ -318,10 +325,24 @@ export class QuestionImportExportService {
 
   private async executeConfirmImport(
     category: ExamCategory,
-    importQueue: any[],
+    preview: any,
     editorInfo?: QuestionEditorInfo | null,
+    approvalActor?: ApprovalActor,
     jobId?: string,
   ) {
+    if (this.shouldQueueApproval()) {
+      return this.executeConfirmApprovalImport({
+        category,
+        preview,
+        editorInfo,
+        approvalActor: this.requireApprovalActor(approvalActor),
+        jobId,
+      });
+    }
+
+    const importQueue = Array.isArray(preview?.importQueue)
+      ? preview.importQueue
+      : [];
     const results: any[] = [];
     for (let index = 0; index < importQueue.length; index += 1) {
       const item = importQueue[index];
@@ -396,6 +417,148 @@ export class QuestionImportExportService {
     return { summary, results };
   }
 
+  private async executeConfirmApprovalImport(input: {
+    category: ExamCategory;
+    preview: any;
+    editorInfo?: QuestionEditorInfo | null;
+    approvalActor: ApprovalActor;
+    jobId?: string;
+  }) {
+    const importQueue = Array.isArray(input.preview?.importQueue)
+      ? input.preview.importQueue
+      : [];
+    const previewResults = Array.isArray(input.preview?.results)
+      ? input.preview.results
+      : [];
+
+    // Mỗi lần confirm tạo một batch để nhóm các change request từ cùng file import.
+    const batch = await this.approvalBatchService.createQuestionImportBatch({
+      category: input.category,
+      fileName: input.preview?.sourceFileName,
+      sheetName: input.preview?.selectedSheet,
+      createdBy: input.approvalActor,
+      summary: {
+        total: importQueue.length,
+        createCount: importQueue.filter((item) => item.operation === 'create')
+          .length,
+        updateCount: importQueue.filter((item) => item.operation === 'update')
+          .length,
+        warningCount: previewResults.filter((item) => item.status === 'warning')
+          .length,
+        errorCount: previewResults.filter((item) => item.status === 'error')
+          .length,
+        skippedCount: previewResults.filter((item) => item.status === 'skipped')
+          .length,
+      },
+    });
+
+    const results: any[] = [];
+    for (let index = 0; index < importQueue.length; index += 1) {
+      const item = importQueue[index];
+      try {
+        const checkedItem = await this.resolveQueueItemBeforePersist(
+          input.category,
+          item,
+        );
+        if (checkedItem.operation === 'skip') {
+          results.push({
+            rowNumber: item.rowNumber,
+            stt: item.stt,
+            operation: 'skip',
+            status: 'skipped',
+            message: checkedItem.message,
+          });
+          continue;
+        }
+
+        // Stage từng dòng import qua approval để dữ liệu test và request luôn đồng bộ.
+        const request = await this.approvalRequestService.createRequest({
+          module: ChangeModule.QUESTION,
+          operation:
+            checkedItem.operation === 'update'
+              ? ChangeOperation.UPDATE
+              : ChangeOperation.CREATE,
+          category: input.category,
+          targetId:
+            checkedItem.operation === 'update' ? checkedItem.targetId : '',
+          batchId: batch.batchId,
+          batchType: ChangeBatchType.IMPORT_QUESTION,
+          batchOrder: index,
+          batchStt: String(item.stt || item.rowNumber || ''),
+          payload: {
+            ...checkedItem.payload,
+            category: input.category,
+            ...(input.editorInfo ? { lastEditedBy: input.editorInfo } : {}),
+          },
+          requester: input.approvalActor,
+        });
+
+        results.push({
+          rowNumber: item.rowNumber,
+          stt: item.stt,
+          operation: checkedItem.operation,
+          status: 'queued',
+          requestId: request.requestId,
+          questionId: request.targetId || request.staging?.testTargetId || '',
+          message:
+            checkedItem.operation === 'update'
+              ? 'Đã gửi duyệt cập nhật câu hỏi.'
+              : 'Đã gửi duyệt tạo câu hỏi.',
+        });
+      } catch (error) {
+        results.push({
+          rowNumber: item.rowNumber,
+          stt: item.stt,
+          operation: item.operation,
+          status: 'failed',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Không thể tạo yêu cầu duyệt câu hỏi.',
+        });
+      }
+
+      if (input.jobId) {
+        this.bulkActionJobStore.updateProgress(input.jobId, {
+          stage: 'queueing_approval',
+          processed: index + 1,
+          total: importQueue.length,
+        });
+      }
+    }
+
+    const summary = {
+      total: results.length,
+      created: results.filter(
+        (item) => item.operation === 'create' && item.status === 'queued',
+      ).length,
+      updated: results.filter(
+        (item) => item.operation === 'update' && item.status === 'queued',
+      ).length,
+      skipped: results.filter((item) => item.status === 'skipped').length,
+      failed: results.filter((item) => item.status === 'failed').length,
+      queued: results.filter((item) => item.status === 'queued').length,
+    };
+
+    const refreshedBatch = await this.approvalBatchService.setImportBatchSummary(
+      batch.batchId,
+      {
+        total: results.length,
+        createCount: summary.created,
+        updateCount: summary.updated,
+        skippedCount: summary.skipped,
+        errorCount: summary.failed,
+      },
+    );
+
+    return {
+      mode: 'approval',
+      batch: refreshedBatch,
+      summary,
+      results,
+    };
+  }
+
   private async resolveQueueItemBeforePersist(
     category: ExamCategory,
     item: any,
@@ -405,13 +568,10 @@ export class QuestionImportExportService {
       payload: item.payload,
     });
     const duplicateKey = this.buildDuplicateKey(payload);
-    const contentKey = this.buildContentKey(payload);
     const existingQuestions =
       await this.questionRepository.findDuplicateCandidatesByCategory(category);
     const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
     const exactExisting = existingIndex.byExactKey.get(duplicateKey);
-    const sameContentCandidates =
-      existingIndex.byContentKey.get(contentKey) || [];
 
     // Bước confirm kiểm tra lại DB vì dữ liệu có thể đã thay đổi sau preview.
     if (item.operation === 'create') {
@@ -422,11 +582,6 @@ export class QuestionImportExportService {
           message:
             'Câu hỏi đã tồn tại sau thời điểm preview, bỏ qua dòng import.',
         };
-      }
-      if (sameContentCandidates.length > 0) {
-        throw new BadRequestException(
-          'Câu hỏi đã có cùng nội dung nhưng khác bộ đáp án.',
-        );
       }
       return { ...item, payload };
     }
@@ -444,17 +599,6 @@ export class QuestionImportExportService {
       if (exactExisting && sanitizeId(exactExisting.id) !== targetId) {
         throw new BadRequestException(
           'Dữ liệu import trùng với một câu hỏi khác trong cùng danh mục.',
-        );
-      }
-
-      const conflictingSameContent = sameContentCandidates.find(
-        (candidate) =>
-          sanitizeId(candidate.id) !== targetId &&
-          candidate.exactKey !== duplicateKey,
-      );
-      if (conflictingSameContent) {
-        throw new BadRequestException(
-          'Câu hỏi đã có cùng nội dung nhưng khác bộ đáp án.',
         );
       }
 
@@ -584,6 +728,22 @@ export class QuestionImportExportService {
     };
   }
 
+  private buildPreviewMessage(input: {
+    operation: string;
+    hasSameContentConflict: boolean;
+  }): string {
+    if (input.operation === 'skip') {
+      return 'Câu hỏi đã tồn tại và không có thay đổi.';
+    }
+    if (input.operation === 'update') {
+      return 'Câu hỏi hợp lệ và sẽ cập nhật bản ghi hiện có.';
+    }
+    if (input.hasSameContentConflict) {
+      return 'Câu hỏi hợp lệ; nội dung trùng với câu khác nhưng bộ đáp án khác nên sẽ tạo bản ghi mới.';
+    }
+    return 'Câu hỏi hợp lệ và sẽ được tạo mới.';
+  }
+
   private normalizeStatus(value: unknown): QuestionStatus {
     const status = sanitizeId(value) || QuestionStatus.ACTIVE;
     if (Object.values(QuestionStatus).includes(status as QuestionStatus)) {
@@ -612,5 +772,18 @@ export class QuestionImportExportService {
       message,
       queueItem: null,
     };
+  }
+
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.QUESTION);
+  }
+
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor?.id || !actor?.username) {
+      throw new BadRequestException(
+        'Thiếu thông tin người tạo yêu cầu duyệt.',
+      );
+    }
+    return actor;
   }
 }

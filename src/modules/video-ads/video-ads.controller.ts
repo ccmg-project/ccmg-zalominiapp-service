@@ -28,6 +28,9 @@ import { QueryVideoAdRequestDto } from './dto/query-video-ad.request.dto';
 import { VideoAdPosition, VideoAdStatus } from './schemas/video-ad.schema';
 import { ApiResponse } from '../../common/response/api-response';
 import { IsPublic } from '../auth/decorators/is-public.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import {
   ConfiguredFileInterceptor,
@@ -146,8 +149,13 @@ export class VideoAdsController {
       }),
     )
     file?: Express.Multer.File,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.videoAdsService.create(dto, file);
+    const result = await this.videoAdsService.create(
+      dto,
+      file,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Tạo video quảng cáo thành công',
@@ -217,8 +225,14 @@ export class VideoAdsController {
       }),
     )
     file?: Express.Multer.File,
+    @CurrentUser() user?: UserDto,
   ) {
-    const result = await this.videoAdsService.update(id, dto, file);
+    const result = await this.videoAdsService.update(
+      id,
+      dto,
+      file,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
       result,
       'Cập nhật video quảng cáo thành công',
@@ -233,10 +247,17 @@ export class VideoAdsController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:video-ads')
-  async remove(@Req() req: Request, @Param('id') id: string) {
-    await this.videoAdsService.remove(id);
+  async remove(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @CurrentUser() user?: UserDto,
+  ) {
+    const result = await this.videoAdsService.remove(
+      id,
+      buildApprovalActor(user),
+    );
     return ApiResponse.success(
-      null,
+      result ?? null,
       'Xóa video quảng cáo thành công',
       HttpStatus.OK,
       req.url,

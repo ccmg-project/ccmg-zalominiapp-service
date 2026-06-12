@@ -7,9 +7,11 @@ import {
   AnnouncementSchema,
 } from './schemas/announcement.schema';
 import { AnnouncementRepository } from './repositories/announcement.repository';
+import { ApprovalModule } from '../approval/approval.module';
 
 @Module({
   imports: [
+    ApprovalModule,
     MongooseModule.forFeature([
       { name: Announcement.name, schema: AnnouncementSchema },
     ]),
@@ -18,4 +20,4 @@ import { AnnouncementRepository } from './repositories/announcement.repository';
   providers: [AnnouncementService, AnnouncementRepository],
   exports: [AnnouncementService, AnnouncementRepository],
 })
-export class AnnouncementModule { }
+export class AnnouncementModule {}

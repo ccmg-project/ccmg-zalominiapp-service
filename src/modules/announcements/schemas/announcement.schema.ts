@@ -19,7 +19,10 @@ export class Announcement {
   @Prop({ trim: true, default: 'info' })
   type: string;
 
-  @Prop({ enum: Object.values(AnnouncementStatus), default: AnnouncementStatus.ACTIVE })
+  @Prop({
+    enum: Object.values(AnnouncementStatus),
+    default: AnnouncementStatus.ACTIVE,
+  })
   status: AnnouncementStatus;
 
   @Prop({ default: 0, min: 0 })
@@ -46,7 +49,9 @@ AnnouncementSchema.virtual('id').get(function (this: AnnouncementDocument) {
 });
 
 // effectiveStatus phản ánh trạng thái hiển thị thực tế theo status và khoảng thời gian hiệu lực.
-AnnouncementSchema.virtual('effectiveStatus').get(function (this: Announcement) {
+AnnouncementSchema.virtual('effectiveStatus').get(function (
+  this: Announcement,
+) {
   if (this.status !== AnnouncementStatus.ACTIVE) return false;
 
   const now = new Date();

@@ -8,6 +8,13 @@ import {
   normalizeMultilineContent,
   normalizeQuestionContent,
 } from '../../../common/utils/text-sanitizer.util';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { CheckTopicDuplicateRequestDto } from '../dto/request/check-topic-duplicate.request.dto';
 import { CreateTopicRequestDto } from '../dto/request/create-topic.request.dto';
@@ -18,7 +25,11 @@ import { TopicRepository, TopicResponse } from '../repositories/topic.repository
 
 @Injectable()
 export class TopicService {
-  constructor(private readonly topicRepository: TopicRepository) {}
+  constructor(
+    private readonly topicRepository: TopicRepository,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
+  ) {}
 
   /**
    * Kiểm tra category hợp lệ theo enum đang dùng chung với Question/Exam.
@@ -142,7 +153,8 @@ export class TopicService {
   async createTopic(
     categoryParam: string,
     dto: CreateTopicRequestDto,
-  ): Promise<TopicDto> {
+    approvalActor?: ApprovalActor,
+  ): Promise<TopicDto | Record<string, unknown>> {
     const category = this.validateCategory(categoryParam);
     const topicName = normalizeQuestionContent(dto.topicName);
 
@@ -150,11 +162,23 @@ export class TopicService {
       throw new BadRequestException(`Tên chủ đề "${topicName}" đã tồn tại.`);
     }
 
-    const created = await this.topicRepository.create({
+    const payload = {
       topicName,
       category,
       description: normalizeMultilineContent(dto.description),
-    });
+    };
+
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.TOPIC,
+        operation: ChangeOperation.CREATE,
+        category,
+        payload,
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
+    const created = await this.topicRepository.create(payload);
 
     return this.mapTopic(created);
   }
@@ -166,7 +190,8 @@ export class TopicService {
     categoryParam: string,
     topicId: string,
     dto: UpdateTopicRequestDto,
-  ): Promise<TopicDto> {
+    approvalActor?: ApprovalActor,
+  ): Promise<TopicDto | Record<string, unknown>> {
     const category = this.validateCategory(categoryParam);
     this.assertUpdatePayload(dto);
     await this.getTopicOrThrow(category, topicId);
@@ -184,6 +209,17 @@ export class TopicService {
       updateData.description = normalizeMultilineContent(dto.description);
     }
 
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.TOPIC,
+        operation: ChangeOperation.UPDATE,
+        category,
+        targetId: topicId,
+        payload: updateData as Record<string, unknown>,
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
+
     const updated = await this.topicRepository.updateById(topicId, updateData);
     if (!updated) {
       throw new NotFoundException('Không tìm thấy chủ đề.');
@@ -198,9 +234,21 @@ export class TopicService {
   async deleteTopic(
     categoryParam: string,
     topicId: string,
-  ): Promise<{ deleted: true; deletedLessonCount: number }> {
+    approvalActor?: ApprovalActor,
+  ): Promise<{ deleted: true; deletedLessonCount: number } | Record<string, unknown>> {
     const category = this.validateCategory(categoryParam);
     await this.getTopicOrThrow(category, topicId);
+
+    if (this.shouldQueueApproval()) {
+      return this.approvalRequestService.createRequest({
+        module: ChangeModule.TOPIC,
+        operation: ChangeOperation.DELETE,
+        category,
+        targetId: topicId,
+        payload: { deleted: true },
+        requester: this.requireApprovalActor(approvalActor),
+      });
+    }
 
     const { deletedTopic, deletedLessonCount } =
       await this.topicRepository.deleteTopicWithLessons(topicId);
@@ -209,5 +257,22 @@ export class TopicService {
     }
 
     return { deleted: true, deletedLessonCount };
+  }
+
+  /**
+   * Kiểm tra topic có đang dùng luồng approval hay không.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.TOPIC);
+  }
+
+  /**
+   * Bắt buộc có thông tin người thao tác để lưu audit request approval.
+   */
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor) {
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
+    }
+    return actor;
   }
 }

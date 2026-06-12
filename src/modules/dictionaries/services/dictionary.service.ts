@@ -23,7 +23,21 @@ import {
 } from './dictionary-annotation.service';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import {
+  DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
+  DICTIONARY_BULK_JOB_MODULE,
+} from '../constants/dictionary-approval-actions.constant';
+import {
+  ChangeBatchType,
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalBatchService } from '../../approval/core/approval-batch.service';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+import {
   DictionaryImportPreviewStoreService,
+  DictionaryImportPreview,
   DictionaryImportQueueItem,
   DictionaryImportRowResult,
 } from './dictionary-import-preview-store.service';
@@ -31,7 +45,12 @@ import {
 const IMPORT_TEMPLATE_FILE_NAME = 'import_dictionary_template.xlsx';
 const IMPORT_TEMPLATE_SHEET_NAME = 'Mau_Import_Tu_Dien';
 const DICTIONARY_SPREADSHEET_HEADERS = ['Thuật ngữ', 'Nội dung thuật ngữ'];
-const DICTIONARY_BULK_AUTO_ANNOTATE_ACTION = 'bulk_auto_annotate';
+
+interface DictionaryApprovalBatchOptions {
+  batchId?: string;
+  batchOrder?: number;
+  batchStt?: string;
+}
 
 @Injectable()
 export class DictionaryService {
@@ -40,6 +59,9 @@ export class DictionaryService {
     private readonly dictionaryAnnotationService: DictionaryAnnotationService,
     private readonly importPreviewStore: DictionaryImportPreviewStoreService,
     private readonly jobStore: BulkActionJobStoreService,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
+    private readonly approvalBatchService: ApprovalBatchService,
   ) {}
 
   /**
@@ -84,9 +106,22 @@ export class DictionaryService {
   /**
    * Tạo thuật ngữ mới và chạy sync annotation nếu bật auto annotate.
    */
-  async create(dto: CreateDictionaryRequestDto) {
+  async create(
+    dto: CreateDictionaryRequestDto,
+    approvalActor?: ApprovalActor,
+    batchOptions?: DictionaryApprovalBatchOptions,
+  ) {
     const payload = this.normalizeCreatePayload(dto);
     await this.ensureUniqueTerm(payload.term);
+
+    if (this.shouldQueueApproval()) {
+      return this.createApprovalRequest({
+        operation: ChangeOperation.CREATE,
+        payload: { ...payload },
+        approvalActor,
+        batchOptions,
+      });
+    }
 
     const created = await this.dictionaryRepository.create(payload);
     const autoAnnotationSync = created.autoAnnotateEnabled
@@ -106,7 +141,12 @@ export class DictionaryService {
   /**
    * Cập nhật thuật ngữ, chỉ sync annotation khi term hoặc trạng thái auto annotate thay đổi.
    */
-  async update(id: string, dto: UpdateDictionaryRequestDto) {
+  async update(
+    id: string,
+    dto: UpdateDictionaryRequestDto,
+    approvalActor?: ApprovalActor,
+    batchOptions?: DictionaryApprovalBatchOptions,
+  ) {
     const existing = await this.getExistingDictionary(id);
     const payload = this.normalizeUpdatePayload(dto);
     if (Object.keys(payload).length === 0) {
@@ -115,6 +155,16 @@ export class DictionaryService {
 
     if (payload.term && payload.term !== existing.term) {
       await this.ensureUniqueTerm(payload.term, id);
+    }
+
+    if (this.shouldQueueApproval()) {
+      return this.createApprovalRequest({
+        operation: ChangeOperation.UPDATE,
+        targetId: id,
+        payload: { ...payload },
+        approvalActor,
+        batchOptions,
+      });
     }
 
     const updated = await this.dictionaryRepository.updateById(id, payload);
@@ -150,8 +200,19 @@ export class DictionaryService {
   /**
    * Xóa thuật ngữ và gỡ toàn bộ annotation/marker liên quan trong question và essay.
    */
-  async remove(id: string) {
+  async remove(id: string, approvalActor?: ApprovalActor) {
     this.ensureValidObjectId(id);
+    await this.getExistingDictionary(id);
+
+    if (this.shouldQueueApproval()) {
+      return this.createApprovalRequest({
+        operation: ChangeOperation.DELETE,
+        targetId: id,
+        payload: { deleted: true },
+        approvalActor,
+      });
+    }
+
     const deleted = await this.dictionaryRepository.deleteById(id);
     if (!deleted) {
       throw new NotFoundException('Không tìm thấy từ điển.');
@@ -168,21 +229,40 @@ export class DictionaryService {
   /**
    * Tạo job nền để bật/tắt auto annotate cho nhiều thuật ngữ.
    */
-  startBulkAutoAnnotateJob(dto: BulkAutoAnnotateDictionaryRequestDto) {
+  async startBulkAutoAnnotateJob(
+    dto: BulkAutoAnnotateDictionaryRequestDto,
+    approvalActor?: ApprovalActor,
+  ) {
     const dictionaryIds = this.normalizeDictionaryIds(dto.dictionaryIds);
+    const enabled = Boolean(dto.enabled);
+
+    if (this.shouldQueueApproval()) {
+      return this.createApprovalRequest({
+        operation: ChangeOperation.UPDATE,
+        targetId: dictionaryIds[0],
+        payload: {
+          action: DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
+          dictionaryIds,
+          enabled,
+          totalTargets: dictionaryIds.length,
+        },
+        approvalActor,
+      });
+    }
+
     const job = this.jobStore.createJob({
-      module: 'dictionaries',
+      module: DICTIONARY_BULK_JOB_MODULE,
       action: DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
       metadata: {
         dictionaryIds,
-        enabled: Boolean(dto.enabled),
+        enabled,
       },
     });
 
     void this.runBulkAutoAnnotateJob(
       job.jobId,
       dictionaryIds,
-      Boolean(dto.enabled),
+      enabled,
     );
     return {
       mode: 'async',
@@ -196,7 +276,7 @@ export class DictionaryService {
   getBulkAutoAnnotateJobStatus(jobId: string) {
     const job = this.jobStore.getJobForAction({
       jobId,
-      module: 'dictionaries',
+      module: DICTIONARY_BULK_JOB_MODULE,
       action: DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
     });
     return this.jobStore.toResponse(job);
@@ -283,7 +363,10 @@ export class DictionaryService {
   /**
    * Xác nhận import trực tiếp vào DB sau khi preview hợp lệ.
    */
-  async confirmImportFromSpreadsheet(previewId: string) {
+  async confirmImportFromSpreadsheet(
+    previewId: string,
+    approvalActor?: ApprovalActor,
+  ) {
     const normalizedPreviewId = sanitizeId(previewId);
     if (!normalizedPreviewId) {
       throw new BadRequestException('Thiếu mã phiên quét import.');
@@ -294,11 +377,15 @@ export class DictionaryService {
     const resultByRowIndex = new Map(
       results.map((item) => [item.rowIndex, item]),
     );
+    const approvalBatch = this.shouldQueueApproval()
+      ? await this.createDictionaryImportBatch(preview, approvalActor)
+      : null;
     const existingMap = await this.buildExistingDictionaryMapByTerm();
     const seenTerms = new Set<string>();
     let imported = 0;
     let created = 0;
     let updated = 0;
+    let queued = 0;
 
     for (const item of preview.importQueue) {
       const resultItem = resultByRowIndex.get(item.rowIndex);
@@ -345,8 +432,16 @@ export class DictionaryService {
             continue;
           }
 
-          await this.update(targetId, payload);
-          imported += 1;
+          const updateResult = await this.update(targetId, payload, approvalActor, {
+            batchId: approvalBatch?.batchId,
+            batchOrder: item.rowIndex,
+            batchStt: item.stt,
+          });
+          if (this.isApprovalResult(updateResult)) {
+            queued += 1;
+          } else {
+            imported += 1;
+          }
           updated += 1;
           existingMap.set(termKey, {
             id: targetId,
@@ -365,11 +460,19 @@ export class DictionaryService {
           continue;
         }
 
-        const createdDoc = await this.create(payload);
-        imported += 1;
+        const createdDoc = await this.create(payload, approvalActor, {
+          batchId: approvalBatch?.batchId,
+          batchOrder: item.rowIndex,
+          batchStt: item.stt,
+        });
+        if (this.isApprovalResult(createdDoc)) {
+          queued += 1;
+        } else {
+          imported += 1;
+        }
         created += 1;
         existingMap.set(termKey, {
-          id: sanitizeId(createdDoc.id),
+          id: this.resolveMutationResultId(createdDoc),
           definition: payload.definition,
         });
         this.markImportResult(resultItem, 'ok', 'Đã lưu');
@@ -385,12 +488,26 @@ export class DictionaryService {
     }
 
     this.importPreviewStore.remove(normalizedPreviewId);
+    if (approvalBatch) {
+      await this.approvalBatchService.setImportBatchSummary(
+        approvalBatch.batchId,
+        {
+          total: results.length,
+          createCount: created,
+          updateCount: updated,
+          warningCount: results.filter((item) => item.status === 'warning')
+            .length,
+          errorCount: results.filter((item) => item.status === 'error').length,
+          skippedCount: results.filter((item) => item.status === 'skip').length,
+        },
+      );
+    }
 
     return {
       summary: {
         total: results.length,
         imported,
-        queued: 0,
+        queued,
         created,
         updated,
         valid: results.filter((item) => item.status === 'ok').length,
@@ -1047,6 +1164,111 @@ export class DictionaryService {
       throw new BadRequestException(`ID từ điển không hợp lệ: ${invalidId}.`);
     }
     return normalizedIds;
+  }
+
+  /**
+   * Kiểm tra cấu hình approval để quyết định ghi trực tiếp hay chuyển sang luồng chờ duyệt.
+   */
+  private shouldQueueApproval(): boolean {
+    return this.approvalToggle.isEnabledFor(ChangeModule.DICTIONARY);
+  }
+
+  /**
+   * Tạo request approval theo cấu trúc chung, giữ payload đã chuẩn hóa để handler stage lại nhất quán.
+   */
+  private async createApprovalRequest(input: {
+    operation: ChangeOperation;
+    targetId?: string;
+    payload: Record<string, unknown>;
+    approvalActor?: ApprovalActor;
+    batchOptions?: DictionaryApprovalBatchOptions;
+  }) {
+    const requester = this.requireApprovalActor(input.approvalActor);
+    const request = await this.approvalRequestService.createRequest({
+      module: ChangeModule.DICTIONARY,
+      operation: input.operation,
+      targetId: input.targetId,
+      batchId: input.batchOptions?.batchId,
+      batchType: input.batchOptions?.batchId
+        ? ChangeBatchType.IMPORT_DICTIONARY
+        : undefined,
+      batchOrder: input.batchOptions?.batchOrder,
+      batchStt: input.batchOptions?.batchStt,
+      payload: input.payload,
+      requester,
+    });
+
+    return {
+      mode: 'approval',
+      requestId: request.requestId,
+      status: request.status,
+      targetId: request.targetId,
+      targetLabel: request.targetLabel,
+      summary: request.summary,
+      staging: request.staging,
+      preview: request.preview,
+    } as const;
+  }
+
+  /**
+   * Tạo metadata batch cho import dictionary để màn hình approval quản lý theo lô.
+   */
+  private async createDictionaryImportBatch(
+    preview: DictionaryImportPreview,
+    approvalActor?: ApprovalActor,
+  ) {
+    const createdBy = this.requireApprovalActor(approvalActor);
+
+    return this.approvalBatchService.createDictionaryImportBatch({
+      fileName: preview.sourceFileName,
+      sheetName: preview.selectedSheet,
+      createdBy,
+      summary: {
+        total: preview.summary.total,
+        createCount: preview.summary.createReady,
+        updateCount: preview.summary.updateReady,
+        warningCount: preview.summary.warnings,
+        errorCount: preview.summary.errors,
+        skippedCount: preview.summary.skipped,
+      },
+    });
+  }
+
+  /**
+   * Approval cần actor để ghi audit trail rõ ràng và tránh request không xác định người tạo.
+   */
+  private requireApprovalActor(approvalActor?: ApprovalActor): ApprovalActor {
+    if (!approvalActor?.id || !approvalActor.username) {
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
+    }
+
+    return approvalActor;
+  }
+
+  /**
+   * Nhận diện kết quả đã đưa vào hàng chờ approval để thống kê import chính xác.
+   */
+  private isApprovalResult(value: unknown): value is {
+    mode: 'approval';
+    staging?: { testTargetId?: string };
+  } {
+    const result = value as { mode?: string } | null;
+    return Boolean(
+      result && typeof result === 'object' && result.mode === 'approval',
+    );
+  }
+
+  /**
+   * Lấy id từ kết quả mutation cho cả ghi trực tiếp và queued approval.
+   */
+  private resolveMutationResultId(value: unknown): string {
+    if (!value || typeof value !== 'object') return '';
+
+    const result = value as {
+      id?: string;
+      staging?: { testTargetId?: string };
+    };
+    return sanitizeId(result.id || result.staging?.testTargetId);
   }
 
   /**

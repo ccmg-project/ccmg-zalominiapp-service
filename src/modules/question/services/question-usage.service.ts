@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -6,6 +7,13 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
+import {
+  ChangeModule,
+  ChangeOperation,
+} from '../../approval/constants/approval.constants';
+import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
+import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import {
   Exam,
   ExamCategory,
@@ -17,10 +25,11 @@ import {
 } from '../../exams/schemas/exam-history.schema';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionDocument } from '../schemas/question.schema';
+import {
+  QUESTION_EXAM_HISTORY_SYNC_ACTION,
+  QUESTION_USAGE_JOB_MODULE,
+} from '../constants/question-approval-actions.constant';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
-
-export const QUESTION_USAGE_JOB_MODULE = 'question_usage';
-export const QUESTION_EXAM_HISTORY_SYNC_ACTION = 'sync_exam_history_snapshot';
 
 @Injectable()
 export class QuestionUsageService {
@@ -28,6 +37,8 @@ export class QuestionUsageService {
     private readonly questionRepository: QuestionRepository,
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
     private readonly bulkActionJobStore: BulkActionJobStoreService,
+    private readonly approvalToggle: ApprovalModuleToggleService,
+    private readonly approvalRequestService: ApprovalRequestService,
     @InjectModel(Exam.name)
     private readonly examModel: Model<ExamDocument>,
     @InjectModel(ExamHistory.name)
@@ -123,6 +134,7 @@ export class QuestionUsageService {
     category: string;
     questionId: string;
     async?: boolean;
+    approvalActor?: ApprovalActor;
   }) {
     const usage = await this.getExamHistoryUsage(
       input.category,
@@ -132,6 +144,15 @@ export class QuestionUsageService {
       throw new ConflictException(
         'Dữ liệu lịch sử thi đã đồng bộ với câu hỏi hiện tại, không cần cập nhật lại.',
       );
+    }
+
+    if (this.approvalToggle.isEnabledFor(ChangeModule.QUESTION)) {
+      return this.createSyncApprovalRequest({
+        category: usage.category,
+        questionId: input.questionId,
+        usage,
+        requester: this.requireApprovalActor(input.approvalActor),
+      });
     }
 
     if (input.async !== false) {
@@ -177,6 +198,40 @@ export class QuestionUsageService {
         input.questionId,
       )),
     };
+  }
+
+  private async createSyncApprovalRequest(input: {
+    category: string;
+    questionId: string;
+    usage: Record<string, unknown>;
+    requester: ApprovalActor;
+  }) {
+    // Sync exam-history không sửa question, nhưng vẫn cần request duyệt vì tác động dữ liệu lịch sử thi.
+    const request = await this.approvalRequestService.createRequest({
+      module: ChangeModule.QUESTION,
+      operation: ChangeOperation.UPDATE,
+      category: input.category,
+      targetId: input.questionId,
+      payload: {
+        action: QUESTION_EXAM_HISTORY_SYNC_ACTION,
+        questionId: input.questionId,
+        category: input.category,
+        usage: input.usage,
+      },
+      requester: input.requester,
+    });
+
+    return {
+      mode: 'approval',
+      ...request,
+    };
+  }
+
+  private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
+    if (!actor?.id || !actor?.username) {
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
+    }
+    return actor;
   }
 
   /**

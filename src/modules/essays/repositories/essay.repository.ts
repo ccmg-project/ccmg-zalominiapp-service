@@ -1,19 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import mongoose, { Model, QueryFilter } from 'mongoose';
+import { Model, QueryFilter } from 'mongoose';
 
 import { Essay, EssayDocument } from '../schemas/essay.schema';
-import { CreateEssayRequestDto } from '../dto/request/create-essay.request.dto';
-import { UpdateEssayRequestDto } from '../dto/request/update-essay.request.dto';
+import { NormalizedEssayPayload } from '../services/essay-payload-normalizer.service';
 
+@Injectable()
 export class EssayRepository {
   constructor(
     @InjectModel(Essay.name)
     private readonly essayModel: Model<EssayDocument>,
   ) {}
 
-  async create(dto: CreateEssayRequestDto) {
-    return new this.essayModel(dto).save();
+  async create(payload: NormalizedEssayPayload) {
+    return new this.essayModel(payload).save();
   }
 
   async findAll(filter: QueryFilter<EssayDocument> = {}) {
@@ -44,12 +44,12 @@ export class EssayRepository {
 
   async update(
     id: string,
-    dto: UpdateEssayRequestDto,
+    payload: NormalizedEssayPayload,
   ): Promise<EssayDocument | null> {
     return this.essayModel
       .findOneAndUpdate(
         { _id: id, isDeleted: { $ne: true } },
-        { $set: dto },
+        { $set: payload },
         { new: true },
       )
       .lean()
@@ -69,5 +69,14 @@ export class EssayRepository {
 
   async findDistinctCategories(): Promise<string[]> {
     return this.essayModel.distinct('category', { isDeleted: { $ne: true } });
+  }
+
+  async findDuplicateCandidates(excludeId?: string): Promise<EssayDocument[]> {
+    const query: QueryFilter<EssayDocument> = { isDeleted: { $ne: true } };
+    if (excludeId) {
+      query._id = { $ne: excludeId };
+    }
+
+    return this.essayModel.find(query, 'content').lean().exec();
   }
 }

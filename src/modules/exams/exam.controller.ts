@@ -26,7 +26,9 @@ import {
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
+import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { UserDto } from '../auth/interfaces/auth.interface';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CreateExamDto } from './dto/create-exam.dto';
 import {
@@ -294,12 +296,14 @@ export class ExamController {
   @ApiBody({ type: CreateMultipleChoiceExamRequestDto })
   async createMultipleChoiceExam(
     @Req() req: Request,
+    @CurrentUser() user: UserDto,
     @Param('category') category: string,
     @Body() dto: CreateMultipleChoiceExamRequestDto,
   ) {
     const result = await this.examAdminService.createMultipleChoiceExam(
       category,
       dto,
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,
@@ -319,6 +323,7 @@ export class ExamController {
   @ApiBody({ type: UpdateMultipleChoiceExamRequestDto })
   async updateMultipleChoiceExam(
     @Req() req: Request,
+    @CurrentUser() user: UserDto,
     @Param('category') category: string,
     @Param('examId') examId: string,
     @Body() dto: UpdateMultipleChoiceExamRequestDto,
@@ -327,6 +332,7 @@ export class ExamController {
       category,
       examId,
       dto,
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,
@@ -345,12 +351,14 @@ export class ExamController {
   @ApiOperation({ summary: 'Xóa đề trắc nghiệm' })
   async deleteMultipleChoiceExam(
     @Req() req: Request,
+    @CurrentUser() user: UserDto,
     @Param('category') category: string,
     @Param('examId') examId: string,
   ) {
     const result = await this.examAdminService.deleteMultipleChoiceExam(
       category,
       examId,
+      buildApprovalActor(user),
     );
     return ApiResponse.success(
       result,

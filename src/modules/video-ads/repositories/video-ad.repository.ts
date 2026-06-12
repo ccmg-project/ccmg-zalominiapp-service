@@ -96,10 +96,7 @@ export class VideoAdRepository {
   /**
    * Kiểm tra tiêu đề đã tồn tại, hỗ trợ loại trừ bản ghi đang cập nhật.
    */
-  async existsTitle(
-    titleRegex: RegExp,
-    excludeId?: string,
-  ): Promise<boolean> {
+  async existsTitle(titleRegex: RegExp, excludeId?: string): Promise<boolean> {
     const filter: Record<string, unknown> = { title: { $regex: titleRegex } };
     if (excludeId) filter._id = { $ne: new Types.ObjectId(excludeId) };
 
@@ -114,9 +111,7 @@ export class VideoAdRepository {
     id: string,
     data: Partial<VideoAd>,
   ): Promise<VideoAdDocument | null> {
-    return this.videoAdModel
-      .findByIdAndUpdate(id, data, { new: true })
-      .exec();
+    return this.videoAdModel.findByIdAndUpdate(id, data, { new: true }).exec();
   }
 
   /**
