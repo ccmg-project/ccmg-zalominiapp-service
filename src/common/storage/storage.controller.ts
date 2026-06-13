@@ -68,7 +68,7 @@ export class StorageController {
     // Generate a random file name if the client does not provide one
     const fileName =
       body.fileName ||
-      `achivement-images/${Date.now()}_${Math.random().toString(36).substring(7)}.${extension}`;
+      `achievement-images/${Date.now()}_${Math.random().toString(36).substring(7)}.${extension}`;
 
     const result = await this.storageService.generatePresignedUploadUrl(fileName, contentType);
 
