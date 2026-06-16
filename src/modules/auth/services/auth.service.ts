@@ -17,7 +17,7 @@ import { mapToUserDto } from 'src/modules/user/mappers/user.mapper';
 import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
-import { USER_TOKEN_OPTIONS } from '../constants/auth-token.constants';
+import { getUserTokenOptions } from '../constants/auth-token.constants';
 
 @Injectable()
 export class AuthService {
@@ -54,7 +54,7 @@ export class AuthService {
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      USER_TOKEN_OPTIONS,
+      this.getUserTokenOptions(),
     );
     return { user: mapToUserDto(user), tokens };
   }
@@ -72,7 +72,7 @@ export class AuthService {
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      USER_TOKEN_OPTIONS,
+      this.getUserTokenOptions(),
     );
 
     return {
@@ -118,7 +118,7 @@ export class AuthService {
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      USER_TOKEN_OPTIONS,
+      this.getUserTokenOptions(),
     );
     return { user: mapToUserDto(user), tokens };
   }
@@ -129,7 +129,7 @@ export class AuthService {
     // Refresh token được xử lý tập trung để user auth và admin auth dùng chung.
     const { tokens } = await this.authTokenService.refreshToken(
       dto.refreshToken,
-      USER_TOKEN_OPTIONS,
+      this.getUserTokenOptions(),
     );
     return tokens;
   }
@@ -148,5 +148,9 @@ export class AuthService {
   private getSaltRounds(): number {
     // Số vòng hash lấy từ cấu hình chung để đồng bộ với admin backend cũ.
     return this.configService.get<number>('auth.bcrypt.saltRounds') ?? 10;
+  }
+
+  private getUserTokenOptions() {
+    return getUserTokenOptions(this.configService);
   }
 }

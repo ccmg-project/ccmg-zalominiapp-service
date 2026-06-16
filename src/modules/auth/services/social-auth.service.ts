@@ -16,7 +16,7 @@ import { mapToUserDto } from '../../user/mappers/user.mapper';
 import { AuthResponse } from '../interfaces/auth.interface';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
-import { USER_TOKEN_OPTIONS } from '../constants/auth-token.constants';
+import { getUserTokenOptions } from '../constants/auth-token.constants';
 
 interface SocialProfile {
   providerId: string;
@@ -183,7 +183,7 @@ export class SocialAuthService {
     // Social login dùng chung cơ chế token với email và Zalo login.
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      USER_TOKEN_OPTIONS,
+      getUserTokenOptions(this.configService),
     );
     return { user: mapToUserDto(user), tokens };
   }

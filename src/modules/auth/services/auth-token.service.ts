@@ -2,42 +2,46 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { TokenPair } from '../interfaces/auth.interface';
+import { randomUUID } from 'crypto';
 import { UserRepository } from 'src/modules/user/repositories/user.repository';
 import {
   AuthProvider,
   UserDocument,
   UserStatus,
 } from 'src/modules/user/schemas/user.schema';
-
-export type AuthTokenContext = 'user' | 'law' | 'admin';
+import { TokenPair } from '../interfaces/auth.interface';
+import {
+  AccessJwtPayload,
+  RefreshJwtPayload,
+  RoleCode,
+} from '../interfaces/jwt-payload.interface';
 
 export interface AuthTokenOptions {
   accessExpiresIn: string | number;
   refreshExpiresIn: string;
-  tokenContext: AuthTokenContext;
-  allowedRefreshTokenContexts?: AuthTokenContext[];
+  allowedRefreshRoles?: RoleCode[];
+  sessionId?: string;
 }
 
 @Injectable()
 export class AuthTokenService {
+  private readonly supportedRoleCodes: RoleCode[] = ['user', 'law', 'admin'];
+
   constructor(
     private readonly userRepository: UserRepository,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
   ) {}
 
-  /**
-   * Cấp cặp access token và refresh token, sau đó lưu refresh token đã hash.
-   */
   async issueTokenPair(
     user: UserDocument,
     options: AuthTokenOptions,
   ): Promise<TokenPair> {
-    const accessToken = this.signAccessToken(user, options);
-    const refreshToken = this.signRefreshToken(user, options);
+    const sessionId = options.sessionId ?? randomUUID();
+    const roles = await this.getUserRoleCodes(user._id.toString());
+    const accessToken = this.signAccessToken(user, roles, sessionId, options);
+    const refreshToken = this.signRefreshToken(user, sessionId, options);
 
-    // Refresh token chỉ lưu dạng hash để giảm rủi ro khi dữ liệu bị lộ.
     const hashedRefreshToken = await bcrypt.hash(
       refreshToken,
       this.getSaltRounds(),
@@ -54,9 +58,6 @@ export class AuthTokenService {
     };
   }
 
-  /**
-   * Xác thực refresh token, rotate token cũ và cấp token mới.
-   */
   async refreshToken(
     refreshToken: string,
     options: AuthTokenOptions,
@@ -68,24 +69,22 @@ export class AuthTokenService {
       refreshToken,
     );
     if (!isValid) {
-      throw new UnauthorizedException('Refresh token đã bị thu hồi');
+      throw new UnauthorizedException('Refresh token da bi thu hoi');
     }
 
     const user = await this.getActiveUser(payload.sub);
+    const roles = await this.getUserRoleCodes(payload.sub);
+    this.ensureAllowedRefreshRoles(roles, options.allowedRefreshRoles);
 
-    // Refresh token được rotate để giảm thời gian sống của token cũ.
     await this.userRepository.removeRefreshToken(payload.sub, refreshToken);
     const tokens = await this.issueTokenPair(user, {
       ...options,
-      tokenContext: this.resolveRefreshTokenContext(payload.context, options),
+      sessionId: payload.sessionId,
     });
 
     return { user, tokens };
   }
 
-  /**
-   * Thu hồi refresh token của một phiên đăng nhập.
-   */
   async revokeRefreshToken(refreshToken?: string): Promise<void> {
     if (!refreshToken) return;
 
@@ -93,67 +92,61 @@ export class AuthTokenService {
     await this.userRepository.removeRefreshToken(payload.sub, refreshToken);
   }
 
-  /**
-   * Thu hồi toàn bộ refresh token của một user.
-   */
   async revokeAllRefreshTokens(userId: string): Promise<void> {
     await this.userRepository.clearAllRefreshTokens(userId);
   }
 
   private signAccessToken(
     user: UserDocument,
+    roles: RoleCode[],
+    sessionId: string,
     options: AuthTokenOptions,
   ): string {
-    const payload = {
+    const payload: AccessJwtPayload = {
       sub: user._id.toString(),
       provider: user.provider || AuthProvider.EMAIL,
-      context: options.tokenContext,
+      roles,
       type: 'access',
+      sessionId,
     };
 
-    return this.jwtService.sign(payload, {
+    return this.jwtService.sign<AccessJwtPayload>(payload, {
+      secret: this.getAccessSecret(),
       expiresIn: options.accessExpiresIn as any,
     });
   }
 
   private signRefreshToken(
     user: UserDocument,
+    sessionId: string,
     options: AuthTokenOptions,
   ): string {
-    return this.jwtService.sign(
-      {
-        sub: user._id.toString(),
-        context: options.tokenContext,
-        type: 'refresh',
-      },
-      {
-        secret: this.getRefreshSecret(),
-        expiresIn: options.refreshExpiresIn as any,
-      },
-    );
+    const payload: RefreshJwtPayload = {
+      sub: user._id.toString(),
+      type: 'refresh',
+      sessionId,
+    };
+
+    return this.jwtService.sign<RefreshJwtPayload>(payload, {
+      secret: this.getRefreshSecret(),
+      expiresIn: options.refreshExpiresIn as any,
+    });
   }
 
-  private verifyRefreshToken(refreshToken: string): {
-    sub: string;
-    context?: AuthTokenContext;
-    type?: string;
-  } {
+  private verifyRefreshToken(refreshToken: string): RefreshJwtPayload {
     try {
-      const payload = this.jwtService.verify<{
-        sub: string;
-        context?: AuthTokenContext;
-        type?: string;
-      }>(refreshToken, { secret: this.getRefreshSecret() });
+      const payload = this.jwtService.verify<RefreshJwtPayload>(refreshToken, {
+        secret: this.getRefreshSecret(),
+      });
 
-      // Token cũ chưa có type vẫn được chấp nhận để không ép user đăng nhập lại.
-      if (payload.type && payload.type !== 'refresh') {
-        throw new UnauthorizedException('Refresh token không hợp lệ');
+      if (!this.isRefreshPayload(payload)) {
+        throw new UnauthorizedException('Refresh token khong hop le');
       }
 
       return payload;
     } catch {
       throw new UnauthorizedException(
-        'Refresh token không hợp lệ hoặc đã hết hạn',
+        'Refresh token khong hop le hoac da het han',
       );
     }
   }
@@ -161,10 +154,41 @@ export class AuthTokenService {
   private async getActiveUser(userId: string): Promise<UserDocument> {
     const user = await this.userRepository.findById(userId);
     if (!user || user.status === UserStatus.INACTIVE) {
-      throw new UnauthorizedException('Tài khoản không còn hoạt động');
+      throw new UnauthorizedException('Tai khoan khong con hoat dong');
     }
 
     return user;
+  }
+
+  private async getUserRoleCodes(userId: string): Promise<RoleCode[]> {
+    const { roles } = await this.userRepository.getRolesAndPermissions(userId);
+    return roles.filter((role): role is RoleCode =>
+      this.supportedRoleCodes.includes(role as RoleCode),
+    );
+  }
+
+  private ensureAllowedRefreshRoles(
+    roles: RoleCode[],
+    allowedRoles?: RoleCode[],
+  ): void {
+    if (!allowedRoles?.length) return;
+
+    const hasAllowedRole = roles.some((role) => allowedRoles.includes(role));
+    if (!hasAllowedRole) {
+      throw new UnauthorizedException('Refresh token khong hop le');
+    }
+  }
+
+  private isRefreshPayload(payload: RefreshJwtPayload): boolean {
+    return (
+      payload?.type === 'refresh' &&
+      typeof payload.sub === 'string' &&
+      typeof payload.sessionId === 'string'
+    );
+  }
+
+  private getAccessSecret(): string {
+    return this.configService.get<string>('auth.jwt.accessSecret') || '';
   }
 
   private getRefreshSecret(): string {
@@ -173,20 +197,6 @@ export class AuthTokenService {
 
   private getSaltRounds(): number {
     return this.configService.get<number>('auth.bcrypt.saltRounds') ?? 10;
-  }
-
-  private resolveRefreshTokenContext(
-    tokenContext: AuthTokenContext | undefined,
-    options: AuthTokenOptions,
-  ): AuthTokenContext {
-    if (!tokenContext) return options.tokenContext;
-    if (tokenContext === options.tokenContext) return tokenContext;
-
-    if (options.allowedRefreshTokenContexts?.includes(tokenContext)) {
-      return tokenContext;
-    }
-
-    throw new UnauthorizedException('Refresh token không hợp lệ');
   }
 
   private durationToSeconds(value: string | number): number {
