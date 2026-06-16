@@ -15,16 +15,12 @@ import { UserRepository } from '../../user/repositories/user.repository';
 import { AuthProvider, UserStatus } from '../../user/schemas/user.schema';
 import { IS_PUBLIC_KEY } from '../decorators/is-public.decorator';
 import { UserDto } from '../interfaces/auth.interface';
-import type { AuthTokenContext } from '../services/auth-token.service';
+import {
+  AccessJwtPayload,
+  JwtPayload,
+} from '../interfaces/jwt-payload.interface';
 
-export interface JwtPayload {
-  sub: string;
-  provider: AuthProvider;
-  context?: AuthTokenContext;
-  type?: 'access' | 'refresh';
-  iat: number;
-  exp: number;
-}
+export type { AccessJwtPayload, JwtPayload };
 
 const PUBLIC_PATHS = ['/metrics'];
 
@@ -42,33 +38,29 @@ export class JwtAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
 
-    // Cho phép các route public và route hạ tầng không cần JWT.
     if (PUBLIC_PATHS.includes(request.path) || this.isPublicRoute(context)) {
       return true;
     }
 
-    // Access token có thể đến từ Bearer header hoặc HTTP-only cookie của admin.
     const token = extractAccessTokenFromRequest(request);
     if (!token) {
-      throw new UnauthorizedException('Token không được cung cấp');
+      throw new UnauthorizedException('Token khong duoc cung cap');
     }
 
-    // Token đã bị thu hồi sau logout không được tiếp tục truy cập API.
     if (await this.accessTokenBlacklist.has(token)) {
       this.securityLogger.logInvalidToken(request);
-      throw new UnauthorizedException('Phiên đăng nhập đã kết thúc');
+      throw new UnauthorizedException('Phien dang nhap da ket thuc');
     }
 
     const payload = await this.verifyAccessToken(token, request);
     const user = await this.userRepository.findById(payload.sub);
-
-    // Luôn kiểm tra trạng thái user hiện tại để token cũ không bypass được tài khoản đã khóa.
     if (!user || user.status === UserStatus.INACTIVE) {
-      throw new UnauthorizedException('Người dùng không còn tồn tại');
+      throw new UnauthorizedException('Nguoi dung khong con ton tai');
     }
 
     const userDto: UserDto = {
       id: payload.sub,
+      sub: payload.sub,
       email: user.email,
       username: user.username,
       name: user.name,
@@ -80,9 +72,9 @@ export class JwtAuthGuard implements CanActivate {
       provider: payload.provider,
       status: user.status,
       zaloId: user.zaloId,
+      roles: payload.roles,
     };
 
-    // Gắn dữ liệu đã chuẩn hóa để decorator và permission guard dùng chung.
     request['user'] = userDto;
     request['jwtPayload'] = payload;
 
@@ -99,21 +91,33 @@ export class JwtAuthGuard implements CanActivate {
   private async verifyAccessToken(
     token: string,
     request: Request,
-  ): Promise<JwtPayload> {
+  ): Promise<AccessJwtPayload> {
     try {
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: this.configService.get<string>('auth.jwt.accessSecret'),
-      });
+      const payload = await this.jwtService.verifyAsync<AccessJwtPayload>(
+        token,
+        {
+          secret: this.configService.get<string>('auth.jwt.accessSecret'),
+        },
+      );
 
-      // Refresh token chỉ dùng cho endpoint refresh, không được dùng thay access token.
-      if (payload.type && payload.type !== 'access') {
-        throw new UnauthorizedException('Token không hợp lệ');
+      if (!this.isAccessPayload(payload)) {
+        throw new UnauthorizedException('Token khong hop le');
       }
 
       return payload;
     } catch {
       this.securityLogger.logInvalidToken(request);
-      throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
+      throw new UnauthorizedException('Token khong hop le hoac da het han');
     }
+  }
+
+  private isAccessPayload(payload: AccessJwtPayload): boolean {
+    return (
+      payload?.type === 'access' &&
+      typeof payload.sub === 'string' &&
+      typeof payload.sessionId === 'string' &&
+      Object.values(AuthProvider).includes(payload.provider) &&
+      Array.isArray(payload.roles)
+    );
   }
 }

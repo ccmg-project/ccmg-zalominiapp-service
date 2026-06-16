@@ -20,6 +20,10 @@ import {
   Permission,
   PermissionDocument,
 } from 'src/modules/permissions/schemas/permission.schema';
+import {
+  RolePermission,
+  RolePermissionDocument,
+} from 'src/modules/permissions/schemas/role-permission.schema';
 
 @Injectable()
 export class UserRepository {
@@ -30,7 +34,9 @@ export class UserRepository {
     @InjectModel(Role.name) private readonly roleModel: Model<RoleDocument>,
     @InjectModel(Permission.name)
     private readonly permissionModel: Model<PermissionDocument>,
-  ) { }
+    @InjectModel(RolePermission.name)
+    private readonly rolePermissionModel: Model<RolePermissionDocument>,
+  ) {}
 
   async findById(id: string): Promise<UserDocument | null> {
     return this.userModel.findById(id).exec();
@@ -159,23 +165,37 @@ export class UserRepository {
       .lean<{ roleId: Types.ObjectId }[]>();
     if (!userRoles.length) return { roles: [], permissions: [] };
 
-    const roleIds = userRoles.map((ur) => ur.roleId);
-
+    const roleIds = userRoles.map((userRole) => userRole.roleId);
     const roles = await this.roleModel
-      .find({ _id: { $in: roleIds } })
-      .lean<{ name: string }[]>(); // ✅ type hint
+      .find({ _id: { $in: roleIds }, isActive: { $ne: false } })
+      .lean<{ name: string }[]>();
+    const roleNames = roles.map((role) => role.name);
 
-    const roleNames = roles.map((r) => r.name);
+    const rolePermissions = await this.rolePermissionModel
+      .find({ roleId: { $in: roleIds } })
+      .select('permissionId')
+      .lean<{ permissionId: Types.ObjectId }[]>();
 
-    const permissions = await this.permissionModel
-      .find({ roleId: { $in: roleIds }, allowed: true })
-      .lean<{ action: string; resource: string }[]>(); // ✅ type hint
+    const permissions = rolePermissions.length
+      ? await this.permissionModel
+          .find({
+            _id: { $in: rolePermissions.map((item) => item.permissionId) },
+            isActive: { $ne: false },
+          })
+          .lean<{ key?: string; action: string; resource: string }[]>()
+      : await this.permissionModel
+          .find({ roleId: { $in: roleIds }, allowed: true })
+          .lean<{ key?: string; action: string; resource: string }[]>();
 
-    const permissionStrings: string[] = permissions.map(
-      (p) => `${p.action}:${p.resource}`,
+    const permissionStrings = permissions.map(
+      (permission) =>
+        permission.key || `${permission.action}:${permission.resource}`,
     );
 
-    return { roles: roleNames, permissions: permissionStrings };
+    return {
+      roles: [...new Set(roleNames)],
+      permissions: [...new Set(permissionStrings)],
+    };
   }
 
   // Refresh token management

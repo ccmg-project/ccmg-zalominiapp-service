@@ -4,9 +4,11 @@ import {
   AuthProvider,
   UserStatus,
 } from '../../user/schemas/user.schema';
+import type { RoleCode } from './jwt-payload.interface';
 
 export interface UserDto {
   id: string;
+  sub?: string;
   email?: string;
   username?: string;
   name: string;
@@ -18,6 +20,7 @@ export interface UserDto {
   provider: AuthProvider;
   status?: UserStatus;
   zaloId?: string;
+  roles?: RoleCode[];
   createdAt?: Date;
 }
 
