@@ -22,6 +22,19 @@ export class UserRoleRepository {
     return userRoles.map((ur) => ur.roleId);
   }
 
+  async findUserIdsByRoleId(roleId: Types.ObjectId): Promise<Types.ObjectId[]> {
+    const userRoles = await this.userRoleModel
+      .find({ roleId })
+      .select('userId')
+      .lean<{ userId: Types.ObjectId }[]>();
+
+    return userRoles.map((ur) => ur.userId);
+  }
+
+  async countByRoleId(roleId: Types.ObjectId): Promise<number> {
+    return this.userRoleModel.countDocuments({ roleId });
+  }
+
   async existsByUserIdAndRoleId(
     userId: Types.ObjectId,
     roleId: Types.ObjectId,
@@ -33,5 +46,23 @@ export class UserRoleRepository {
   async create(data: Partial<UserRole>): Promise<UserRoleDocument> {
     const userRole = new this.userRoleModel(data);
     return userRole.save();
+  }
+
+  async replaceUserRoles(
+    userId: Types.ObjectId,
+    roleIds: Types.ObjectId[],
+  ): Promise<void> {
+    await this.userRoleModel.deleteMany({ userId });
+    if (!roleIds.length) return;
+
+    await this.userRoleModel.bulkWrite(
+      roleIds.map((roleId) => ({
+        updateOne: {
+          filter: { userId, roleId },
+          update: { $set: { userId, roleId } },
+          upsert: true,
+        },
+      })),
+    );
   }
 }

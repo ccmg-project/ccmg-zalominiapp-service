@@ -16,7 +16,7 @@ export class RoleRepository {
   }
 
   async findAll(): Promise<RoleDocument[]> {
-    return this.roleModel.find().exec();
+    return this.roleModel.find().sort({ name: 1 }).exec();
   }
 
   async findById(id: string): Promise<RoleDocument | null> {
@@ -43,7 +43,32 @@ export class RoleRepository {
     return this.roleModel
       .find({
         _id: { $in: ids },
+        isActive: { $ne: false },
       })
       .lean();
+  }
+
+  async findAllLean() {
+    return this.roleModel.find().sort({ name: 1 }).lean();
+  }
+
+  async countByIds(ids: Types.ObjectId[]): Promise<number> {
+    return this.roleModel.countDocuments({ _id: { $in: ids } });
+  }
+
+  async createRole(data: {
+    name: string;
+    description?: string;
+    isSystem?: boolean;
+    isActive?: boolean;
+  }) {
+    return this.roleModel.create(data);
+  }
+
+  async updateRole(
+    id: string,
+    data: Partial<Pick<Role, 'description' | 'isActive'>>,
+  ) {
+    return this.roleModel.findByIdAndUpdate(id, { $set: data }, { new: true });
   }
 }
