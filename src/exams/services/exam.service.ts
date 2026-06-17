@@ -235,6 +235,23 @@ export class ExamService {
       );
     }
 
+    // Lọc các câu hỏi trả lời đúng để xóa khỏi danh sách câu hỏi sai
+    const correctQuestionIds = evaluatedAnswers
+      .filter(
+        (answer) =>
+          answer.isCorrect === true &&
+          targetQuestionIdSet.has(answer.questionId.toString()),
+      )
+      .map((answer) => answer.questionId.toString());
+
+    if (correctQuestionIds.length > 0) {
+      await this.wrongQuestionsService.deleteByQuestionIds(
+        userId,
+        correctQuestionIds,
+      );
+    }
+
+
     return {
       examId: examId,
       examName: exam.name,

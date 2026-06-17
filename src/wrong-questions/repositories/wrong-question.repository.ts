@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { WrongQuestion, WrongQuestionDocument, WrongQuestionStatus } from '../schemas/wrong-question.schema';
+import {
+  WrongQuestion,
+  WrongQuestionDocument,
+  WrongQuestionStatus,
+} from '../schemas/wrong-question.schema';
 import { QuestionSnapshot } from 'src/exams/schemas/exam-history.schema';
 
 @Injectable()
@@ -83,11 +87,24 @@ export class WrongQuestionRepository {
     });
   }
 
+  async deleteByQuestionIds(
+    userId: string,
+    questionIds: string[],
+  ): Promise<void> {
+    const ids = questionIds.map((id) => new Types.ObjectId(id));
+    await this.model.deleteMany({
+      userId: new Types.ObjectId(userId),
+      questionId: { $in: ids },
+    });
+  }
+
   async findById(id: string): Promise<WrongQuestionDocument | null> {
     return this.model.findById(id).populate('questionId').exec();
   }
 
-  async getStatistics(userId: string): Promise<{ total: number; pending: number; solved: number }> {
+  async getStatistics(
+    userId: string,
+  ): Promise<{ total: number; pending: number; solved: number }> {
     const stats = await this.model.aggregate([
       { $match: { userId: new Types.ObjectId(userId) } },
       {
@@ -122,18 +139,18 @@ export class WrongQuestionRepository {
 
   async markAsSolvedBulk(userId: string, ids: string[]): Promise<void> {
     await this.model.updateMany(
-      { 
+      {
         _id: { $in: ids },
-        userId: new Types.ObjectId(userId) 
+        userId: new Types.ObjectId(userId),
       },
       { $set: { status: WrongQuestionStatus.SOLVED } },
     );
   }
 
   async deleteByIdsBulk(userId: string, ids: string[]): Promise<void> {
-    await this.model.deleteMany({ 
+    await this.model.deleteMany({
       _id: { $in: ids },
-      userId: new Types.ObjectId(userId)
+      userId: new Types.ObjectId(userId),
     });
   }
 }

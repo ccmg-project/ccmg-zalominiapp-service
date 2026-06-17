@@ -1,10 +1,19 @@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { WrongQuestionRepository } from 'src/wrong-questions/repositories/wrong-question.repository';
-import { ExamHistory, ExamHistoryDocument, QuestionSnapshot } from 'src/exams/schemas/exam-history.schema';
+import {
+  ExamHistory,
+  ExamHistoryDocument,
+  QuestionSnapshot,
+} from 'src/exams/schemas/exam-history.schema';
 import { WrongQuestion } from 'src/wrong-questions/schemas/wrong-question.schema';
 import { Question } from 'src/question/schemas/question.schema';
-import { Injectable, BadRequestException, NotFoundException, Inject } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  Inject,
+} from '@nestjs/common';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { QuestionService } from 'src/question/services/question.service';
 
@@ -12,14 +21,20 @@ import { QuestionService } from 'src/question/services/question.service';
 export class WrongQuestionsService {
   constructor(
     private readonly repository: WrongQuestionRepository,
-    @InjectModel(ExamHistory.name) private examHistoryModel: Model<ExamHistoryDocument>,
+    @InjectModel(ExamHistory.name)
+    private examHistoryModel: Model<ExamHistoryDocument>,
     private readonly questionService: QuestionService,
   ) {}
 
   async getMyWrongQuestions(
     userId: string,
     query: PaginationQueryDto,
-  ): Promise<{ data: WrongQuestion[]; total: number; page: number; limit: number }> {
+  ): Promise<{
+    data: WrongQuestion[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
     const { page = 1, limit = 20 } = query;
     const result = await this.repository.findPendingByUser(userId, page, limit);
     const data = await Promise.all(
@@ -35,7 +50,8 @@ export class WrongQuestionsService {
   }
 
   private async appendPresignedUrls(record: any): Promise<WrongQuestion> {
-    const data = typeof record.toObject === 'function' ? record.toObject() : record;
+    const data =
+      typeof record.toObject === 'function' ? record.toObject() : record;
     const result = { ...data };
 
     if (result.questionSnapshot) {
@@ -53,30 +69,42 @@ export class WrongQuestionsService {
     return result;
   }
 
-  async getMyStatistics(userId: string): Promise<{ total: number; pending: number; solved: number }> {
+  async getMyStatistics(
+    userId: string,
+  ): Promise<{ total: number; pending: number; solved: number }> {
     return this.repository.getStatistics(userId);
   }
 
-  async submitRetry(userId: string, id: string, chosenOption: string): Promise<{ success: boolean; message: string }> {
+  async submitRetry(
+    userId: string,
+    id: string,
+    chosenOption: string,
+  ): Promise<{ success: boolean; message: string }> {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('ID câu hỏi sai không hợp lệ');
     }
 
     const record = await this.repository.findById(id);
     if (!record || record.userId.toString() !== userId) {
-      throw new NotFoundException('Không tìm thấy bản ghi hoặc bạn không có quyền');
+      throw new NotFoundException(
+        'Không tìm thấy bản ghi hoặc bạn không có quyền',
+      );
     }
 
-    const question = record.questionSnapshot || (record.questionId as unknown as Question);
+    const question =
+      record.questionSnapshot || (record.questionId as unknown as Question);
     // Tìm trong mảng options của câu hỏi xem key user chọn có isCorrect = true không
-    const isCorrect = question?.options?.find((o) => o.key === chosenOption)?.isCorrect === true;
+    const isCorrect =
+      question?.options?.find((o) => o.key === chosenOption)?.isCorrect ===
+      true;
 
     if (isCorrect) {
       // Nếu đúng, đánh dấu SOLVED.
       await this.repository.markAsSolved(id);
       return {
         success: true,
-        message: 'Chúc mừng! Bạn đã trả lời đúng và câu hỏi đã được xóa khỏi danh sách sai.',
+        message:
+          'Chúc mừng! Bạn đã trả lời đúng và câu hỏi đã được xóa khỏi danh sách sai.',
       };
     } else {
       await this.repository.incrementAttempts(id);
@@ -103,7 +131,21 @@ export class WrongQuestionsService {
     await Promise.all(promises);
   }
 
-  async bulkCreateFromIds(userId: string, questionIds: string[], examId?: string): Promise<void> {
+  // Xóa các câu hỏi sai theo ID câu hỏi
+  async deleteByQuestionIds(
+    userId: string,
+    questionIds: string[],
+  ): Promise<void> {
+    const validIds = questionIds.filter((id) => Types.ObjectId.isValid(id));
+    if (validIds.length === 0) return;
+    await this.repository.deleteByQuestionIds(userId, validIds);
+  }
+
+  async bulkCreateFromIds(
+    userId: string,
+    questionIds: string[],
+    examId?: string,
+  ): Promise<void> {
     const promises = questionIds.map(async (qId) => {
       let snapshot: QuestionSnapshot | undefined = undefined;
       try {
