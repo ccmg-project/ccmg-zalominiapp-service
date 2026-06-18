@@ -14,6 +14,8 @@ export const USER_FORBIDDEN_PERMISSION_KEYS = [
   'read:question-bank',
   'update:approval',
   'read:users',
+  'update:custom-exams',
+  'delete:custom-exams',
 ] as const;
 
 export function isForbiddenForUserRole(permission: {
