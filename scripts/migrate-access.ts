@@ -94,8 +94,6 @@ const USER_EXTRA_PERMISSION_KEYS = new Set([
   'create:bookmarks',
   'delete:bookmarks',
   'create:custom-exams',
-  'update:custom-exams',
-  'delete:custom-exams',
   'create:registration',
   'create:storage',
   'update:wrong-questions',
