@@ -79,18 +79,37 @@ export class QuestionSpreadsheetService {
    */
   buildExportWorkbook(questions: any[]) {
     const workbook = xlsx.utils.book_new();
-    const sortedQuestions = [...questions].sort((a, b) => {
+
+    const activeQuestions: any[] = [];
+    const inactiveQuestions: any[] = [];
+
+    for (const q of questions) {
+      if (
+        q.status === QuestionStatus.ACTIVE ||
+        String(q.status || '').toLowerCase() === 'active'
+      ) {
+        activeQuestions.push(q);
+      } else {
+        inactiveQuestions.push(q);
+      }
+    }
+
+    const sortFn = (a: any, b: any) => {
       const categoryCompare = String(a.category || '').localeCompare(
         String(b.category || ''),
       );
       if (categoryCompare !== 0) return categoryCompare;
       return Number(a.topicNumber || 0) - Number(b.topicNumber || 0);
-    });
+    };
 
-    this.appendSheet(workbook, 'ALL', this.buildExportRows(sortedQuestions));
-    this.appendGroupedSheets(workbook, sortedQuestions, 'category', 'CAT');
-    this.appendGroupedSheets(workbook, sortedQuestions, 'topicNumber', 'TOPIC');
-    this.appendGroupedSheets(workbook, sortedQuestions, 'status', 'STATUS');
+    const sortedActive = activeQuestions.sort(sortFn);
+    const sortedInactive = inactiveQuestions.sort(sortFn);
+
+    this.appendSheet(workbook, 'ALL_ACTIVE', this.buildExportRows(sortedActive));
+    this.appendGroupedSheets(workbook, sortedActive, 'topicNumber', 'TOPIC');
+    this.appendGroupedSheets(workbook, sortedActive, 'category', 'CAT');
+    
+    this.appendSheet(workbook, 'INACTIVE', this.buildExportRows(sortedInactive));
 
     return {
       fileName: QUESTION_EXPORT_FILE_NAME,
@@ -130,7 +149,7 @@ export class QuestionSpreadsheetService {
       status: this.readCell(row, headerMap.status),
     }));
 
-    return { selectedSheet, rows: dataRows };
+    return { selectedSheet, availableSheets: workbook.SheetNames, rows: dataRows };
   }
 
   parseOptionsCell(value: string) {
@@ -197,11 +216,20 @@ export class QuestionSpreadsheetService {
       groups.set(key, [...(groups.get(key) || []), question]);
     }
 
-    for (const [key, groupQuestions] of groups.entries()) {
+    const sortedKeys = Array.from(groups.keys()).sort((a, b) => {
+      const numA = Number(a);
+      const numB = Number(b);
+      if (!isNaN(numA) && !isNaN(numB)) {
+        return numA - numB;
+      }
+      return a.localeCompare(b);
+    });
+
+    for (const key of sortedKeys) {
       this.appendSheet(
         workbook,
         this.normalizeSheetName(`${prefix}_${key}`),
-        this.buildExportRows(groupQuestions),
+        this.buildExportRows(groups.get(key)!),
       );
     }
   }

@@ -39,7 +39,7 @@ export class EssayMapper {
   }
 
   /**
-   * Gộp annotation từ field riêng và marker trong content để tránh mất chú thích của dữ liệu cũ.
+   * Gộp annotation từ field riêng và marker trong content để không mất chú thích khi hiển thị.
    */
   private static mergeAnnotations(
     storedAnnotations: Array<Record<string, any>>,

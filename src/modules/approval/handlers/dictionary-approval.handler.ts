@@ -533,7 +533,7 @@ export class DictionaryApprovalHandler
   }
 
   /**
-   * Tìm từ điển production theo thuật ngữ khi dữ liệu cũ chưa có target map.
+   * Tìm từ điển production theo thuật ngữ khi chưa có target map.
    */
   private async findProductionIdByTerm(term: unknown): Promise<string> {
     return this.findDictionaryIdByTerm(this.productionModel, term);

@@ -16,7 +16,11 @@ import {
 } from '../dictionaries/schemas/dictionary.schema';
 import { DictionaryAnnotationProcessorService } from '../dictionaries/services/dictionary-annotation-processor.service';
 import { DictionaryAnnotationService } from '../dictionaries/services/dictionary-annotation.service';
-import { Essay, EssayDocument, EssaySchema } from '../essays/schemas/essay.schema';
+import {
+  Essay,
+  EssayDocument,
+  EssaySchema,
+} from '../essays/schemas/essay.schema';
 import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
 import {
   ExamHistory,
@@ -30,6 +34,7 @@ import {
   QuestionSchema,
 } from '../question/schemas/question.schema';
 import { QuestionPayloadNormalizerService } from '../question/services/question-payload-normalizer.service';
+import { QuestionAudioCleanupService } from '../question/services/question-audio-cleanup.service';
 import { Topic, TopicSchema } from '../topics/schemas/topic.schema';
 import { VideoAd, VideoAdSchema } from '../video-ads/schemas/video-ad.schema';
 import { ApprovalController } from './approval.controller';
@@ -172,6 +177,7 @@ const buildProductionConnectionOptions = (configService: ConfigService) => {
     },
     ExamCompositionRuleService,
     ImportBatchRepository,
+    QuestionAudioCleanupService,
     QuestionPayloadNormalizerService,
     AnnouncementApprovalHandler,
     BannerApprovalHandler,
@@ -191,6 +197,7 @@ const buildProductionConnectionOptions = (configService: ConfigService) => {
     ApprovalProductionTargetResolverService,
     ApprovalTargetResolverService,
     ChangeTargetMapRepository,
+    ChangeRequestRepository,
   ],
 })
 export class ApprovalModule {}

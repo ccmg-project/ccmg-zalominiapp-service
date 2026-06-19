@@ -6,6 +6,8 @@ import {
   QuestionDocument,
   QuestionStatus,
 } from '../schemas/question.schema';
+import { APPROVAL_PRODUCTION_CONNECTION_NAME } from '../../approval/constants/approval.constants';
+import { Optional } from '@nestjs/common';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export interface QuestionFindAllFilter {
@@ -13,6 +15,13 @@ export interface QuestionFindAllFilter {
   status?: QuestionStatus | string;
   topicNumber?: number;
   keyword?: string;
+  excludeIds?: string[];
+}
+
+export interface QuestionDuplicateCandidate {
+  _id: Types.ObjectId;
+  content: string;
+  options: any[];
 }
 
 @Injectable()
@@ -20,6 +29,9 @@ export class QuestionRepository {
   constructor(
     @InjectModel(Question.name)
     private readonly questionModel: Model<QuestionDocument>,
+    @Optional()
+    @InjectModel(Question.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionQuestionModel?: Model<QuestionDocument>,
   ) {}
 
   /**
@@ -89,12 +101,12 @@ export class QuestionRepository {
   }
 
   /**
-   * Lấy ứng viên theo danh mục để service tự quyết định trùng nội dung/bộ đáp án.
+   * Lấy tập trường tối thiểu để kiểm tra trùng nhanh.
    */
-  async findDuplicateCandidatesByCategory(
+  async findLeanDuplicateCandidatesByCategory(
     category: ExamCategory,
     excludeId?: string,
-  ): Promise<QuestionDocument[]> {
+  ): Promise<any[]> {
     const query: Record<string, any> = {
       category,
       status: { $ne: QuestionStatus.INACTIVE },
@@ -104,7 +116,11 @@ export class QuestionRepository {
       query._id = { $ne: new Types.ObjectId(excludeId) };
     }
 
-    return this.questionModel.find(query).sort({ updatedAt: -1 }).exec();
+    return this.questionModel
+      .find(query)
+      .select({ _id: 1, content: 1, options: 1 })
+      .lean()
+      .exec();
   }
 
   /**
@@ -113,6 +129,26 @@ export class QuestionRepository {
   async findByIds(questionIds: string[]): Promise<QuestionDocument[]> {
     return this.questionModel
       .find({ _id: { $in: questionIds.map((id) => new Types.ObjectId(id)) } })
+      .exec();
+  }
+
+  /**
+   * Lấy ứng viên từ production database (nếu có) để đối chiếu lệch pha.
+   */
+  async findLeanDuplicateCandidatesInProductionByCategory(
+    category: ExamCategory,
+  ): Promise<QuestionDuplicateCandidate[]> {
+    if (!this.productionQuestionModel) return [];
+    
+    const query: Record<string, any> = {
+      category,
+      status: { $ne: QuestionStatus.INACTIVE },
+    };
+
+    return this.productionQuestionModel
+      .find(query)
+      .select({ _id: 1, content: 1, options: 1 })
+      .lean<QuestionDuplicateCandidate[]>()
       .exec();
   }
 

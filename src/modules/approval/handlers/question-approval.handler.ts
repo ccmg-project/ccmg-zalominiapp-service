@@ -1,17 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
-  Inject,
   Injectable,
   NotFoundException,
   OnApplicationBootstrap,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import {
-  STORAGE_SERVICE,
-  type IStorageService,
-} from '../../../common/storage/storage.interface';
 import {
   Question,
   QuestionDocument,
@@ -21,6 +16,7 @@ import {
   QUESTION_BULK_ACTIONS,
   QUESTION_EXAM_HISTORY_SYNC_ACTION,
 } from '../../question/constants/question-approval-actions.constant';
+import { QuestionAudioCleanupService } from '../../question/services/question-audio-cleanup.service';
 import { QuestionPayloadNormalizerService } from '../../question/services/question-payload-normalizer.service';
 import { Exam, ExamDocument } from '../../exams/schemas/exam.schema';
 import {
@@ -28,6 +24,7 @@ import {
   ExamHistoryDocument,
 } from '../../exams/schemas/exam-history.schema';
 import {
+  APPROVAL_CONNECTION_NAME,
   APPROVAL_PRODUCTION_CONNECTION_NAME,
   ChangeModule,
   ChangeOperation,
@@ -45,7 +42,10 @@ import { ApprovalProductionTargetResolverService } from '../core/approval-produc
 import { ApprovalTargetResolverService } from '../core/approval-target-resolver.service';
 import { ChangeTargetMapRepository } from '../repositories/change-target-map.repository';
 import { ChangeRequestRepository } from '../repositories/change-request.repository';
-import { ChangeRequestDocument } from '../schemas/change-request.schema';
+import {
+  ChangeRequest,
+  ChangeRequestDocument,
+} from '../schemas/change-request.schema';
 
 type QuestionSnapshot = Record<string, unknown>;
 
@@ -68,14 +68,15 @@ export class QuestionApprovalHandler
     private readonly testExamHistoryModel: Model<ExamHistoryDocument>,
     @InjectModel(ExamHistory.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
     private readonly productionExamHistoryModel: Model<ExamHistoryDocument>,
+    @InjectModel(ChangeRequest.name, APPROVAL_CONNECTION_NAME)
+    private readonly changeRequestModel: Model<ChangeRequestDocument>,
     private readonly normalizer: QuestionPayloadNormalizerService,
+    private readonly questionAudioCleanupService: QuestionAudioCleanupService,
     private readonly targetMapRepository: ChangeTargetMapRepository,
     private readonly targetResolver: ApprovalTargetResolverService,
     private readonly productionTargetResolver: ApprovalProductionTargetResolverService,
     private readonly changeRequestRepository: ChangeRequestRepository,
     private readonly registry: ApprovalModuleRegistryService,
-    @Inject(STORAGE_SERVICE)
-    private readonly storageService: IStorageService,
   ) {}
 
   /**
@@ -133,9 +134,11 @@ export class QuestionApprovalHandler
     if (changeRequest.operation === ChangeOperation.CREATE) {
       const deleted = await this.deleteDocument(this.testModel, testTargetId);
       await this.cleanupQuestionAudioAfterChange({
+        examHistoryModel: this.testExamHistoryModel,
+        questionModels: [this.testModel],
+        currentRequestId: changeRequest.requestId,
         beforeQuestion: changeRequest.preview?.after,
         afterQuestion: null,
-        questionId: testTargetId,
       });
       return this.buildSnapshot(deleted);
     }
@@ -163,9 +166,11 @@ export class QuestionApprovalHandler
         before,
       );
       await this.cleanupQuestionAudioAfterChange({
+        examHistoryModel: this.testExamHistoryModel,
+        questionModels: [this.testModel],
+        currentRequestId: changeRequest.requestId,
         beforeQuestion: after,
         afterQuestion: before,
-        questionId: testTargetId,
       });
       return this.buildSnapshot(restored);
     }
@@ -221,7 +226,11 @@ export class QuestionApprovalHandler
     const before = this.buildSnapshot(current);
     const payload = this.normalizePayloadForUpdate(context, before);
     await this.ensureNoExactDuplicate(this.testModel, payload, targetId);
-    const updated = await this.updateDocument(this.testModel, targetId, payload);
+    const updated = await this.updateDocument(
+      this.testModel,
+      targetId,
+      payload,
+    );
     const after = this.buildSnapshot(updated);
 
     return this.buildStageResult({
@@ -284,7 +293,11 @@ export class QuestionApprovalHandler
     );
     const before = this.buildSnapshot(current);
     const payload = this.normalizePayloadForUpdate(changeRequest, before);
-    await this.ensureNoExactDuplicate(this.productionModel, payload, productionId);
+    await this.ensureNoExactDuplicate(
+      this.productionModel,
+      payload,
+      productionId,
+    );
     const updated = await this.updateDocument(
       this.productionModel,
       productionId,
@@ -293,9 +306,11 @@ export class QuestionApprovalHandler
     const after = this.buildSnapshot(updated);
     await this.saveTargetMap(changeRequest, updated);
     await this.cleanupQuestionAudioAfterChange({
+      examHistoryModel: this.productionExamHistoryModel,
+      questionModels: [this.productionModel],
+      currentRequestId: changeRequest.requestId,
       beforeQuestion: before,
       afterQuestion: after,
-      questionId: productionId,
     });
     return after;
   }
@@ -309,16 +324,21 @@ export class QuestionApprovalHandler
 
     const productionId = await this.resolveProductionId(changeRequest);
     await this.ensureQuestionIsNotUsed(this.productionExamModel, productionId);
-    const deleted = await this.deleteDocument(this.productionModel, productionId);
+    const deleted = await this.deleteDocument(
+      this.productionModel,
+      productionId,
+    );
     const before = this.buildSnapshot(deleted);
     await this.targetMapRepository.removeByProductionId(
       this.module,
       productionId,
     );
     await this.cleanupQuestionAudioAfterChange({
+      examHistoryModel: this.productionExamHistoryModel,
+      questionModels: [this.productionModel],
+      currentRequestId: changeRequest.requestId,
       beforeQuestion: before,
       afterQuestion: null,
-      questionId: productionId,
     });
     return before;
   }
@@ -333,7 +353,9 @@ export class QuestionApprovalHandler
       this.testModel,
       questionIds,
     );
-    const beforeItems = questions.map((question) => this.buildSnapshot(question));
+    const beforeItems = questions.map((question) =>
+      this.buildSnapshot(question),
+    );
 
     for (const question of questions) {
       this.normalizer.assertTopicAllowedForCategory(
@@ -349,7 +371,9 @@ export class QuestionApprovalHandler
           update: {
             $set: {
               topicNumber,
-              ...(payload.lastEditedBy ? { lastEditedBy: payload.lastEditedBy } : {}),
+              ...(payload.lastEditedBy
+                ? { lastEditedBy: payload.lastEditedBy }
+                : {}),
             },
           },
         },
@@ -366,6 +390,12 @@ export class QuestionApprovalHandler
       label: 'cập nhật chuyên đề hàng loạt',
       beforeItems,
       afterItems,
+      beforeMeta: {
+        previousTopicNumbers: this.collectTopicNumbers(beforeItems),
+      },
+      afterMeta: {
+        targetTopicNumber: topicNumber,
+      },
       payload: {
         ...payload,
         action: QUESTION_BULK_ACTIONS.UPDATE_TOPIC,
@@ -386,7 +416,9 @@ export class QuestionApprovalHandler
       this.testModel,
       questionIds,
     );
-    const beforeItems = questions.map((question) => this.buildSnapshot(question));
+    const beforeItems = questions.map((question) =>
+      this.buildSnapshot(question),
+    );
 
     await this.testModel.bulkWrite(
       questionIds.map((questionId) => ({
@@ -395,7 +427,9 @@ export class QuestionApprovalHandler
           update: {
             $set: {
               status,
-              ...(payload.lastEditedBy ? { lastEditedBy: payload.lastEditedBy } : {}),
+              ...(payload.lastEditedBy
+                ? { lastEditedBy: payload.lastEditedBy }
+                : {}),
             },
           },
         },
@@ -412,6 +446,12 @@ export class QuestionApprovalHandler
       label: 'cập nhật trạng thái hàng loạt',
       beforeItems,
       afterItems,
+      beforeMeta: {
+        previousStatuses: this.collectQuestionStatuses(beforeItems),
+      },
+      afterMeta: {
+        targetStatus: status,
+      },
       payload: {
         ...payload,
         action: QUESTION_BULK_ACTIONS.UPDATE_STATUS,
@@ -448,7 +488,9 @@ export class QuestionApprovalHandler
     }
 
     await this.ensureQuestionsAreNotUsed(this.testExamModel, questionIds);
-    const beforeItems = questions.map((question) => this.buildSnapshot(question));
+    const beforeItems = questions.map((question) =>
+      this.buildSnapshot(question),
+    );
     await this.testModel
       .deleteMany({
         _id: { $in: questionIds.map((id) => new Types.ObjectId(id)) },
@@ -516,9 +558,9 @@ export class QuestionApprovalHandler
     changeRequest: ChangeRequestDocument,
   ): Promise<ApprovalApplyResult> {
     const payload = changeRequest.payload || {};
-    const questionIds = this.normalizeQuestionIds(payload.questionIds);
+    const questionIds = this.extractBulkQuestionIds(changeRequest);
     const productionIds = await this.resolveProductionIds(questionIds);
-    const topicNumber = this.normalizeTopicNumber(payload.topicNumber);
+    const topicNumber = this.extractBulkTopicNumber(changeRequest);
     const questions = await this.findDocumentsByIdsOrThrow(
       this.productionModel,
       productionIds,
@@ -551,10 +593,10 @@ export class QuestionApprovalHandler
     changeRequest: ChangeRequestDocument,
   ): Promise<ApprovalApplyResult> {
     const payload = changeRequest.payload || {};
-    const questionIds = this.normalizeQuestionIds(payload.questionIds);
+    const questionIds = this.extractBulkQuestionIds(changeRequest);
     const productionIds = await this.resolveProductionIds(questionIds);
     await this.findDocumentsByIdsOrThrow(this.productionModel, productionIds);
-    const status = this.normalizeQuestionStatus(payload.status);
+    const status = this.extractBulkStatus(changeRequest);
     const modifiedCount = await this.applyBulkSet(this.productionModel, {
       questionIds: productionIds,
       set: {
@@ -575,14 +617,17 @@ export class QuestionApprovalHandler
     changeRequest: ChangeRequestDocument,
   ): Promise<ApprovalApplyResult> {
     const payload = changeRequest.payload || {};
-    const questionIds = this.normalizeQuestionIds(payload.questionIds);
+    const questionIds = this.extractBulkQuestionIds(changeRequest);
     const productionIds = await this.resolveProductionIds(questionIds);
     const questions = await this.findDocumentsByIdsOrThrow(
       this.productionModel,
       productionIds,
     );
 
-    await this.ensureQuestionsAreNotUsed(this.productionExamModel, productionIds);
+    await this.ensureQuestionsAreNotUsed(
+      this.productionExamModel,
+      productionIds,
+    );
     const result = await this.productionModel
       .deleteMany({
         _id: { $in: productionIds.map((id) => new Types.ObjectId(id)) },
@@ -591,15 +636,20 @@ export class QuestionApprovalHandler
 
     await Promise.allSettled(
       productionIds.map((productionId) =>
-        this.targetMapRepository.removeByProductionId(this.module, productionId),
+        this.targetMapRepository.removeByProductionId(
+          this.module,
+          productionId,
+        ),
       ),
     );
     await Promise.allSettled(
       questions.map((question) =>
         this.cleanupQuestionAudioAfterChange({
+          examHistoryModel: this.productionExamHistoryModel,
+          questionModels: [this.productionModel],
+          currentRequestId: changeRequest.requestId,
           beforeQuestion: this.buildSnapshot(question),
           afterQuestion: null,
-          questionId: String(question._id),
         }),
       ),
     );
@@ -634,14 +684,9 @@ export class QuestionApprovalHandler
   ): Promise<ApprovalRollbackResult> {
     const items = this.extractPreviewItems(changeRequest.preview?.before);
     await this.testModel.bulkWrite(
-      items.map((item) => ({
-        updateOne: {
-          filter: { _id: new Types.ObjectId(String(item._id || item.id)) },
-          update: {
-            $set: { topicNumber: this.normalizeTopicNumber(item.topicNumber) },
-          },
-        },
-      })) as any[],
+      items.map((item) =>
+        this.buildBulkRollbackWrite(item, ['topicNumber', 'lastEditedBy']),
+      ) as any[],
       { ordered: false },
     );
 
@@ -656,14 +701,9 @@ export class QuestionApprovalHandler
   ): Promise<ApprovalRollbackResult> {
     const items = this.extractPreviewItems(changeRequest.preview?.before);
     await this.testModel.bulkWrite(
-      items.map((item) => ({
-        updateOne: {
-          filter: { _id: new Types.ObjectId(String(item._id || item.id)) },
-          update: {
-            $set: { status: this.normalizeQuestionStatus(item.status) },
-          },
-        },
-      })) as any[],
+      items.map((item) =>
+        this.buildBulkRollbackWrite(item, ['status', 'lastEditedBy']),
+      ) as any[],
       { ordered: false },
     );
 
@@ -694,11 +734,64 @@ export class QuestionApprovalHandler
     };
   }
 
+  /**
+   * Tạo bulk operation phục hồi đúng snapshot trước khi stage, bao gồm cả metadata chỉnh sửa.
+   */
+  private buildBulkRollbackWrite(
+    item: QuestionSnapshot,
+    fields: Array<'topicNumber' | 'status' | 'lastEditedBy'>,
+  ) {
+    const set: Record<string, unknown> = {};
+    const unset: Record<string, ''> = {};
+
+    for (const field of fields) {
+      // Snapshot có field thì ghi lại đúng giá trị cũ; thiếu field thì gỡ khỏi document.
+      if (Object.prototype.hasOwnProperty.call(item, field)) {
+        set[field] = this.normalizeRollbackFieldValue(field, item[field]);
+      } else {
+        unset[field] = '';
+      }
+    }
+
+    const update: Record<string, Record<string, unknown>> = {};
+    if (Object.keys(set).length) update.$set = set;
+    if (Object.keys(unset).length) update.$unset = unset;
+
+    return {
+      updateOne: {
+        filter: { _id: new Types.ObjectId(this.requireSnapshotObjectId(item)) },
+        update,
+      },
+    };
+  }
+
+  /**
+   * Chuẩn hóa từng field khi rollback để dữ liệu phục hồi vẫn tuân thủ schema câu hỏi.
+   */
+  private normalizeRollbackFieldValue(
+    field: 'topicNumber' | 'status' | 'lastEditedBy',
+    value: unknown,
+  ): unknown {
+    if (field === 'topicNumber')
+      return this.normalizeNullableTopicNumber(value);
+    if (field === 'status') return this.normalizeQuestionStatus(value);
+    return value ?? null;
+  }
+
+  /**
+   * Lấy ObjectId từ snapshot bulk và chặn dữ liệu rollback thiếu khóa định danh.
+   */
+  private requireSnapshotObjectId(item: QuestionSnapshot): string {
+    return this.requireObjectId(item._id || item.id);
+  }
+
   private buildBulkStageResult(input: {
     action: string;
     label: string;
     beforeItems: QuestionSnapshot[];
     afterItems: QuestionSnapshot[];
+    beforeMeta?: Record<string, unknown>;
+    afterMeta?: Record<string, unknown>;
     payload: Record<string, unknown>;
   }): ApprovalStageResult {
     return {
@@ -706,8 +799,16 @@ export class QuestionApprovalHandler
       targetLabel: input.label,
       summary: `${input.label} ${input.beforeItems.length} câu hỏi`,
       preview: {
-        before: { action: input.action, items: input.beforeItems },
-        after: { action: input.action, items: input.afterItems },
+        before: {
+          action: input.action,
+          ...(input.beforeMeta || {}),
+          items: input.beforeItems,
+        },
+        after: {
+          action: input.action,
+          ...(input.afterMeta || {}),
+          items: input.afterItems,
+        },
         changedFields: ['items'],
       },
       stagedData: {
@@ -717,7 +818,6 @@ export class QuestionApprovalHandler
       payload: input.payload,
     };
   }
-
 
   private normalizePayloadForCreate(
     context: Pick<ApprovalStageContext, 'payload' | 'category'> &
@@ -767,13 +867,17 @@ export class QuestionApprovalHandler
       category: payload.category,
     };
     if (excludeId) query._id = { $ne: new Types.ObjectId(excludeId) };
-    const candidates = await model.find(query).exec();
+    // Lấy dữ liệu dạng lean với projection tối thiểu để kiểm tra trùng nhanh trong luồng stage approval.
+    const candidates = await model
+      .find(query)
+      .select({ _id: 1, content: 1, options: 1 })
+      .lean()
+      .exec();
     const duplicate = candidates.find((candidate) => {
-      const data = candidate.toObject();
       return (
-        this.normalizer.normalizeDuplicateText(data.content) ===
+        this.normalizer.normalizeDuplicateText(candidate.content) ===
           incomingContentKey &&
-        this.normalizer.buildOptionCompareKey(data.options as any[]) ===
+        this.normalizer.buildOptionCompareKey(candidate.options as any[]) ===
           incomingOptionKey
       );
     });
@@ -792,11 +896,12 @@ export class QuestionApprovalHandler
 
     return this.productionTargetResolver.resolveProductionTargetId({
       module: this.module,
-      label: 'c?u h?i',
+      label: 'câu hỏi',
       targetId: changeRequest.targetId,
       testTargetId,
       sourceRequestId: changeRequest.requestId,
-      findProductionById: (id) => this.findDocumentById(this.productionModel, id),
+      findProductionById: (id) =>
+        this.findDocumentById(this.productionModel, id),
       findProductionByPayload: () =>
         this.findProductionQuestionIdByIdentity({
           category:
@@ -824,7 +929,8 @@ export class QuestionApprovalHandler
       targetId: this.requireObjectId(context.targetId),
       invalidIdMessage: 'ID câu hỏi không hợp lệ.',
       findTestById: (id) => this.findDocumentById(this.testModel, id),
-      findProductionById: (id) => this.findDocumentById(this.productionModel, id),
+      findProductionById: (id) =>
+        this.findDocumentById(this.productionModel, id),
       findTestByPayload: () =>
         this.findTestQuestionIdByIdentity({
           category: source.category || context.category,
@@ -880,11 +986,15 @@ export class QuestionApprovalHandler
   }
 
   private isBulkTopicPayload(payload: unknown): boolean {
-    return this.getPayloadAction(payload) === QUESTION_BULK_ACTIONS.UPDATE_TOPIC;
+    return (
+      this.getPayloadAction(payload) === QUESTION_BULK_ACTIONS.UPDATE_TOPIC
+    );
   }
 
   private isBulkStatusPayload(payload: unknown): boolean {
-    return this.getPayloadAction(payload) === QUESTION_BULK_ACTIONS.UPDATE_STATUS;
+    return (
+      this.getPayloadAction(payload) === QUESTION_BULK_ACTIONS.UPDATE_STATUS
+    );
   }
 
   private isBulkDeletePayload(payload: unknown): boolean {
@@ -892,9 +1002,7 @@ export class QuestionApprovalHandler
   }
 
   private isSyncExamHistoryPayload(payload: unknown): boolean {
-    return (
-      this.getPayloadAction(payload) === QUESTION_EXAM_HISTORY_SYNC_ACTION
-    );
+    return this.getPayloadAction(payload) === QUESTION_EXAM_HISTORY_SYNC_ACTION;
   }
 
   private getPayloadAction(payload: unknown): string {
@@ -920,12 +1028,93 @@ export class QuestionApprovalHandler
     return questionIds;
   }
 
+  private extractBulkQuestionIds(
+    changeRequest: ChangeRequestDocument,
+  ): string[] {
+    const payload = changeRequest.payload || {};
+    const values: unknown[] = [];
+
+    // Payload mới lưu danh sách id trực tiếp để apply/rollback không phụ thuộc vào preview.
+    if (Array.isArray(payload.questionIds)) values.push(...payload.questionIds);
+    if (Array.isArray(payload.sourceQuestionIds)) {
+      values.push(...payload.sourceQuestionIds);
+    }
+
+    // Một số request bulk cũ lưu danh sách câu hỏi trong payload items/updates/deletes.
+    for (const key of ['items', 'updates', 'deletes']) {
+      const items = payload[key];
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        values.push(item?.questionId, item?.id, item?._id);
+      }
+    }
+
+    // Preview là nguồn dự phòng đáng tin cậy khi payload không còn đủ danh sách định danh.
+    if (!values.some((value) => String(value || '').trim())) {
+      for (const snapshot of [
+        changeRequest.preview?.before,
+        changeRequest.preview?.after,
+      ]) {
+        const items = (snapshot as { items?: QuestionSnapshot[] } | null)
+          ?.items;
+        if (!Array.isArray(items)) continue;
+        for (const item of items) {
+          values.push(item.id, item._id);
+        }
+      }
+    }
+
+    return this.normalizeQuestionIds(values);
+  }
+
+  private extractBulkTopicNumber(changeRequest: ChangeRequestDocument): number {
+    const payload = changeRequest.payload || {};
+    if (payload.topicNumber !== undefined && payload.topicNumber !== null) {
+      return this.normalizeTopicNumber(payload.topicNumber);
+    }
+
+    // Request cũ có thể chỉ còn topic đích trong preview sau khi stage.
+    const after = changeRequest.preview?.after as
+      | { targetTopicNumber?: unknown; items?: QuestionSnapshot[] }
+      | undefined;
+    if (after?.targetTopicNumber !== undefined) {
+      return this.normalizeTopicNumber(after.targetTopicNumber);
+    }
+    const firstAfterItem = Array.isArray(after?.items) ? after.items[0] : null;
+    return this.normalizeTopicNumber(firstAfterItem?.topicNumber);
+  }
+
+  private extractBulkStatus(
+    changeRequest: ChangeRequestDocument,
+  ): QuestionStatus {
+    const payload = changeRequest.payload || {};
+    if (payload.status !== undefined && payload.status !== null) {
+      return this.normalizeQuestionStatus(payload.status);
+    }
+
+    // Request cũ có thể chỉ còn trạng thái đích trong preview sau khi stage.
+    const after = changeRequest.preview?.after as
+      | { targetStatus?: unknown; items?: QuestionSnapshot[] }
+      | undefined;
+    if (after?.targetStatus !== undefined) {
+      return this.normalizeQuestionStatus(after.targetStatus);
+    }
+    const firstAfterItem = Array.isArray(after?.items) ? after.items[0] : null;
+    return this.normalizeQuestionStatus(firstAfterItem?.status);
+  }
+
   private normalizeTopicNumber(value: unknown): number {
     const topicNumber = Number(value);
     if (!Number.isInteger(topicNumber) || topicNumber < 1 || topicNumber > 14) {
       throw new BadRequestException('Chuyên đề câu hỏi không hợp lệ.');
     }
     return topicNumber;
+  }
+
+  private normalizeNullableTopicNumber(value: unknown): number | null {
+    // Topic của câu hỏi có thể chưa được gán, nên rollback phải giữ được trạng thái null ban đầu.
+    if (value === null || value === undefined || value === '') return null;
+    return this.normalizeTopicNumber(value);
   }
 
   private normalizeQuestionStatus(value: unknown): QuestionStatus {
@@ -948,7 +1137,27 @@ export class QuestionApprovalHandler
       );
     }
 
-    return documents;
+    return this.sortQuestionDocumentsByIds(documents, questionIds);
+  }
+
+  /**
+   * MongoDB không bảo đảm thứ tự khi truy vấn bằng $in, nên cần đưa kết quả về đúng thứ tự ID đã chọn.
+   */
+  private sortQuestionDocumentsByIds(
+    documents: QuestionDocument[],
+    questionIds: string[],
+  ): QuestionDocument[] {
+    const orderById = new Map(
+      questionIds.map((questionId, index) => [questionId, index]),
+    );
+
+    return [...documents].sort((left, right) => {
+      const leftIndex =
+        orderById.get(String(left._id)) ?? Number.MAX_SAFE_INTEGER;
+      const rightIndex =
+        orderById.get(String(right._id)) ?? Number.MAX_SAFE_INTEGER;
+      return leftIndex - rightIndex;
+    });
   }
 
   private async applyBulkSet(
@@ -965,7 +1174,9 @@ export class QuestionApprovalHandler
     return result.modifiedCount ?? 0;
   }
 
-  private async resolveProductionIds(testQuestionIds: string[]): Promise<string[]> {
+  private async resolveProductionIds(
+    testQuestionIds: string[],
+  ): Promise<string[]> {
     const productionIds: string[] = [];
     for (const testQuestionId of testQuestionIds) {
       productionIds.push(
@@ -1033,7 +1244,9 @@ export class QuestionApprovalHandler
   ) {
     const snapshot = this.buildExamHistoryQuestionSnapshot(question);
     const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
-    const questionIdSet = new Set(questionIdCandidates.map((item) => String(item)));
+    const questionIdSet = new Set(
+      questionIdCandidates.map((item) => String(item)),
+    );
     const histories = await model
       .find({ 'answers.questionId': { $in: questionIdCandidates } })
       .select(
@@ -1159,7 +1372,7 @@ export class QuestionApprovalHandler
   }
 
   /**
-   * Tìm câu hỏi production theo category, content và options khi dữ liệu cũ chưa có target map.
+   * Tìm câu hỏi production theo category, content và options khi chưa có target map.
    */
   private async findProductionQuestionIdByIdentity(input: {
     category: unknown;
@@ -1184,15 +1397,23 @@ export class QuestionApprovalHandler
     if (!category || !Array.isArray(input.options)) return '';
 
     const contentKey = this.normalizer.normalizeDuplicateText(input.content);
-    const optionKey = this.normalizer.buildOptionCompareKey(input.options as any[]);
+    const optionKey = this.normalizer.buildOptionCompareKey(
+      input.options as any[],
+    );
     if (!contentKey || !optionKey) return '';
 
-    const candidates = await this.testModel.find({ category }).exec();
+    // Fallback chỉ đọc các trường cần so khớp để giảm tải khi collection lớn.
+    const candidates = await model
+      .find({ category })
+      .select({ _id: 1, content: 1, options: 1 })
+      .lean()
+      .exec();
     const matched = candidates.find((candidate) => {
-      const data = candidate.toObject();
       return (
-        this.normalizer.normalizeDuplicateText(data.content) === contentKey &&
-        this.normalizer.buildOptionCompareKey(data.options as any[]) === optionKey
+        this.normalizer.normalizeDuplicateText(candidate.content) ===
+          contentKey &&
+        this.normalizer.buildOptionCompareKey(candidate.options as any[]) ===
+          optionKey
       );
     });
 
@@ -1204,7 +1425,9 @@ export class QuestionApprovalHandler
     id: string,
     payload: Partial<Question>,
   ): Promise<QuestionDocument> {
-    const updated = await model.findByIdAndUpdate(id, payload, { new: true }).exec();
+    const updated = await model
+      .findByIdAndUpdate(id, payload, { new: true })
+      .exec();
     if (!updated) throw new NotFoundException('Không tìm thấy câu hỏi.');
     return updated;
   }
@@ -1224,7 +1447,9 @@ export class QuestionApprovalHandler
     snapshot: QuestionSnapshot | null,
   ): Promise<QuestionDocument> {
     const data = this.extractPersistedFields(snapshot);
-    const restored = await model.findByIdAndUpdate(id, data, { new: true }).exec();
+    const restored = await model
+      .findByIdAndUpdate(id, data, { new: true })
+      .exec();
     if (!restored) throw new NotFoundException('Không tìm thấy câu hỏi.');
     return restored;
   }
@@ -1265,6 +1490,32 @@ export class QuestionApprovalHandler
     };
   }
 
+  /**
+   * Gom các chuyên đề hiện tại của danh sách câu hỏi để preview thể hiện rõ trạng thái trước khi đổi.
+   */
+  private collectTopicNumbers(items: QuestionSnapshot[]): number[] {
+    const topicNumbers = new Set<number>();
+    for (const item of items) {
+      const topicNumber = Number(item.topicNumber);
+      if (Number.isInteger(topicNumber)) topicNumbers.add(topicNumber);
+    }
+
+    return Array.from(topicNumbers).sort((left, right) => left - right);
+  }
+
+  /**
+   * Gom các trạng thái hiện tại để người duyệt nhìn rõ request bulk sẽ đổi từ trạng thái nào sang trạng thái nào.
+   */
+  private collectQuestionStatuses(items: QuestionSnapshot[]): QuestionStatus[] {
+    const statuses = new Set<QuestionStatus>();
+    for (const item of items) {
+      const status = item.status as QuestionStatus;
+      if (Object.values(QuestionStatus).includes(status)) statuses.add(status);
+    }
+
+    return Array.from(statuses).sort();
+  }
+
   private async existsById(
     model: Model<QuestionDocument>,
     id: string,
@@ -1297,7 +1548,9 @@ export class QuestionApprovalHandler
   }
 
   private buildTargetLabel(snapshot: QuestionSnapshot | null): string {
-    const content = String(snapshot?.content || '').replace(/\s+/g, ' ').trim();
+    const content = String(snapshot?.content || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!content) return 'câu hỏi';
     return content.length > 80 ? `${content.slice(0, 77)}...` : content;
   }
@@ -1326,37 +1579,112 @@ export class QuestionApprovalHandler
   }
 
   private async cleanupQuestionAudioAfterChange(input: {
+    examHistoryModel: Model<ExamHistoryDocument>;
+    questionModels: Model<QuestionDocument>[];
+    currentRequestId?: string;
     beforeQuestion: any | null;
     afterQuestion: any | null;
-    questionId: string;
   }): Promise<void> {
     const beforeKeys = this.normalizer.collectAudioKeys(input.beforeQuestion);
     const afterKeys = this.normalizer.collectAudioKeys(input.afterQuestion);
-    const obsoleteKeys = [...beforeKeys].filter((key) => !afterKeys.has(key));
-    const orphanKeys = await this.findOrphanQuestionAudioKeys(
-      input.questionId,
-      afterKeys,
+    const candidateKeys = [...beforeKeys].filter((key) => !afterKeys.has(key));
+    const protectedKeys = await this.findActiveChangeRequestReferencedAudioKeys(
+      candidateKeys,
+      input.currentRequestId,
     );
 
-    await Promise.allSettled(
-      Array.from(new Set([...obsoleteKeys, ...orphanKeys])).map((key) =>
-        this.storageService.deleteFileByKey(key),
-      ),
-    );
+    await this.questionAudioCleanupService.cleanupAfterQuestionChange({
+      beforeQuestion: input.beforeQuestion,
+      afterQuestion: input.afterQuestion,
+      examHistoryModel: input.examHistoryModel,
+      questionModels: input.questionModels,
+      protectedKeys,
+    });
   }
 
-  private async findOrphanQuestionAudioKeys(
-    questionId: string,
-    keepKeys: Set<string>,
-  ): Promise<string[]> {
-    if (!questionId) return [];
-    try {
-      const keys = await this.storageService.listKeysByPrefix(
-        `voices/questions/${questionId}`,
+  /**
+   * Giữ audio key còn xuất hiện trong request active khác để rollback/apply không trỏ tới file đã mất.
+   */
+  private async findActiveChangeRequestReferencedAudioKeys(
+    candidateKeys: string[],
+    currentRequestId?: string,
+  ): Promise<Set<string>> {
+    const normalizedKeys = Array.from(
+      new Set(
+        candidateKeys
+          .map((key) => this.normalizer.normalizeAudioKey(key))
+          .filter(Boolean),
+      ),
+    );
+    const referencedKeys = new Set<string>();
+    if (!normalizedKeys.length) return referencedKeys;
+
+    const filter: Record<string, unknown> = {
+      module: ChangeModule.QUESTION,
+      status: {
+        $in: [ChangeStatus.PENDING, ChangeStatus.APPROVED, ChangeStatus.FAILED],
+      },
+      $or: [
+        { 'payload.audioKey': { $in: normalizedKeys } },
+        { 'payload.options.audioKey': { $in: normalizedKeys } },
+        { 'preview.before.audioKey': { $in: normalizedKeys } },
+        { 'preview.before.options.audioKey': { $in: normalizedKeys } },
+        { 'preview.after.audioKey': { $in: normalizedKeys } },
+        { 'preview.after.options.audioKey': { $in: normalizedKeys } },
+      ],
+    };
+    if (currentRequestId) {
+      filter.requestId = { $ne: currentRequestId };
+    }
+
+    const candidateKeySet = new Set(normalizedKeys);
+    const requests = await this.changeRequestModel
+      .find(filter)
+      .select({ payload: 1, preview: 1 })
+      .lean()
+      .exec();
+
+    for (const request of requests as any[]) {
+      this.collectAudioKeysDeep(
+        request?.payload,
+        candidateKeySet,
+        referencedKeys,
       );
-      return keys.filter((key) => !keepKeys.has(key));
-    } catch {
-      return [];
+      this.collectAudioKeysDeep(
+        request?.preview,
+        candidateKeySet,
+        referencedKeys,
+      );
+    }
+
+    return referencedKeys;
+  }
+
+  /**
+   * Duyệt cấu trúc request linh hoạt để gom mọi trường audioKey ở payload/preview.
+   */
+  private collectAudioKeysDeep(
+    value: unknown,
+    candidateKeySet: Set<string>,
+    result: Set<string>,
+  ): void {
+    if (!value) return;
+    if (Array.isArray(value)) {
+      value.forEach((item) =>
+        this.collectAudioKeysDeep(item, candidateKeySet, result),
+      );
+      return;
+    }
+    if (typeof value !== 'object') return;
+
+    for (const [key, nestedValue] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      if (key === 'audioKey') {
+        const audioKey = this.normalizer.normalizeAudioKey(nestedValue);
+        if (candidateKeySet.has(audioKey)) result.add(audioKey);
+      }
+      this.collectAudioKeysDeep(nestedValue, candidateKeySet, result);
     }
   }
 }

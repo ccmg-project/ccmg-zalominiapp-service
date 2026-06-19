@@ -4,13 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import {
   type IStorageService,
   STORAGE_SERVICE,
 } from '../../../common/storage/storage.interface';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import {
+  Exam,
+  ExamCategory,
+  ExamDocument,
+} from '../../exams/schemas/exam.schema';
 import {
   ChangeModule,
   ChangeOperation,
@@ -24,6 +29,7 @@ import {
   QuestionStatus,
 } from '../schemas/question.schema';
 import { CreateQuestionDto } from '../dto/request/create-question.request.dto';
+import { CheckDuplicateQuestionRequestDto } from '../dto/request/check-duplicate-question.request.dto';
 import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
@@ -40,6 +46,12 @@ export type QuestionResponse = Record<string, any> & {
   audioPresignedUrl?: string;
 };
 
+export interface QuestionDuplicateCheckResponse {
+  exists: boolean;
+  duplicateId?: string;
+  message?: string;
+}
+
 @Injectable()
 export class QuestionService {
   constructor(
@@ -47,6 +59,8 @@ export class QuestionService {
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
+    @InjectModel(Exam.name)
+    private readonly examModel: Model<ExamDocument>,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
   ) {}
@@ -79,6 +93,85 @@ export class QuestionService {
   }
 
   /**
+   * Tìm câu hỏi có nội dung và đáp án trùng lặp trong cùng danh mục.
+   */
+  async findDuplicateCandidate(
+    category: ExamCategory,
+    content: string,
+    options: any[],
+    excludeId?: string,
+  ): Promise<QuestionDocument | null> {
+    const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
+      { content, category, options },
+      { requireFullPayload: false },
+    );
+    const incomingContentKey =
+      this.questionPayloadNormalizer.normalizeDuplicateText(
+        normalizedPayload.content,
+      );
+    const incomingOptionKey =
+      this.questionPayloadNormalizer.buildOptionCompareKey(
+        normalizedPayload.options as any[],
+      );
+    const normalizedCategory = normalizedPayload.category;
+
+    if (!incomingContentKey || !normalizedCategory) {
+      return null;
+    }
+
+    const candidates =
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(
+        normalizedCategory,
+        excludeId,
+      );
+
+    return candidates.find((candidate) => {
+      const decodedContent = decodeTextWithAnnotationMarkup(
+        candidate.content || '',
+      ).text;
+      const candidateContentKey =
+        this.questionPayloadNormalizer.normalizeDuplicateText(decodedContent);
+      const candidateOptionKey =
+        this.questionPayloadNormalizer.buildOptionCompareKey(
+          candidate.options || [],
+        );
+
+      return (
+        candidateContentKey === incomingContentKey &&
+        candidateOptionKey === incomingOptionKey
+      );
+    }) || null;
+  }
+
+  /**
+   * Kiểm tra trùng nội dung và bộ đáp án ở backend để FE không phải tải toàn bộ danh sách câu hỏi.
+   */
+  async checkDuplicate(
+    dto: CheckDuplicateQuestionRequestDto,
+  ): Promise<QuestionDuplicateCheckResponse> {
+    if (!dto.category) {
+      throw new BadRequestException('Danh mục câu hỏi không hợp lệ.');
+    }
+
+    const duplicate = await this.findDuplicateCandidate(
+      dto.category,
+      dto.content,
+      dto.options || [],
+      dto.excludeId,
+    );
+
+    if (!duplicate) {
+      return { exists: false };
+    }
+
+    return {
+      exists: true,
+      duplicateId: String(duplicate._id),
+      message: 'Câu hỏi này đã tồn tại trong danh mục hiện tại.',
+    };
+  }
+
+  /**
    * GET list là nguồn chính của BE chủ, chỉ bổ sung filter để admin dùng lại.
    */
   async findAll(
@@ -93,14 +186,24 @@ export class QuestionService {
   ): Promise<{ data: QuestionResponse[]; meta: PaginationMeta }> {
     const normalizedPage = Math.max(Number(page) || 1, 1);
     const normalizedLimit = Math.max(Number(limit) || 10, 1);
+    // Khi approval bật, request DELETE đã stage cần được ẩn khỏi danh sách quản trị dù production chưa apply.
+    const excludedDeleteTargetIds = this.shouldQueueApproval()
+      ? await this.approvalRequestService.findActiveDeleteTargetIds({
+          module: ChangeModule.QUESTION,
+          category: filter.category,
+        })
+      : [];
     const { data, total } = await this.questionRepository.findAll(
-      filter,
+      {
+        ...filter,
+        excludeIds: excludedDeleteTargetIds,
+      },
       normalizedPage,
       normalizedLimit,
     );
 
     return {
-      data: await this.appendPresignedUrls(data),
+      data: await this.appendExamUsage(await this.appendPresignedUrls(data)),
       meta: {
         total,
         page: normalizedPage,
@@ -254,6 +357,64 @@ export class QuestionService {
     return Promise.all(
       questions.map((question) => this.appendPresignedUrl(question)),
     );
+  }
+
+  /**
+   * Gắn danh sách bộ đề đang tham chiếu câu hỏi để FE lọc/sắp xếp theo mức độ sử dụng.
+   */
+  private async appendExamUsage(
+    questions: QuestionResponse[],
+  ): Promise<QuestionResponse[]> {
+    if (!questions.length) return questions;
+
+    const questionIds = questions
+      .map((question) => String(question.id || question._id || '').trim())
+      .filter((questionId) => Types.ObjectId.isValid(questionId));
+    if (!questionIds.length) {
+      return questions.map((question) => ({ ...question, usedInExams: [] }));
+    }
+
+    const objectIds = questionIds.map((questionId) => new Types.ObjectId(questionId));
+    const usageRows = await this.examModel
+      .aggregate([
+        { $match: { 'questions.questionId': { $in: objectIds } } },
+        { $unwind: '$questions' },
+        { $match: { 'questions.questionId': { $in: objectIds } } },
+        {
+          $group: {
+            _id: '$questions.questionId',
+            exams: {
+              $push: {
+                id: '$_id',
+                name: '$name',
+                category: '$category',
+                status: '$status',
+              },
+            },
+          },
+        },
+      ])
+      .exec();
+
+    const usageByQuestionId = new Map(
+      usageRows.map((row: any) => [
+        String(row._id),
+        (Array.isArray(row.exams) ? row.exams : []).map((exam: any) => ({
+          id: String(exam.id || ''),
+          name: exam.name || '',
+          category: exam.category || '',
+          status: exam.status || '',
+        })),
+      ]),
+    );
+
+    return questions.map((question) => {
+      const questionId = String(question.id || question._id || '').trim();
+      return {
+        ...question,
+        usedInExams: usageByQuestionId.get(questionId) || [],
+      };
+    });
   }
 
   private async getQuestionOrThrow(id: string): Promise<QuestionDocument> {

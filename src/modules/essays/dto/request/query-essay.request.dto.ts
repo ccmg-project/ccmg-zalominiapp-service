@@ -10,9 +10,9 @@ export class GetEssaysQueryDto {
   })
   @IsOptional()
   @IsEnum(ExamCategory, {
-    message: `group phải là một trong: ${Object.values(ExamCategory).join(', ')}`,
+    message: `category phải là một trong: ${Object.values(ExamCategory).join(', ')}`,
   })
-  group?: ExamCategory;
+  category?: ExamCategory;
 
   @ApiPropertyOptional({
     description: 'Tìm kiếm theo từ khóa trong nội dung và keywords',

@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import { QuestionRepository } from './repositories/question.repository';
 import { Question, QuestionSchema } from './schemas/question.schema';
+import { APPROVAL_PRODUCTION_CONNECTION_NAME } from '../approval/constants/approval.constants';
 import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
 import {
   ExamHistory,
@@ -13,6 +14,7 @@ import { QuestionController } from './question.controller';
 import { QuestionAdminController } from './question-admin.controller';
 import { QuestionService } from './services/question.service';
 import { QuestionAdminService } from './services/question-admin.service';
+import { QuestionAudioCleanupService } from './services/question-audio-cleanup.service';
 import { QuestionPayloadNormalizerService } from './services/question-payload-normalizer.service';
 import { QuestionTtsNormalizerService } from './services/question-tts-normalizer.service';
 import { EverAiTtsProviderService } from './services/ever-ai-tts-provider.service';
@@ -33,6 +35,10 @@ import { ApprovalModule } from '../approval/approval.module';
       { name: Exam.name, schema: ExamSchema },
       { name: ExamHistory.name, schema: ExamHistorySchema },
     ]),
+    MongooseModule.forFeature(
+      [{ name: Question.name, schema: QuestionSchema }],
+      APPROVAL_PRODUCTION_CONNECTION_NAME,
+    ),
     JwtModule.register({}),
     ConfigModule,
     TtsAbbreviationsModule,
@@ -44,6 +50,7 @@ import { ApprovalModule } from '../approval/approval.module';
     QuestionRepository,
     QuestionService,
     QuestionAdminService,
+    QuestionAudioCleanupService,
     QuestionPayloadNormalizerService,
     QuestionTtsNormalizerService,
     EverAiTtsProviderService,
@@ -54,6 +61,6 @@ import { ApprovalModule } from '../approval/approval.module';
     QuestionUsageService,
     BulkActionJobStoreService,
   ],
-  exports: [QuestionRepository, QuestionService],
+  exports: [QuestionRepository, QuestionService, QuestionAudioCleanupService],
 })
 export class QuestionModule {}

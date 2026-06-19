@@ -120,3 +120,6 @@ export const ExamHistorySchema = SchemaFactory.createForClass(ExamHistory);
 // Đánh index để truy vấn nhanh
 ExamHistorySchema.index({ userId: 1, submittedAt: -1 });
 ExamHistorySchema.index({ examId: 1, userId: 1 });
+// Audio snapshot cần index riêng để cleanup S3 chỉ lookup theo key đang định xóa.
+ExamHistorySchema.index({ 'answers.questionSnapshot.audioKey': 1 });
+ExamHistorySchema.index({ 'answers.questionSnapshot.options.audioKey': 1 });

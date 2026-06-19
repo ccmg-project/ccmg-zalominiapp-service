@@ -129,6 +129,10 @@ QuestionSchema.virtual('id').get(function (this: QuestionDocument) {
   return this._id?.toString();
 });
 
+// Audio key cần index riêng để cleanup chỉ lookup theo danh sách key đang định xóa.
+QuestionSchema.index({ audioKey: 1 });
+QuestionSchema.index({ 'options.audioKey': 1 });
+
 // Index phục vụ list/filter, random theo chuyên đề và so trùng nội dung khi quản trị.
 QuestionSchema.index({ category: 1, topicNumber: 1, status: 1 });
 QuestionSchema.index({ category: 1, content: 1 });

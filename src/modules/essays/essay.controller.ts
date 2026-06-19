@@ -84,7 +84,7 @@ export class EssayController {
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // GET /v1/essays?group=...&search=...
+  // GET /v1/essays?category=...&search=...
   // ─────────────────────────────────────────────────────────────────────────────
 
   @IsPublic()
@@ -92,13 +92,13 @@ export class EssayController {
   @ApiOperation({
     summary: 'Lấy danh sách bài luận',
     description:
-      'Lấy danh sách bài luận. Có thể lọc theo `group` (category) hoặc tìm kiếm theo `search` (tìm trong content và keywords). Nếu cả hai được cung cấp, `search` được ưu tiên.',
+      'Lấy danh sách bài luận. Có thể lọc theo `category` hoặc tìm kiếm theo `search` trong content và keywords. Nếu cả hai được cung cấp, `search` được ưu tiên.',
   })
   @ApiQuery({
-    name: 'group',
+    name: 'category',
     required: false,
-    description: 'Lọc theo danh mục (category)',
-    example: 'civil',
+    description: 'Lọc theo danh mục câu hỏi',
+    example: 'CO_SO',
   })
   @ApiQuery({
     name: 'search',

@@ -89,6 +89,16 @@ export class ApprovalRequestService {
     };
   }
 
+  /**
+   * Trả về danh sách target đang có request DELETE còn hiệu lực để các màn hình staging loại khỏi danh sách quản trị.
+   */
+  async findActiveDeleteTargetIds(input: {
+    module: ChangeModule;
+    category?: string;
+  }): Promise<string[]> {
+    return this.changeRequestRepository.findActiveDeleteTargetIds(input);
+  }
+
   private async rollbackStagedData(
     handler: ReturnType<ApprovalModuleRegistryService['get']>,
     requestData: Record<string, unknown>,
@@ -145,9 +155,7 @@ export class ApprovalRequestService {
     batchStt: string;
   } {
     const batchId = this.normalizeText(input.batchId);
-    const batchType = batchId
-      ? this.normalizeBatchType(input.module, input.batchType)
-      : '';
+    const batchType = batchId ? this.resolveBatchType(input.batchType) : '';
     const batchOrder = Number(input.batchOrder);
 
     return {
@@ -159,8 +167,7 @@ export class ApprovalRequestService {
     };
   }
 
-  private normalizeBatchType(
-    module: ChangeModule,
+  private resolveBatchType(
     batchType?: ChangeBatchType | string,
   ): ChangeBatchType | '' {
     const requestedBatchType = this.normalizeText(batchType);
@@ -170,13 +177,6 @@ export class ApprovalRequestService {
       )
     ) {
       return requestedBatchType as ChangeBatchType;
-    }
-
-    // Suy luận batchType cho import để client cũ không bắt buộc gửi đủ metadata.
-    if (module === ChangeModule.QUESTION)
-      return ChangeBatchType.IMPORT_QUESTION;
-    if (module === ChangeModule.DICTIONARY) {
-      return ChangeBatchType.IMPORT_DICTIONARY;
     }
 
     return '';
