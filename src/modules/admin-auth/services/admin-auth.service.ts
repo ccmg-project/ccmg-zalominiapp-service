@@ -7,11 +7,11 @@ import { TokenPair } from 'src/modules/auth/interfaces/auth.interface';
 import { AdminCookieOptions } from '../utils/admin-cookie.util';
 import { AdminLoginRequestDto } from '../dto/admin-login.request.dto';
 import {
-  AuthTokenContext,
   AuthTokenOptions,
   AuthTokenService,
 } from 'src/modules/auth/services/auth-token.service';
 import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
+import { RoleCode } from 'src/modules/auth/interfaces/jwt-payload.interface';
 
 export interface AdminSessionUser {
   id: string;
@@ -66,7 +66,7 @@ export class AdminAuthService {
 
     const tokens = await this.authTokenService.issueTokenPair(
       user,
-      this.getAdminTokenOptions(this.getAdminTokenContext(roles)),
+      this.getAdminTokenOptions(),
     );
     return {
       user: this.mapAdminUser(user, roles),
@@ -195,13 +195,7 @@ export class AdminAuthService {
     };
   }
 
-  private getAdminTokenContext(roles: string[]): AuthTokenContext {
-    return roles.includes('admin') ? 'admin' : 'law';
-  }
-
-  private getAdminTokenOptions(
-    tokenContext: AuthTokenContext = 'admin',
-  ): AuthTokenOptions {
+  private getAdminTokenOptions(): AuthTokenOptions {
     return {
       accessExpiresIn:
         this.configService.get<string>('auth.jwt.adminAccessExpiresIn') ||
@@ -209,8 +203,7 @@ export class AdminAuthService {
       refreshExpiresIn:
         this.configService.get<string>('auth.jwt.adminRefreshExpiresIn') ||
         '7d',
-      tokenContext,
-      allowedRefreshTokenContexts: ['admin', 'law'],
+      allowedRefreshRoles: this.allowedAdminRoles as RoleCode[],
     };
   }
 

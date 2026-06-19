@@ -13,7 +13,6 @@ import { appConfigs } from './config';
 import { AuthModule } from './modules/auth/auth.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { ScheduleModule } from '@nestjs/schedule';
-// import { ReminderService } from './services/ReminderService';
 import { NotificationModule } from './modules/notifications/notification.module';
 import { QuestionModule } from './modules/question/question.module';
 import { ExamsModule } from './modules/exams/exams.module';

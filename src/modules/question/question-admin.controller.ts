@@ -92,7 +92,7 @@ export class QuestionAdminController {
 
   @Post('check-existence')
   @HttpCode(HttpStatus.OK)
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Kiểm tra danh sách câu hỏi đã tồn tại' })
   @ApiParam({
     name: 'category',
@@ -208,7 +208,7 @@ export class QuestionAdminController {
   }
 
   @Get('import/confirm/jobs/:jobId')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy trạng thái job xác nhận import câu hỏi' })
   async getConfirmImportJobStatus(
     @Req() req: Request,
@@ -258,7 +258,7 @@ export class QuestionAdminController {
   }
 
   @Get(':questionId/usage')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Kiểm tra câu hỏi có đang được bộ đề sử dụng' })
   async checkUsage(
     @Req() req: Request,
@@ -278,7 +278,7 @@ export class QuestionAdminController {
   }
 
   @Get(':questionId/exam-histories/usage')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Kiểm tra snapshot câu hỏi trong lịch sử thi' })
   async checkExamHistoryUsage(
     @Req() req: Request,
@@ -334,7 +334,7 @@ export class QuestionAdminController {
   }
 
   @Get(':questionId/exam-histories/sync/jobs/:jobId')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy trạng thái job đồng bộ lịch sử thi' })
   async getSyncExamHistoryJobStatus(
     @Req() req: Request,

@@ -1,34 +1,34 @@
-import type { Request } from 'express';
 import {
   Body,
   Controller,
   Delete,
-  Get,
   HttpCode,
   HttpStatus,
-  Param,
-  Patch,
   Post,
   Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiResponse } from '../../common/response/api-response';
-import { CreateCustomExamDto } from './dto/create-custom-exam.dto';
-import { UpdateCustomExamDto } from './dto/update-custom-exam.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Permissions } from '../permissions/decorators/permission.decorator';
+import {
+  CreateCustomExamDto,
+  SubmitCustomExamDto,
+} from './dto/create-custom-exam.dto';
 import { CustomExamService } from './services/custom-exam.service';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
 
 @ApiTags('Custom Exams')
 @ApiBearerAuth()
 @Controller('v1/custom-exams')
 export class CustomExamsController {
-  constructor(private readonly customExamService: CustomExamService) { }
+  constructor(private readonly customExamService: CustomExamService) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Permissions('create:custom-exams')
-  @ApiOperation({ summary: 'Tạo đề thi tùy chỉnh cho người dùng hiện tại' })
+  @ApiOperation({
+    summary: 'Tao de thi tuy chinh, moi user chi co 1 de dang ton tai',
+  })
   async create(
     @Req() req: Request,
     @CurrentUser('id') userId: string,
@@ -37,76 +37,46 @@ export class CustomExamsController {
     const result = await this.customExamService.create(userId, dto);
     return ApiResponse.success(
       result,
-      'Tạo đề thi tùy chỉnh thành công',
+      'Tao de thi tuy chinh thanh cong',
       HttpStatus.CREATED,
       req.url,
     );
   }
 
-  @Get()
+  @Delete()
   @HttpCode(HttpStatus.OK)
-  @Permissions('read:custom-exams')
-  @ApiOperation({ summary: 'Lấy danh sách đề thi tùy chỉnh của tôi' })
-  async findMine(@Req() req: Request, @CurrentUser('id') userId: string) {
-    const result = await this.customExamService.findMine(userId);
+  @Permissions('create:custom-exams')
+  @ApiOperation({
+    summary: 'Xoa de thi tuy chinh hien tai cua user',
+  })
+  async deleteMyCustomExam(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+  ) {
+    const result = await this.customExamService.deleteMyCustomExam(userId);
     return ApiResponse.success(
       result,
-      'Lấy danh sách đề thi tùy chỉnh thành công',
+      'Xoa de thi tuy chinh thanh cong',
       HttpStatus.OK,
       req.url,
     );
   }
 
-  @Get(':id')
+  @Post('submit')
   @HttpCode(HttpStatus.OK)
-  @Permissions('read:custom-exams')
-  @ApiOperation({ summary: 'Lấy chi tiết đề thi tùy chỉnh của tôi' })
-  async findOne(
+  @Permissions('create:custom-exams')
+  @ApiOperation({
+    summary: 'Nop de thi tuy chinh va luu truc tiep vao lich su thi',
+  })
+  async submit(
     @Req() req: Request,
     @CurrentUser('id') userId: string,
-    @Param('id') id: string,
+    @Body() dto: SubmitCustomExamDto,
   ) {
-    const result = await this.customExamService.findOne(userId, id);
+    const result = await this.customExamService.submit(userId, dto);
     return ApiResponse.success(
       result,
-      'Lấy chi tiết đề thi tùy chỉnh thành công',
-      HttpStatus.OK,
-      req.url,
-    );
-  }
-
-  @Patch(':id')
-  @HttpCode(HttpStatus.OK)
-  @Permissions('update:custom-exams')
-  @ApiOperation({ summary: 'Cập nhật thông tin đề thi tùy chỉnh' })
-  async update(
-    @Req() req: Request,
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-    @Body() dto: UpdateCustomExamDto,
-  ) {
-    const result = await this.customExamService.update(userId, id, dto);
-    return ApiResponse.success(
-      result,
-      'Cập nhật đề thi tùy chỉnh thành công',
-      HttpStatus.OK,
-      req.url,
-    );
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.OK)
-  @Permissions('delete:custom-exams')
-  @ApiOperation({ summary: 'Xóa đề thi tùy chỉnh của tôi' })
-  async remove(
-    @Req() req: Request,
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
-    await this.customExamService.remove(userId, id);
-    return ApiResponse.success(
-      null,
-      'Xóa đề thi tùy chỉnh thành công',
+      'Nop de thi tuy chinh thanh cong',
       HttpStatus.OK,
       req.url,
     );

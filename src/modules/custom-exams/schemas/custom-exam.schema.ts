@@ -4,8 +4,11 @@ import { ExamCategory, ExamStatus } from '../../exams/schemas/exam.schema';
 
 export type CustomExamDocument = CustomExam & Document;
 
-@Schema({ timestamps: true, collection: 'custom_exams' })
+@Schema({ timestamps: true })
 export class CustomExam {
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  userId: Types.ObjectId;
+
   @Prop({ required: true })
   name: string;
 
@@ -13,27 +16,11 @@ export class CustomExam {
     type: String,
     enum: Object.values(ExamCategory),
     required: true,
-    index: true,
   })
   category: ExamCategory;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
-  userId: Types.ObjectId;
-
-
   @Prop({ required: true })
   time: number;
-
-  @Prop({
-    type: [
-      {
-        order: { type: Number, required: true },
-        questionId: { type: Types.ObjectId, ref: 'Question', required: true },
-      },
-    ],
-    required: true,
-  })
-  questions: { order: number; questionId: Types.ObjectId }[];
 
   @Prop({
     type: String,
@@ -41,6 +28,14 @@ export class CustomExam {
     default: ExamStatus.ACTIVE,
   })
   status: ExamStatus;
+
+  @Prop({
+    type: [{ type: Types.ObjectId, ref: 'Question' }],
+    required: true,
+    default: [],
+  })
+  questionOrder: Types.ObjectId[];
 }
 
 export const CustomExamSchema = SchemaFactory.createForClass(CustomExam);
+CustomExamSchema.index({ userId: 1 }, { unique: true });

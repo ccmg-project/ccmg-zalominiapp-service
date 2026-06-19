@@ -18,6 +18,7 @@ import { Exam, ExamCategory, ExamStatus } from '../schemas/exam.schema';
 import {
   ExamHistory,
   ExamHistoryDocument,
+  ExamHistoryType,
   QuestionSnapshot,
 } from '../schemas/exam-history.schema';
 import { ExamScoringService } from './exam-scoring.service';
@@ -129,6 +130,8 @@ export class ExamService {
     const history = new this.examHistoryModel({
       userId: new Types.ObjectId(userId),
       examId: new Types.ObjectId(targetExamId),
+      examType: ExamHistoryType.STANDARD,
+      type: ExamHistoryType.STANDARD,
       score: scoringResult.score,
       totalQuestions: scoringResult.totalQuestions,
       correctQuestions: scoringResult.correctCount,
@@ -299,7 +302,8 @@ export class ExamService {
     return {
       id: history._id.toString(),
       examId: exam?._id?.toString() || history.examId?.toString(),
-      examName: exam?.name || 'Deleted Exam',
+      examName: exam?.name || history.examName || 'Deleted Exam',
+      type: history.type || history.examType || ExamHistoryType.STANDARD,
       score: history.score,
       isPassed: history.isPassed,
       totalQuestions: history.totalQuestions,

@@ -9,6 +9,10 @@ export enum ExamHistoryStatus {
   OUTDATE = 'outDate',
 }
 
+export enum ExamHistoryType {
+  STANDARD = 'standard',
+  CUSTOM = 'custom',
+}
 
 @Schema({ _id: false })
 export class OptionSnapshot {
@@ -65,8 +69,6 @@ class AnswerHistory {
   questionStatus: string;
 }
 
-
-
 @Schema({ timestamps: true })
 export class ExamHistory {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
@@ -74,6 +76,26 @@ export class ExamHistory {
 
   @Prop({ type: Types.ObjectId, ref: 'Exam', required: true, index: true })
   examId: Types.ObjectId;
+
+  @Prop({ required: false })
+  examName?: string;
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamHistoryType),
+    default: ExamHistoryType.STANDARD,
+  })
+  examType: ExamHistoryType;
+
+  @Prop({
+    type: String,
+    enum: Object.values(ExamHistoryType),
+    default: ExamHistoryType.STANDARD,
+  })
+  type: ExamHistoryType;
+
+  @Prop({ required: false })
+  category?: string;
 
   @Prop({ required: true })
   score: number;
@@ -113,8 +135,6 @@ export class ExamHistory {
   })
   examStatus: string;
 }
-
-
 
 export const ExamHistorySchema = SchemaFactory.createForClass(ExamHistory);
 // Đánh index để truy vấn nhanh

@@ -113,7 +113,8 @@ export class QuestionController {
   }
 
   @Get()
-  @Permissions('read:questions')
+  @UseInterceptors(CacheInterceptor)
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy danh sách câu hỏi' })
   @ApiOkResponse({ description: 'Lấy danh sách thành công' })
   async findAll(@Req() req: Request, @Query() query: GetQuestionsQueryDto) {
@@ -230,7 +231,7 @@ export class QuestionController {
   }
 
   @Get('bulk-actions/jobs/:jobId')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy trạng thái job bulk câu hỏi' })
   @ApiParam({ name: 'jobId', description: 'ID job cần polling' })
   async getBulkJobStatus(@Req() req: Request, @Param('jobId') jobId: string) {
@@ -244,7 +245,7 @@ export class QuestionController {
   }
 
   @Get('import/template')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Tải file mẫu import câu hỏi' })
   async downloadImportTemplate(@Res() res: Response) {
     const { fileName, buffer } =
@@ -258,7 +259,7 @@ export class QuestionController {
   }
 
   @Get('export')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Export toàn bộ ngân hàng câu hỏi ra Excel' })
   async downloadExportWorkbook(@Res() res: Response) {
     const { fileName, buffer } =
@@ -296,7 +297,7 @@ export class QuestionController {
   }
 
   @Get('voice/tts/jobs/:jobId')
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy trạng thái job tạo giọng đọc câu hỏi' })
   @ApiParam({ name: 'jobId', description: 'ID job TTS cần polling' })
   async getVoiceTtsJobStatus(
@@ -434,7 +435,7 @@ export class QuestionController {
 
   @Get(':id')
   @UseInterceptors(CacheInterceptor)
-  @Permissions('read:questions')
+  @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy chi tiết câu hỏi' })
   @ApiParam({ name: 'id', description: 'ID của câu hỏi' })
   @ApiOkResponse({ description: 'Lấy chi tiết thành công' })

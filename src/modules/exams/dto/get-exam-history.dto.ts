@@ -13,6 +13,9 @@ export class ExamHistoryResponseDto {
   @IsString()
   examName: string;
 
+  @IsString()
+  type: string;
+
   @IsNotEmpty()
   @IsNumber()
   score: number;
@@ -39,4 +42,3 @@ export class ExamHistoryResponseDto {
   @IsString()
   examStatus: string;
 }
-

@@ -1,19 +1,16 @@
-import { Module, Global, forwardRef } from '@nestjs/common';
+import { Module, Global } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Role, RoleSchema } from './schemas/role.schema';
 import { RoleRepository } from './repositories/role.repository';
-// import { RoleService } from './services/role.service';
-// import { RolesController } from './roles.controller';
-// import { AuthModule } from '../auth/auth.module';
+import { RoleService } from './services/role.service';
 
 @Global()
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Role.name, schema: RoleSchema }]),
-    // forwardRef(() => AuthModule),
   ],
-  providers: [RoleRepository],
+  providers: [RoleRepository, RoleService],
   controllers: [],
-  exports: [MongooseModule, RoleRepository],
+  exports: [MongooseModule, RoleRepository, RoleService],
 })
 export class RolesModule {}
