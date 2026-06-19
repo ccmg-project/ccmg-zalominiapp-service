@@ -13,6 +13,10 @@ import {
   ChangeRequest,
   ChangeRequestDocument,
 } from '../schemas/change-request.schema';
+import {
+  ApprovalApplyInfo,
+  ApprovalRollbackInfo,
+} from '../schemas/approval-shared.schema';
 
 export interface ChangeRequestListQuery {
   page?: number;
@@ -140,6 +144,30 @@ export class ChangeRequestRepository {
     return this.changeRequestModel
       .find(this.buildFilter(query))
       .sort({ batchId: 1, batchOrder: 1, createdAt: 1, _id: 1 })
+      .exec();
+  }
+
+  /**
+   * Lấy danh sách request đang chờ duyệt của một module/category để check duplicate.
+   */
+  async findPendingByModuleAndCategory(module: ChangeModule, category: string) {
+    const blockingStatuses = [ChangeStatus.PENDING, ChangeStatus.APPROVED];
+    return this.changeRequestModel
+      .find({
+        module,
+        operation: { $in: [ChangeOperation.CREATE, ChangeOperation.UPDATE] },
+        status: { $in: blockingStatuses },
+        category: this.normalizeText(category),
+      })
+      .select({
+        requestId: 1,
+        operation: 1,
+        targetId: 1,
+        'staging.testTargetId': 1,
+        batchId: 1,
+        payload: 1,
+      })
+      .lean()
       .exec();
   }
 
@@ -338,11 +366,55 @@ export class ChangeRequestRepository {
   }
 
   /**
-   * Claim request bằng điều kiện status để chỉ một tiến trình được apply.
+   * Lấy danh sách target đang có request DELETE còn hiệu lực để màn hình staging không hiển thị lại dữ liệu đã xóa.
    */
-  async markApprovedIfStatus(
+  async findActiveDeleteTargetIds(input: {
+    module: ChangeModule;
+    category?: string;
+  }): Promise<string[]> {
+    const category = this.normalizeText(input.category);
+    const filter: Record<string, unknown> = {
+      module: input.module,
+      operation: ChangeOperation.DELETE,
+      status: {
+        $in: [
+          ChangeStatus.PENDING,
+          ChangeStatus.APPROVED,
+          ChangeStatus.FAILED,
+        ],
+      },
+    };
+
+    if (category) {
+      filter.category = { $in: [category, ''] };
+    }
+
+    const requests = await this.changeRequestModel
+      .find(filter)
+      .select({
+        targetId: 1,
+        staging: 1,
+        payload: 1,
+      })
+      .lean()
+      .exec();
+
+    const targetIds = new Set<string>();
+    requests.forEach((request) => {
+      this.collectDeleteTargetIds(request, targetIds);
+    });
+
+    return Array.from(targetIds);
+  }
+
+  /**
+   * Cập nhật trạng thái kèm theo thông tin review bằng atomic update để không validate lại toàn bộ document cũ.
+   * Hỗ trợ claim request bằng nhiều trạng thái hợp lệ.
+   */
+  async transitionStatusWithReview(
     requestId: string,
-    expectedStatus: ChangeStatus,
+    expectedStatuses: ChangeStatus[],
+    targetStatus: ChangeStatus,
     review: {
       reviewedBy: ApprovalActor;
       reviewedAt: Date;
@@ -351,29 +423,41 @@ export class ChangeRequestRepository {
   ) {
     return this.changeRequestModel
       .findOneAndUpdate(
-        { requestId: this.normalizeText(requestId), status: expectedStatus },
-        { $set: { status: ChangeStatus.APPROVED, review } },
+        {
+          requestId: this.normalizeText(requestId),
+          status: { $in: expectedStatuses },
+        },
+        { $set: { status: targetStatus, review } },
         { new: true },
       )
       .exec();
   }
 
   /**
-   * Từ chối theo danh sách status hợp lệ để tránh reject nhầm request đã apply.
+   * Cập nhật kết quả apply bằng atomic update để không validate lại toàn bộ document cũ.
    */
-  async markRejectedIfStatusIn(
+  async updateApplyInfo(
     requestId: string,
-    statuses: ChangeStatus[],
-    review: {
-      reviewedBy: ApprovalActor;
-      reviewedAt: Date;
-      reviewNote: string;
-    },
+    status: ChangeStatus.APPLIED | ChangeStatus.FAILED,
+    apply: ApprovalApplyInfo,
   ) {
     return this.changeRequestModel
       .findOneAndUpdate(
-        { requestId: this.normalizeText(requestId), status: { $in: statuses } },
-        { $set: { status: ChangeStatus.REJECTED, review } },
+        { requestId: this.normalizeText(requestId), status: ChangeStatus.APPROVED },
+        { $set: { status, apply } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /**
+   * Cập nhật kết quả rollback bằng atomic update để tránh save lại toàn bộ document đã được claim trước đó.
+   */
+  async updateRollbackInfo(requestId: string, rollback: ApprovalRollbackInfo) {
+    return this.changeRequestModel
+      .findOneAndUpdate(
+        { requestId: this.normalizeText(requestId) },
+        { $set: { rollback } },
         { new: true },
       )
       .exec();
@@ -416,13 +500,21 @@ export class ChangeRequestRepository {
     ].filter(Boolean) as Record<string, unknown>[];
 
     const bulkQuestionFilters = overlappingQuestionIds.flatMap((questionId) => [
+      { 'payload.questionIds': questionId },
       { 'payload.sourceQuestionIds': questionId },
       { 'payload.items.questionId': questionId },
       { 'payload.items.id': questionId },
+      { 'payload.items._id': questionId },
       { 'payload.updates.questionId': questionId },
       { 'payload.updates.id': questionId },
+      { 'payload.updates._id': questionId },
       { 'payload.deletes.questionId': questionId },
       { 'payload.deletes.id': questionId },
+      { 'payload.deletes._id': questionId },
+      { 'preview.before.items.id': questionId },
+      { 'preview.before.items._id': questionId },
+      { 'preview.after.items.id': questionId },
+      { 'preview.after.items._id': questionId },
     ]);
 
     return {
@@ -438,21 +530,90 @@ export class ChangeRequestRepository {
 
     const payload = request.payload || {};
     const values: unknown[] = [];
+    if (Array.isArray(payload.questionIds)) {
+      values.push(...payload.questionIds);
+    }
     if (Array.isArray(payload.sourceQuestionIds)) {
       values.push(...payload.sourceQuestionIds);
     }
 
     for (const key of ['items', 'updates', 'deletes']) {
       const items = payload[key];
-      if (!Array.isArray(items)) continue;
-      for (const item of items) {
-        values.push(item?.questionId, item?.id);
-      }
+      this.collectQuestionIdsFromCollection(items, values);
     }
+    this.collectQuestionIdsFromPreview(request.preview, values);
 
     return Array.from(
       new Set(values.map((value) => this.normalizeText(value)).filter(Boolean)),
     );
+  }
+
+  /**
+   * Gom ID câu hỏi từ một danh sách record để nhận diện đúng dependency của request bulk.
+   */
+  private collectQuestionIdsFromCollection(
+    collection: unknown,
+    values: unknown[],
+  ): void {
+    if (!Array.isArray(collection)) return;
+
+    for (const item of collection) {
+      this.collectQuestionIdsFromRecord(item, values);
+    }
+  }
+
+  /**
+   * Gom ID câu hỏi từ một record có thể dùng id, _id hoặc questionId tùy nguồn tạo request.
+   */
+  private collectQuestionIdsFromRecord(record: unknown, values: unknown[]): void {
+    if (!record || typeof record !== 'object') return;
+
+    const source = record as Record<string, unknown>;
+    values.push(source.questionId, source.id, source._id);
+  }
+
+  /**
+   * Đọc thêm preview vì các request cũ có thể chỉ lưu danh sách câu hỏi trong before/after.
+   */
+  private collectQuestionIdsFromPreview(
+    preview: unknown,
+    values: unknown[],
+  ): void {
+    if (!preview || typeof preview !== 'object') return;
+
+    const source = preview as Record<string, Record<string, unknown> | null>;
+    for (const key of ['before', 'after']) {
+      const section = source[key];
+      this.collectQuestionIdsFromCollection(section?.items, values);
+    }
+  }
+
+  private collectDeleteTargetIds(
+    request: Record<string, any>,
+    targetIds: Set<string>,
+  ): void {
+    const values: unknown[] = [
+      request?.targetId,
+      request?.staging?.testTargetId,
+    ];
+    const payload = request?.payload || {};
+
+    for (const key of ['questionIds', 'sourceQuestionIds']) {
+      if (Array.isArray(payload[key])) {
+        values.push(...payload[key]);
+      }
+    }
+
+    for (const key of ['items', 'updates', 'deletes']) {
+      const items = payload[key];
+      this.collectQuestionIdsFromCollection(items, values);
+    }
+    this.collectQuestionIdsFromPreview(request?.preview, values);
+
+    values
+      .map((value) => this.normalizeText(value))
+      .filter(Boolean)
+      .forEach((value) => targetIds.add(value));
   }
 
   private buildBlockingReason(blockingRequest: object): string {

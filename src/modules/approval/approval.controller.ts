@@ -352,9 +352,12 @@ export class ApprovalController {
       buildApprovalActor(user),
       dto.reviewNote,
     );
+    const isApplied = result?.status === 'APPLIED';
     return ApiResponse.success(
       result,
-      'Thử lại yêu cầu duyệt thành công',
+      isApplied
+        ? 'Thử lại yêu cầu duyệt thành công'
+        : 'Thử lại yêu cầu duyệt chưa thành công',
       HttpStatus.OK,
       req.url,
     );

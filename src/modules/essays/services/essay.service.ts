@@ -34,15 +34,16 @@ export class EssayService {
   }
 
   async findAll(query: GetEssaysQueryDto): Promise<EssayResponseDto[]> {
-    const { group, search } = query;
+    const { category, search } = query;
 
-    // ưu tiên search text
+    // Ưu tiên search text để người dùng tìm nhanh trên toàn bộ ngân hàng tự luận.
     if (search?.trim()) {
       const essays = await this.essayRepository.findByText(search.trim());
       return EssayMapper.toDtos(essays);
     }
 
-    const filter = group ? { category: group } : {};
+    // Category dùng đúng enum hiện tại, không đọc alias hoặc trường trung gian.
+    const filter = category ? { category } : {};
     const essays = await this.essayRepository.findAll(filter);
 
     return EssayMapper.toDtos(essays);

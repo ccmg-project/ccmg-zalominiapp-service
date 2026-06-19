@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,10 +8,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
-import {
-  type IStorageService,
-  STORAGE_SERVICE,
-} from '../../../common/storage/storage.interface';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
 import {
   ChangeModule,
@@ -21,7 +16,15 @@ import {
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
 import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
 import { ApprovalRequestService } from '../../approval/core/approval-request.service';
-import { Exam, ExamCategory, ExamDocument } from '../../exams/schemas/exam.schema';
+import {
+  Exam,
+  ExamCategory,
+  ExamDocument,
+} from '../../exams/schemas/exam.schema';
+import {
+  ExamHistory,
+  ExamHistoryDocument,
+} from '../../exams/schemas/exam-history.schema';
 import {
   QUESTION_BULK_ACTIONS,
   QUESTION_BULK_JOB_MODULE,
@@ -41,6 +44,7 @@ import {
   CheckQuestionExistenceRequestDto,
 } from '../dto/request/question-admin.request.dto';
 import { QuestionRepository } from '../repositories/question.repository';
+import { QuestionAudioCleanupService } from './question-audio-cleanup.service';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
 import { QuestionService } from './question.service';
 
@@ -56,13 +60,16 @@ export class QuestionAdminService {
     private readonly questionRepository: QuestionRepository,
     private readonly questionService: QuestionService,
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
+    private readonly questionAudioCleanupService: QuestionAudioCleanupService,
     private readonly bulkActionJobStore: BulkActionJobStoreService,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
+    @InjectModel(Question.name)
+    private readonly questionModel: Model<QuestionDocument>,
     @InjectModel(Exam.name)
     private readonly examModel: Model<ExamDocument>,
-    @Inject(STORAGE_SERVICE)
-    private readonly storageService: IStorageService,
+    @InjectModel(ExamHistory.name)
+    private readonly examHistoryModel: Model<ExamHistoryDocument>,
   ) {}
 
   /**
@@ -213,19 +220,22 @@ export class QuestionAdminService {
   /**
    * Kiểm tra nhanh danh sách nội dung đã tồn tại trong category.
    */
-  async checkExistence(category: string, dto: CheckQuestionExistenceRequestDto) {
+  async checkExistence(
+    category: string,
+    dto: CheckQuestionExistenceRequestDto,
+  ) {
     const normalizedCategory =
       this.questionPayloadNormalizer.normalizeCategory(category);
     const excludeId = sanitizeId(dto.excludeId);
     const candidates =
-      await this.questionRepository.findDuplicateCandidatesByCategory(
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(
         normalizedCategory,
         excludeId,
       );
     const candidateMap = new Map<string, any>();
 
     for (const candidate of candidates) {
-      const data = candidate.toObject();
+      const data = candidate;
       const decodedContent = decodeTextWithAnnotationMarkup(
         data?.content || '',
       ).text;
@@ -243,7 +253,9 @@ export class QuestionAdminService {
         this.questionPayloadNormalizer.normalizeDuplicateText(content);
       const matchedQuestion = key ? candidateMap.get(key) : null;
       if (matchedQuestion) {
-        found.push(await this.questionService.appendPresignedUrl(matchedQuestion));
+        found.push(
+          await this.questionService.appendPresignedUrl(matchedQuestion),
+        );
       } else if (sanitizeId(content)) {
         missing.push(content);
       }
@@ -442,9 +454,8 @@ export class QuestionAdminService {
 
     await this.ensureQuestionsAreNotUsed(questionIds);
     const beforeData = questions.map((question) => question.toObject());
-    const deletedCount = await this.questionRepository.deleteManyByIds(
-      questionIds,
-    );
+    const deletedCount =
+      await this.questionRepository.deleteManyByIds(questionIds);
 
     await Promise.allSettled(
       beforeData.map((question) =>
@@ -530,33 +541,12 @@ export class QuestionAdminService {
     payload: Partial<Question>,
     excludeId?: string,
   ): Promise<void> {
-    const incomingContentKey =
-      this.questionPayloadNormalizer.normalizeDuplicateText(payload.content);
-    const incomingOptionKey = this.questionPayloadNormalizer.buildOptionCompareKey(
-      payload.options as any[],
+    const duplicate = await this.questionService.findDuplicateCandidate(
+      category,
+      payload.content || '',
+      payload.options || [],
+      excludeId,
     );
-
-    const candidates =
-      await this.questionRepository.findDuplicateCandidatesByCategory(
-        category,
-        excludeId,
-      );
-
-    const duplicate = candidates.find((candidate) => {
-      const data = candidate.toObject();
-      const candidateContent = decodeTextWithAnnotationMarkup(
-        data?.content || '',
-      ).text;
-      const candidateContentKey =
-        this.questionPayloadNormalizer.normalizeDuplicateText(candidateContent);
-      const candidateOptionKey =
-        this.questionPayloadNormalizer.buildOptionCompareKey(data?.options);
-
-      return (
-        candidateContentKey === incomingContentKey &&
-        candidateOptionKey === incomingOptionKey
-      );
-    });
 
     if (duplicate) {
       throw new ConflictException('Câu hỏi đã tồn tại trong danh mục này.');
@@ -603,8 +593,12 @@ export class QuestionAdminService {
     return questions;
   }
 
-  private async ensureQuestionsAreNotUsed(questionIds: string[]): Promise<void> {
-    const objectIds = questionIds.map((questionId) => new Types.ObjectId(questionId));
+  private async ensureQuestionsAreNotUsed(
+    questionIds: string[],
+  ): Promise<void> {
+    const objectIds = questionIds.map(
+      (questionId) => new Types.ObjectId(questionId),
+    );
     const usedCount = await this.examModel.countDocuments({
       'questions.questionId': { $in: objectIds },
     });
@@ -620,38 +614,13 @@ export class QuestionAdminService {
     afterQuestion: any | null;
     questionId: string;
   }): Promise<void> {
-    const beforeKeys = this.questionPayloadNormalizer.collectAudioKeys(
-      input.beforeQuestion,
-    );
-    const afterKeys = this.questionPayloadNormalizer.collectAudioKeys(
-      input.afterQuestion,
-    );
-    const obsoleteKeys = [...beforeKeys].filter((key) => !afterKeys.has(key));
-    const orphanKeys = await this.findOrphanQuestionAudioKeys(
-      input.questionId,
-      afterKeys,
-    );
-    const keysToDelete = Array.from(new Set([...obsoleteKeys, ...orphanKeys]));
-
-    await Promise.allSettled(
-      keysToDelete.map((key) => this.storageService.deleteFileByKey(key)),
-    );
-  }
-
-  private async findOrphanQuestionAudioKeys(
-    questionId: string,
-    keepKeys: Set<string>,
-  ): Promise<string[]> {
-    const normalizedQuestionId = sanitizeId(questionId);
-    if (!normalizedQuestionId) return [];
-
-    try {
-      const prefix = `voices/questions/${normalizedQuestionId}`;
-      const keys = await this.storageService.listKeysByPrefix(prefix);
-      return keys.filter((key) => !keepKeys.has(key));
-    } catch {
-      return [];
-    }
+    await this.questionAudioCleanupService.cleanupAfterQuestionChange({
+      beforeQuestion: input.beforeQuestion,
+      afterQuestion: input.afterQuestion,
+      examHistoryModel: this.examHistoryModel,
+      questionModels: [this.questionModel],
+      orphanPrefixQuestionId: input.questionId,
+    });
   }
 
   private assertValidObjectId(id: string): void {

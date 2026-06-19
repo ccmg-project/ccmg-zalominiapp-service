@@ -379,12 +379,13 @@ export class QuestionVoiceService {
     extension: string;
   }): string {
     const safeQuestionId = this.normalizeFileSegment(input.questionId);
-    const fileName = `${safeQuestionId}-${randomUUID()}.${input.extension}`;
     if (input.targetType === 'option') {
       const safeOptionId = this.normalizeFileSegment(input.optionId);
-      return `voices/questions/${safeQuestionId}/options/${safeOptionId}/${fileName}`;
+      const optionFileName = `${safeOptionId}-${randomUUID()}.${input.extension}`;
+      return `voices/questions/${safeQuestionId}/options/${optionFileName}`;
     }
 
+    const fileName = `${safeQuestionId}-${randomUUID()}.${input.extension}`;
     return `voices/questions/${safeQuestionId}/${fileName}`;
   }
 

@@ -6,7 +6,7 @@ import {
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
-import { DictionaryAnnotationService } from '../../dictionaries/services/dictionary-annotation.service';
+import { DictionaryAnnotationService, AutoAnnotationDictionaryItem } from '../../dictionaries/services/dictionary-annotation.service';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { ApprovalBatchService } from '../../approval/core/approval-batch.service';
 import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
@@ -15,7 +15,9 @@ import {
   ChangeBatchType,
   ChangeModule,
   ChangeOperation,
+  ChangeStatus,
 } from '../../approval/constants/approval.constants';
+import { ChangeRequestRepository } from '../../approval/repositories/change-request.repository';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
 import { QuestionStatus } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
@@ -55,6 +57,7 @@ export class QuestionImportExportService {
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
     private readonly approvalBatchService: ApprovalBatchService,
+    private readonly changeRequestRepository: ChangeRequestRepository,
   ) {}
 
   /**
@@ -96,9 +99,31 @@ export class QuestionImportExportService {
       input.sheetName,
     );
     const existingQuestions =
-      await this.questionRepository.findDuplicateCandidatesByCategory(category);
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(category);
     const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
+    
+    const productionQuestions =
+      await this.questionRepository.findLeanDuplicateCandidatesInProductionByCategory(category);
+    const productionIndex = this.buildExistingQuestionIndex(productionQuestions as any);
+    
+    const pendingRequestsRaw = await this.changeRequestRepository.findPendingByModuleAndCategory(
+      ChangeModule.QUESTION,
+      category
+    );
+    const pendingRequests = new Map<string, any>(
+      pendingRequestsRaw.map(req => {
+        const payload = req.payload as any;
+        if (!payload) return ['', req] as [string, any];
+        // Ensure options text is decoded for comparison if needed, but buildDuplicateKey already calls normalize
+        const duplicateKey = this.buildDuplicateKey(payload);
+        return [duplicateKey, req] as [string, any];
+      }).filter(([key]) => Boolean(key))
+    );
+
     const seenInFile = new Set<string>();
+
+    const autoAnnotationDictionaries =
+      await this.dictionaryAnnotationService.getAutoAnnotationDictionaries();
 
     const results: any[] = [];
     const importQueue: any[] = [];
@@ -107,8 +132,11 @@ export class QuestionImportExportService {
         row,
         category,
         existingIndex,
+        productionIndex,
+        pendingRequests,
         seenInFile,
         editorInfo: input.editorInfo,
+        autoAnnotationDictionaries,
       });
       results.push(rowResult);
       if (rowResult.queueItem) importQueue.push(rowResult.queueItem);
@@ -129,6 +157,7 @@ export class QuestionImportExportService {
       expiresAt: preview.expiresAt,
       category,
       selectedSheet: parsed.selectedSheet,
+      availableSheets: parsed.availableSheets,
       sourceFileName: preview.sourceFileName,
       summary,
       results: preview.results,
@@ -218,8 +247,11 @@ export class QuestionImportExportService {
     row: any;
     category: ExamCategory;
     existingIndex: ExistingQuestionIndex;
+    productionIndex: ExistingQuestionIndex;
+    pendingRequests: Map<string, any>;
     seenInFile: Set<string>;
     editorInfo?: QuestionEditorInfo | null;
+    autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[];
   }) {
     const row = input.row;
     const importFlag = this.parseYesNo(row.importFlag, true);
@@ -258,6 +290,7 @@ export class QuestionImportExportService {
       const payload = await this.buildNormalizedImportPayload({
         category: input.category,
         editorInfo: input.editorInfo,
+        autoAnnotationDictionaries: input.autoAnnotationDictionaries,
         payload: {
           content: row.content,
           options: parsedOptions.options.map((option) => ({
@@ -286,21 +319,114 @@ export class QuestionImportExportService {
         (candidate) => candidate.exactKey !== duplicateKey,
       );
 
-      const operation = existing
-        ? this.hasImportChanges(existing, payload)
-          ? 'update'
-          : 'skip'
-        : 'create';
+      // So sánh dữ liệu để quyết định hành động (Field-level diffing)
+
+
+      let operation = 'create';
+      let message = '';
+      const changedFields: string[] = [];
+
+      // 1. Kiểm tra request chờ duyệt
+      if (input.pendingRequests.has(duplicateKey)) {
+        operation = 'skip';
+        message = 'Đã có request chờ duyệt cho câu hỏi này, tạm thời bỏ qua.';
+      }
+      // 2. Kiểm tra lệch pha production (có ở production nhưng không có ở test)
+      else if (!existing && input.productionIndex.byExactKey.has(duplicateKey)) {
+        operation = 'skip';
+        message = 'Đã tồn tại trên production nhưng chưa đồng bộ sang server test, tạm thời bỏ qua.';
+      }
+      // 3. Xử lý update hoặc skip nếu có ở test
+      else if (existing) {
+        // Kiểm tra người dùng có thực sự nhập dữ liệu vào các cột tùy chọn không
+        // Dùng !== undefined và !== '' để phân biệt cột bị xóa (undefined) hoặc ô bị bỏ trống ('')
+        const hasExplanationInput = row.explanation !== undefined && row.explanation !== '';
+        const hasLawUpdatingInput = row.isLawUpdating !== undefined && row.isLawUpdating !== '';
+        const hasPriorityInput = row.isPriority !== undefined && row.isPriority !== '';
+        const hasStatusInput = row.status !== undefined && row.status !== '';
+
+        // 1. So sánh trường Giải thích (loại bỏ HTML/Annotation tags trước khi so sánh để tránh báo ảo do khác biệt định dạng)
+        const decodedExistingExp = decodeTextWithAnnotationMarkup(existing.data.explanation || '').text;
+        const decodedPayloadExp = decodeTextWithAnnotationMarkup(payload.explanation || '').text;
+        const existingExplanation = this.questionPayloadNormalizer.normalizeDuplicateText(decodedExistingExp);
+        const payloadExplanation = this.questionPayloadNormalizer.normalizeDuplicateText(decodedPayloadExp);
+        if (hasExplanationInput && payloadExplanation !== existingExplanation) {
+          changedFields.push('giải thích');
+        }
+
+        // 2. So sánh trường Sửa đổi
+        if (hasLawUpdatingInput && Boolean(payload.isLawUpdating) !== Boolean(existing.data.isLawUpdating)) {
+          changedFields.push('sửa đổi');
+        }
+
+        // 3. So sánh trường Ưu tiên
+        if (hasPriorityInput && Boolean(payload.isPriority) !== Boolean(existing.data.isPriority)) {
+          changedFields.push('ưu tiên');
+        }
+
+        // 4. So sánh trường Trạng thái
+        const existingStatus = String(existing.data.status || QuestionStatus.ACTIVE).toLowerCase();
+        const payloadStatus = String(payload.status || QuestionStatus.ACTIVE).toLowerCase();
+        if (hasStatusInput && payloadStatus !== existingStatus) {
+          changedFields.push('trạng thái');
+        }
+
+        // 5. So sánh Danh sách đáp án và Đáp án đúng
+        const buildTextOnlyKey = (opts: any[]) => opts.map((o) => {
+            const rawText = decodeTextWithAnnotationMarkup(o.text || '').text;
+            return `${o.key}:${this.questionPayloadNormalizer.normalizeDuplicateText(rawText)}`;
+        }).sort().join('|');
+        const buildCorrectOnlyKey = (opts: any[]) => opts.filter((o) => o.isCorrect).map((o) => o.key).sort().join('|');
+        
+        const existingOptions = existing.data.options || [];
+        const payloadOptions = payload.options || [];
+        
+        const optionSetChanged = buildTextOnlyKey(existingOptions) !== buildTextOnlyKey(payloadOptions);
+        if (optionSetChanged) {
+          changedFields.push('danh sách đáp án');
+        }
+        
+        const correctOptionChanged = !optionSetChanged && buildCorrectOnlyKey(existingOptions) !== buildCorrectOnlyKey(payloadOptions);
+        if (correctOptionChanged) {
+          changedFields.push('đáp án đúng');
+        }
+
+        // 6. Quyết định thao tác dựa trên các trường thay đổi
+        if (changedFields.length === 0) {
+          operation = 'skip';
+          message = 'Đã tồn tại trong dữ liệu hệ thống đang hiệu lực (trùng theo nội dung và đáp án), không có dữ liệu cần cập nhật nên bỏ qua.';
+        } else {
+          operation = 'update';
+          message = `Đã tồn tại trong dữ liệu hệ thống đang hiệu lực (trùng theo nội dung và đáp án), sẽ cập nhật ${changedFields.join(' và ')} khi xác nhận.`;
+          
+          // Phục hồi lại dữ liệu cũ cho các trường người dùng cố tình để trống trong file Excel
+          // Tránh việc hệ thống gán nhầm giá trị mặc định (false/empty) đè lên dữ liệu hợp lệ đang có
+          if (!hasExplanationInput) {
+            payload.explanation = existing.data.explanation || '';
+          }
+          if (!hasLawUpdatingInput) {
+            payload.isLawUpdating = Boolean(existing.data.isLawUpdating);
+          }
+          if (!hasPriorityInput) {
+            payload.isPriority = Boolean(existing.data.isPriority);
+          }
+          if (!hasStatusInput) {
+            payload.status = existing.data.status || QuestionStatus.ACTIVE;
+          }
+        }
+      } else {
+        operation = 'create';
+        message = hasSameContentConflict 
+          ? 'Nội dung câu hỏi trùng với dữ liệu đang hiệu lực nhưng bộ đáp án khác nhau nên sẽ tạo câu hỏi mới.'
+          : 'Câu hỏi hợp lệ và sẽ được tạo mới.';
+      }
 
       return {
         ...base,
         status: operation === 'skip' ? 'skipped' : 'valid',
         operation,
         targetId: existing?.id || '',
-        message: this.buildPreviewMessage({
-          operation,
-          hasSameContentConflict: !existing && hasSameContentConflict,
-        }),
+        message,
         payload,
         queueItem:
           operation === 'skip'
@@ -343,6 +469,8 @@ export class QuestionImportExportService {
     const importQueue = Array.isArray(preview?.importQueue)
       ? preview.importQueue
       : [];
+    const autoAnnotationDictionaries =
+      await this.dictionaryAnnotationService.getAutoAnnotationDictionaries();
     const results: any[] = [];
     for (let index = 0; index < importQueue.length; index += 1) {
       const item = importQueue[index];
@@ -350,6 +478,7 @@ export class QuestionImportExportService {
         const checkedItem = await this.resolveQueueItemBeforePersist(
           category,
           item,
+          autoAnnotationDictionaries,
         );
         if (checkedItem.operation === 'skip') {
           results.push({
@@ -452,6 +581,9 @@ export class QuestionImportExportService {
       },
     });
 
+    const autoAnnotationDictionaries =
+      await this.dictionaryAnnotationService.getAutoAnnotationDictionaries();
+
     const results: any[] = [];
     for (let index = 0; index < importQueue.length; index += 1) {
       const item = importQueue[index];
@@ -459,6 +591,7 @@ export class QuestionImportExportService {
         const checkedItem = await this.resolveQueueItemBeforePersist(
           input.category,
           item,
+          autoAnnotationDictionaries,
         );
         if (checkedItem.operation === 'skip') {
           results.push({
@@ -562,14 +695,16 @@ export class QuestionImportExportService {
   private async resolveQueueItemBeforePersist(
     category: ExamCategory,
     item: any,
+    autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[],
   ) {
     const payload = await this.buildNormalizedImportPayload({
       category,
       payload: item.payload,
+      autoAnnotationDictionaries,
     });
     const duplicateKey = this.buildDuplicateKey(payload);
     const existingQuestions =
-      await this.questionRepository.findDuplicateCandidatesByCategory(category);
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(category);
     const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
     const exactExisting = existingIndex.byExactKey.get(duplicateKey);
 
@@ -612,6 +747,7 @@ export class QuestionImportExportService {
     category: ExamCategory;
     payload: any;
     editorInfo?: QuestionEditorInfo | null;
+    autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[];
   }) {
     const cleanPayload = this.questionPayloadNormalizer.normalizeForSave(
       this.decodeImportPayload(input.payload),
@@ -624,6 +760,7 @@ export class QuestionImportExportService {
     const annotations =
       await this.dictionaryAnnotationService.buildQuestionAutoAnnotations(
         cleanPayload as any,
+        input.autoAnnotationDictionaries,
       );
 
     // Trả payload sạch kèm annotations; service lưu DB sẽ gắn marker đúng một lần.
@@ -653,7 +790,7 @@ export class QuestionImportExportService {
     const byContentKey = new Map<string, ExistingQuestionEntry[]>();
 
     for (const question of questions) {
-      const data = question.toObject();
+      const data = typeof question.toObject === 'function' ? question.toObject() : question;
       const decodedQuestion = this.decodeImportPayload(data);
       const exactKey = this.buildDuplicateKey(decodedQuestion);
       const contentKey = this.buildContentKey(decodedQuestion);
@@ -691,31 +828,6 @@ export class QuestionImportExportService {
     );
   }
 
-  private hasImportChanges(existing: ExistingQuestionEntry, payload: any) {
-    const current = existing.data || {};
-    return (
-      JSON.stringify(this.toComparable(current)) !==
-      JSON.stringify(this.toComparable(payload))
-    );
-  }
-
-  private toComparable(question: any) {
-    const decodedQuestion = this.decodeImportPayload(question);
-    return {
-      content: this.questionPayloadNormalizer.normalizeDuplicateText(
-        decodedQuestion.content,
-      ),
-      options: this.questionPayloadNormalizer.buildOptionCompareKey(
-        decodedQuestion.options || [],
-      ),
-      explanation: String(decodedQuestion.explanation || '').trim(),
-      topicNumber: Number(question.topicNumber || 0),
-      status: question.status || QuestionStatus.ACTIVE,
-      isLawUpdating: Boolean(question.isLawUpdating),
-      isPriority: Boolean(question.isPriority),
-      annotations: question.annotations || [],
-    };
-  }
 
   private buildPreviewSummary(results: any[]) {
     return {
@@ -728,21 +840,6 @@ export class QuestionImportExportService {
     };
   }
 
-  private buildPreviewMessage(input: {
-    operation: string;
-    hasSameContentConflict: boolean;
-  }): string {
-    if (input.operation === 'skip') {
-      return 'Câu hỏi đã tồn tại và không có thay đổi.';
-    }
-    if (input.operation === 'update') {
-      return 'Câu hỏi hợp lệ và sẽ cập nhật bản ghi hiện có.';
-    }
-    if (input.hasSameContentConflict) {
-      return 'Câu hỏi hợp lệ; nội dung trùng với câu khác nhưng bộ đáp án khác nên sẽ tạo bản ghi mới.';
-    }
-    return 'Câu hỏi hợp lệ và sẽ được tạo mới.';
-  }
 
   private normalizeStatus(value: unknown): QuestionStatus {
     const status = sanitizeId(value) || QuestionStatus.ACTIVE;

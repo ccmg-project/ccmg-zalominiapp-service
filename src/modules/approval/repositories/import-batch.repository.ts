@@ -92,7 +92,7 @@ export class ImportBatchRepository {
     ]);
 
     return {
-      items,
+      items: items.map((item) => this.normalizeBatchRecord(item)),
       page,
       limit,
       total,
@@ -116,6 +116,7 @@ export class ImportBatchRepository {
       throw new NotFoundException('Không tìm thấy lô duyệt.');
     }
 
+    this.normalizeBatchDocument(batch);
     return batch;
   }
 
@@ -127,13 +128,31 @@ export class ImportBatchRepository {
     status: ImportBatchStatus,
     summary: Partial<ImportBatchSummary>,
   ) {
-    batch.status = status;
-    batch.summary = this.normalizeSummary({
+    const normalizedSummary = this.normalizeSummary({
       ...this.normalizeSummary(batch.summary),
       ...summary,
     });
-    await batch.save();
-    return batch.toObject();
+
+    // Cập nhật bằng atomic update để chỉ ghi các trường thay đổi sau khi dữ liệu đã được migrate chuẩn.
+    const updatedBatch = await this.importBatchModel
+      .findOneAndUpdate(
+        { batchId: batch.batchId },
+        {
+          $set: {
+            status,
+            summary: normalizedSummary,
+          },
+        },
+        { new: true, runValidators: true }
+      )
+      .lean()
+      .exec();
+
+    if (!updatedBatch) {
+      throw new NotFoundException('Không tìm thấy lô duyệt.');
+    }
+
+    return this.normalizeBatchRecord(updatedBatch);
   }
 
   normalizeSummary(
@@ -194,6 +213,18 @@ export class ImportBatchRepository {
 
   private normalizeText(value: unknown): string {
     return String(value || '').trim();
+  }
+
+  private normalizeBatchDocument(batch: ImportBatchDocument): void {
+    // Summary được chuẩn hóa số để các phép cộng/trừ trạng thái luôn ổn định.
+    batch.summary = this.normalizeSummary(batch.summary);
+  }
+
+  private normalizeBatchRecord<T extends Record<string, any>>(record: T): T {
+    return {
+      ...record,
+      summary: this.normalizeSummary(record.summary),
+    };
   }
 
   private escapeRegex(value: string): string {

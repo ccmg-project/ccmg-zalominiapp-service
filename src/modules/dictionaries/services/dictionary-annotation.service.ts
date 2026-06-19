@@ -50,6 +50,12 @@ export interface CleanupSummary {
   };
 }
 
+export interface AutoAnnotationDictionaryItem {
+  dictionaryId: string;
+  term: string;
+  enabled: boolean;
+}
+
 const DEFAULT_BATCH_SIZE = 200;
 const EVENT_LOOP_YIELD_INTERVAL = 50;
 
@@ -73,23 +79,17 @@ export class DictionaryAnnotationService {
     explanation?: string;
     options?: Array<Record<string, unknown>>;
     annotations?: StoredAnnotation[];
-  }): Promise<StoredAnnotation[]> {
-    const dictionaries = this.annotationProcessor.normalizeDictionaryItems(
-      (
-        await this.dictionaryModel.find({ autoAnnotateEnabled: true }).exec()
-      ).map((dictionary) => ({
-        dictionaryId: String(dictionary._id),
-        term: dictionary.term,
-        enabled: dictionary.autoAnnotateEnabled,
-      })),
-    );
-    if (dictionaries.length === 0) {
+  }, dictionaries?: AutoAnnotationDictionaryItem[]): Promise<StoredAnnotation[]> {
+    const normalizedDictionaries = dictionaries
+      ? this.annotationProcessor.normalizeDictionaryItems(dictionaries)
+      : await this.getAutoAnnotationDictionaries();
+    if (normalizedDictionaries.length === 0) {
       return Array.isArray(payload.annotations) ? payload.annotations : [];
     }
 
     const decoded = this.extractQuestionSources(payload);
     const affectedDictionaryIds = new Set(
-      dictionaries.map((item) => item.dictionaryId),
+      normalizedDictionaries.map((item) => item.dictionaryId),
     );
     const mergedAnnotations = this.annotationProcessor.mergeAllAnnotations(
       payload.annotations,
@@ -101,10 +101,27 @@ export class DictionaryAnnotationService {
     const { nextAnnotations } = this.annotationProcessor.addAutoAnnotations({
       annotations: manualAnnotations,
       sources: decoded.sources,
-      dictionaries,
+      dictionaries: normalizedDictionaries,
     });
 
     return nextAnnotations;
+  }
+
+  /**
+   * Lấy danh sách thuật ngữ auto-annotate một lần để các luồng import không query lại theo từng dòng.
+   */
+  async getAutoAnnotationDictionaries(): Promise<AutoAnnotationDictionaryItem[]> {
+    const dictionaries = await this.dictionaryModel
+      .find({ autoAnnotateEnabled: true })
+      .exec();
+
+    return this.annotationProcessor.normalizeDictionaryItems(
+      dictionaries.map((dictionary) => ({
+        dictionaryId: String(dictionary._id),
+        term: dictionary.term,
+        enabled: dictionary.autoAnnotateEnabled,
+      })),
+    );
   }
 
   /**

@@ -491,7 +491,7 @@ export abstract class ScheduledContentApprovalHandler
   }
 
   /**
-   * Tìm bản ghi test theo title để hỗ trợ dữ liệu cũ chưa có target map.
+   * Tìm bản ghi test theo title khi chưa có target map.
    */
   private async findTestIdByTitle(value: unknown): Promise<string> {
     const title = this.normalizeText(value);
@@ -525,7 +525,7 @@ export abstract class ScheduledContentApprovalHandler
   }
 
   /**
-   * Fallback theo title giúp xử lý dữ liệu production cũ chưa có target map.
+   * Fallback theo title giúp xử lý bản ghi production chưa có target map.
    */
   private async findProductionIdByTitleFallback(
     changeRequest: ChangeRequestDocument,

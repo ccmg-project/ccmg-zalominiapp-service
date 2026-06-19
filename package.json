@@ -23,7 +23,8 @@
     "db:sync": "ts-node -r tsconfig-paths/register scripts/sync-schemas.ts",
     "db:transfer": "ts-node scripts/transfer-data.ts",
     "db:migrate-admins": "ts-node -r tsconfig-paths/register scripts/migrate-admins-to-users.ts",
-    "db:seed-access": "ts-node -r tsconfig-paths/register scripts/migrate-access.ts"
+    "db:migrate-data-shape": "ts-node -r tsconfig-paths/register scripts/migrate-data-shape.ts",
+    "db:migrate-data-shape:apply": "ts-node -r tsconfig-paths/register scripts/migrate-data-shape.ts --apply"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1042.0",

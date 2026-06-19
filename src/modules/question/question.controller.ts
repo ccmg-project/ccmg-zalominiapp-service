@@ -38,6 +38,7 @@ import type { UserDto } from '../auth/interfaces/auth.interface';
 import { buildApprovalActor } from '../approval/utils/approval-actor.util';
 import { Permissions } from '../permissions/decorators/permission.decorator';
 import { CreateQuestionDto } from './dto/request/create-question.request.dto';
+import { CheckDuplicateQuestionRequestDto } from './dto/request/check-duplicate-question.request.dto';
 import { GetQuestionsQueryDto } from './dto/request/get-questions-query.request.dto';
 import {
   BulkDeleteQuestionRequestDto,
@@ -89,6 +90,24 @@ export class QuestionController {
       result,
       'Tạo câu hỏi thành công',
       HttpStatus.CREATED,
+      req.url,
+    );
+  }
+
+  @Post('check-duplicate')
+  @HttpCode(HttpStatus.OK)
+  @Permissions('read:questions')
+  @ApiOperation({ summary: 'Kiểm tra trùng câu hỏi theo nội dung và đáp án' })
+  @ApiBody({ type: CheckDuplicateQuestionRequestDto })
+  async checkDuplicate(
+    @Req() req: Request,
+    @Body() dto: CheckDuplicateQuestionRequestDto,
+  ) {
+    const result = await this.questionService.checkDuplicate(dto);
+    return ApiResponse.success(
+      result,
+      'Kiểm tra trùng câu hỏi thành công',
+      HttpStatus.OK,
       req.url,
     );
   }

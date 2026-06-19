@@ -42,7 +42,7 @@ export class ApprovalReviewService {
     const normalizedReviewer = this.normalizeActor(reviewer);
     const request = await this.claimForApproval(
       requestId,
-      ChangeStatus.PENDING,
+      [ChangeStatus.PENDING],
       normalizedReviewer,
       reviewNote,
     );
@@ -51,13 +51,13 @@ export class ApprovalReviewService {
   }
 
   /**
-   * Thử apply lại request FAILED sau khi nguyên nhân lỗi nghiệp vụ đã được xử lý.
+   * Thử apply lại request FAILED hoặc APPROVED bị kẹt sau khi nguyên nhân lỗi đã được xử lý.
    */
   async retry(requestId: string, reviewer: ApprovalActor, reviewNote = '') {
     const normalizedReviewer = this.normalizeActor(reviewer);
     const request = await this.claimForApproval(
       requestId,
-      ChangeStatus.FAILED,
+      [ChangeStatus.FAILED, ChangeStatus.APPROVED],
       normalizedReviewer,
       reviewNote,
     );
@@ -69,22 +69,34 @@ export class ApprovalReviewService {
    * Từ chối request và rollback dữ liệu test qua handler của module.
    */
   async reject(requestId: string, reviewer: ApprovalActor, reviewNote = '') {
-    const request = await this.changeRequestRepository.markRejectedIfStatusIn(
-      this.normalizeRequestId(requestId),
+    const normalizedRequestId = this.normalizeRequestId(requestId);
+    const request = await this.changeRequestRepository.transitionStatusWithReview(
+      normalizedRequestId,
       [ChangeStatus.PENDING, ChangeStatus.FAILED],
+      ChangeStatus.REJECTED,
       this.buildReviewInfo(this.normalizeActor(reviewer), reviewNote),
     );
     if (!request) {
+      // Reject có thể đã được xử lý ở request trước đó; trả về trạng thái hiện tại để thao tác idempotent.
+      const existingRequest =
+        await this.changeRequestRepository.findDocumentByRequestId(
+          normalizedRequestId,
+        );
+      if (existingRequest?.status === ChangeStatus.REJECTED) {
+        return existingRequest.toObject();
+      }
+
       throw new ConflictException(
         'Không thể từ chối request do trạng thái đã thay đổi.',
       );
     }
 
+    let rollback;
     try {
       const rollbackResult =
         (await this.buildSkippedRollbackForRejectedCreate(request)) ||
         (await this.registry.get(request.module).rollback(request));
-      request.rollback = {
+      rollback = {
         attemptedAt: new Date(),
         rolledBackAt: new Date(),
         status: 'SUCCESS',
@@ -92,7 +104,7 @@ export class ApprovalReviewService {
         lastError: '',
       };
     } catch (error) {
-      request.rollback = {
+      rollback = {
         attemptedAt: new Date(),
         rolledBackAt: null,
         status: 'FAILED',
@@ -101,8 +113,12 @@ export class ApprovalReviewService {
       };
     }
 
-    await request.save();
-    return request.toObject();
+    // Chỉ cập nhật phần rollback sau khi đã claim REJECTED để tránh lỗi save toàn bộ document làm API trả 500 dù trạng thái đã đổi.
+    const updatedRequest = await this.changeRequestRepository.updateRollbackInfo(
+      normalizedRequestId,
+      rollback,
+    );
+    return (updatedRequest || request).toObject();
   }
 
   private async buildSkippedRollbackForRejectedCreate(
@@ -187,7 +203,7 @@ export class ApprovalReviewService {
   ): Promise<void> {
     this.jobStore.markRunning(job.jobId);
     try {
-      const result = await this.executeApproveAll(input);
+      const result = await this.executeApproveAll(input, job.jobId);
       this.jobStore.markCompleted(job.jobId, result);
     } catch (error) {
       this.jobStore.markFailed(job.jobId, {
@@ -201,12 +217,15 @@ export class ApprovalReviewService {
     }
   }
 
-  private async executeApproveAll(input: {
-    reviewer: ApprovalActor;
-    reviewNote?: string;
-    mode?: ApprovalBulkMode;
-    filter?: ChangeRequestListQuery;
-  }) {
+  private async executeApproveAll(
+    input: {
+      reviewer: ApprovalActor;
+      reviewNote?: string;
+      mode?: ApprovalBulkMode;
+      filter?: ChangeRequestListQuery;
+    },
+    jobId?: string,
+  ) {
     const reviewer = this.normalizeActor(input.reviewer);
     const mode = this.normalizeBulkMode(input.mode);
     const filter = this.normalizeBulkFilter(input.filter);
@@ -214,6 +233,15 @@ export class ApprovalReviewService {
       await this.changeRequestRepository.findBulkCandidates(filter);
     const shouldHaltOnError = mode === ApprovalBulkMode.STRICT;
     const results: Array<Record<string, unknown>> = [];
+
+    // Ghi nhận tổng số candidate để frontend hiển thị tiến độ thật của job nền.
+    if (jobId) {
+      this.jobStore.updateProgress(jobId, {
+        stage: 'processing',
+        processed: 0,
+        total: requests.length,
+      });
+    }
 
     for (const request of requests) {
       const requestId = String(request.requestId || '');
@@ -241,6 +269,31 @@ export class ApprovalReviewService {
         });
         if (shouldHaltOnError) break;
       }
+
+      // Cập nhật tiến độ sau từng request để tránh UI hiểu nhầm job đã đứng yên.
+      if (jobId) {
+        this.jobStore.updateProgress(jobId, {
+          stage: 'processing',
+          processed: results.length,
+          total: requests.length,
+        });
+      }
+    }
+
+    if (shouldHaltOnError && results.some((item) => item.status === 'failed')) {
+      const processedRequestIds = new Set(
+        results.map((item) => String(item.requestId || '')),
+      );
+      requests
+        .map((request) => String(request.requestId || ''))
+        .filter((requestId) => requestId && !processedRequestIds.has(requestId))
+        .forEach((requestId) => {
+          results.push({
+            requestId,
+            status: 'skipped',
+            message: 'Bị bỏ qua do chế độ strict đã dừng ở request lỗi trước đó.',
+          });
+        });
     }
 
     return this.buildApproveAllResult({
@@ -253,7 +306,7 @@ export class ApprovalReviewService {
 
   private async claimForApproval(
     requestId: string,
-    expectedStatus: ChangeStatus,
+    expectedStatuses: ChangeStatus[],
     reviewer: ApprovalActor,
     reviewNote: string,
   ): Promise<ChangeRequestDocument> {
@@ -267,9 +320,10 @@ export class ApprovalReviewService {
     }
     await this.ensureNoBlockingPreviousRequests(currentRequest);
 
-    const claimed = await this.changeRequestRepository.markApprovedIfStatus(
+    const claimed = await this.changeRequestRepository.transitionStatusWithReview(
       normalizedRequestId,
-      expectedStatus,
+      expectedStatuses,
+      ChangeStatus.APPROVED,
       this.buildReviewInfo(reviewer, reviewNote),
     );
     if (!claimed) {
@@ -295,20 +349,23 @@ export class ApprovalReviewService {
     request: ChangeRequestDocument,
     reviewer: ApprovalActor,
   ) {
+    let nextStatus: ChangeStatus.APPLIED | ChangeStatus.FAILED;
+    let applyInfo;
+
     try {
       const applyResult = await this.registry
         .get(request.module)
         .apply(request);
-      request.status = ChangeStatus.APPLIED;
-      request.apply = {
+      nextStatus = ChangeStatus.APPLIED;
+      applyInfo = {
         appliedAt: new Date(),
         appliedBy: reviewer,
         applyResult,
         lastError: '',
       };
     } catch (error) {
-      request.status = ChangeStatus.FAILED;
-      request.apply = {
+      nextStatus = ChangeStatus.FAILED;
+      applyInfo = {
         appliedAt: new Date(),
         appliedBy: reviewer,
         applyResult: null,
@@ -316,8 +373,20 @@ export class ApprovalReviewService {
       };
     }
 
-    await request.save();
-    return request.toObject();
+    // Ghi kết quả apply bằng update riêng để request không kẹt ở APPROVED khi document có field ngoài schema.
+    const updatedRequest = await this.changeRequestRepository.updateApplyInfo(
+      request.requestId,
+      nextStatus,
+      applyInfo,
+    );
+
+    if (!updatedRequest) {
+      throw new ConflictException(
+        'Không thể cập nhật kết quả apply do trạng thái request đã thay đổi.',
+      );
+    }
+
+    return updatedRequest.toObject();
   }
 
   private buildReviewInfo(reviewer: ApprovalActor, reviewNote = '') {
@@ -400,6 +469,9 @@ export class ApprovalReviewService {
     const failed = input.results.filter(
       (item) => item.status === 'failed',
     ).length;
+    const skipped = input.results.filter(
+      (item) => item.status === 'skipped',
+    ).length;
 
     return {
       mode: input.mode,
@@ -407,9 +479,9 @@ export class ApprovalReviewService {
       halted: input.mode === ApprovalBulkMode.STRICT && failed > 0,
       success,
       failed,
-      skipped: Math.max(input.totalCandidates - input.results.length, 0),
+      skipped,
       totalCandidates: input.totalCandidates,
-      totalProcessed: input.results.length,
+      totalProcessed: input.results.length - skipped,
       filter: input.filter,
       results: input.results,
     };
