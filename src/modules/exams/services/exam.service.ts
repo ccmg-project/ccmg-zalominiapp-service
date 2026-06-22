@@ -107,6 +107,7 @@ export class ExamService {
     userId: string,
     targetExamId: string,
     submitExamDto: SubmitExamDto,
+    lang?: string,
   ) {
     this.assertValidObjectId(userId, 'ID người dùng không hợp lệ.');
     this.assertValidObjectId(targetExamId, 'ID đề thi không hợp lệ.');
@@ -125,6 +126,7 @@ export class ExamService {
     const scoringResult = await this.examScoringService.scoreSubmission(
       exam,
       submitExamDto,
+      lang,
     );
 
     const history = new this.examHistoryModel({

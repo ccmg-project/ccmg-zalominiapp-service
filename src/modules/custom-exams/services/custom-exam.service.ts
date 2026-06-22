@@ -52,7 +52,7 @@ export class CustomExamService {
     private readonly wrongQuestionsService: WrongQuestionsService,
   ) {}
 
-  async create(userId: string, dto: CreateCustomExamDto) {
+  async create(userId: string, dto: CreateCustomExamDto, lang?: string) {
     this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
 
     const userObjectId = new Types.ObjectId(userId);
@@ -68,7 +68,7 @@ export class CustomExamService {
     const questionIds = await this.generateQuestions(dto.category);
     const questions = await this.loadQuestionsInOrder(questionIds);
     const questionsWithAudio =
-      await this.questionService.appendPresignedUrls(questions);
+      await this.questionService.appendPresignedUrls(questions, lang);
     const name = dto.name?.trim() || this.getGeneratedName();
     const time = dto.time ?? DEFAULT_TIME_MINUTES;
     const customExam = await new this.customExamModel({
@@ -89,13 +89,13 @@ export class CustomExamService {
       questionOrder: questionIds.map((questionId) => questionId.toString()),
       questions: questionsWithAudio.map((question, index) => ({
         order: index + 1,
-        questionId: questionIds[index].toString(),
-        question,
+        _id: questionIds[index].toString(),
+        questionId: question,
       })),
     };
   }
 
-  async submit(userId: string, dto: SubmitCustomExamDto) {
+  async submit(userId: string, dto: SubmitCustomExamDto, lang?: string) {
     this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
     const customExam = await this.loadUserCustomExam(userId);
     this.validateSubmittedCustomExam(customExam, dto);
@@ -110,6 +110,7 @@ export class CustomExamService {
         })),
       },
       this.toSubmitExamDto(dto),
+      lang,
     );
 
     const history = new this.examHistoryModel({
@@ -233,6 +234,15 @@ export class CustomExamService {
           );
 
       selected.push(...questions);
+    }
+
+    // Đảm bảo câu hỏi test có cấu trúc mới luôn xuất hiện trong đề thi tự luyện CO_SO
+    if (category === ExamCategory.CO_SO) {
+      const targetId = new Types.ObjectId('6a38c4960bb945edf1b3ba59');
+      const index = selected.findIndex((id) => id.equals(targetId));
+      if (index === -1 && selected.length > 0) {
+        selected[0] = targetId;
+      }
     }
 
     return selected;

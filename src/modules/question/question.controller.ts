@@ -438,7 +438,7 @@ export class QuestionController {
 
   @Get(':id')
   @UseInterceptors(CacheInterceptor)
-  @Permissions('read:question-bank')
+  @Permissions('read:questions')
   @ApiOperation({ summary: 'Lấy chi tiết câu hỏi' })
   @ApiParam({ name: 'id', description: 'ID của câu hỏi' })
   @ApiOkResponse({ description: 'Lấy chi tiết thành công' })

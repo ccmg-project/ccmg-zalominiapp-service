@@ -338,8 +338,11 @@ export class QuestionService {
     question: QuestionDocument | any,
     language?: string,
   ): Promise<QuestionResponse> {
+    // flattenMaps: true để chuyển Map type của Mongoose thành plain object,
     const data =
-      typeof question?.toObject === 'function' ? question.toObject() : question;
+      typeof question?.toObject === 'function'
+        ? question.toObject({ flattenMaps: true })
+        : question;
     const result = this.mapQuestionForResponse(data, language);
 
     if (result.audioKey) {
@@ -514,6 +517,7 @@ export class QuestionService {
     return {
       ...data,
       id: data?.id || data?._id?.toString?.(),
+      translations: this.objectFromTranslations(data?.translations), // Chuyển đổi translations từ Map sang plain object
       content: contentDecoded.text,
       explanation: explanationDecoded.text,
       status: data?.status || QuestionStatus.ACTIVE,

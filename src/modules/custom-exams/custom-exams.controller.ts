@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -33,8 +34,9 @@ export class CustomExamsController {
     @Req() req: Request,
     @CurrentUser('id') userId: string,
     @Body() dto: CreateCustomExamDto,
+    @Query('lang') lang?: string, // Ngôn ngữ của người dùng để BE trả về bản dịch câu hỏi đúng
   ) {
-    const result = await this.customExamService.create(userId, dto);
+    const result = await this.customExamService.create(userId, dto, lang);
     return ApiResponse.success(
       result,
       'Tao de thi tuy chinh thanh cong',
@@ -72,8 +74,9 @@ export class CustomExamsController {
     @Req() req: Request,
     @CurrentUser('id') userId: string,
     @Body() dto: SubmitCustomExamDto,
+    @Query('lang') lang?: string,
   ) {
-    const result = await this.customExamService.submit(userId, dto);
+    const result = await this.customExamService.submit(userId, dto, lang);
     return ApiResponse.success(
       result,
       'Nop de thi tuy chinh thanh cong',

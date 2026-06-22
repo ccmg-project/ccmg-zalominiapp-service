@@ -22,6 +22,7 @@ export class ExamScoringService {
   async scoreSubmission(
     exam: Pick<Exam, 'questions'>,
     submitExamDto: SubmitExamDto,
+    lang?: string,
   ): Promise<ExamScoringResult> {
     const targetQuestionIds = this.resolveTargetQuestionIds(
       exam.questions,
@@ -59,15 +60,15 @@ export class ExamScoringService {
         isCorrect,
         displayOrder: answer.displayOrder || [],
         questionSnapshot: {
-          content: this.resolveQuestionContent(question),
-          audioKey: this.resolveQuestionAudioKey(question),
-          options: this.resolveSnapshotOptions(question).map((option) => ({
+          content: this.resolveQuestionContent(question, lang),
+          audioKey: this.resolveQuestionAudioKey(question, lang),
+          options: this.resolveSnapshotOptions(question, lang).map((option) => ({
             key: option.key,
             text: option.text,
             isCorrect: option.key === correctOptionKey,
             audioKey: option.audioKey,
           })),
-          explanation: this.resolveQuestionExplanation(question),
+          explanation: this.resolveQuestionExplanation(question, lang),
         },
         questionStatus: question.status,
       };
@@ -169,37 +170,44 @@ export class ExamScoringService {
       .toUpperCase();
   }
 
-  private resolveViTranslation(question: any) {
+  private resolveTranslation(question: any, language?: string): any {
     const translations = question?.translations;
     if (!translations) return null;
-    if (translations instanceof Map) return translations.get('vi');
-    return translations.vi || null;
+
+    const targetLang = language || 'vi';
+    let translation: any = null;
+    if (translations instanceof Map) {
+      translation = translations.get(targetLang) || translations.get('vi');
+    } else {
+      translation = translations[targetLang] || translations.vi || null;
+    }
+    return translation;
   }
 
-  private resolveQuestionAudioKey(question: any): string {
-    const viTranslation = this.resolveViTranslation(question);
-    return viTranslation?.audioKey || question?.audioKey || '';
+  private resolveQuestionAudioKey(question: any, language?: string): string {
+    const translation = this.resolveTranslation(question, language);
+    return translation?.audioKey || question?.audioKey || '';
   }
 
-  private resolveQuestionContent(question: any): string {
-    const viTranslation = this.resolveViTranslation(question);
-    return viTranslation?.content || question?.content || '';
+  private resolveQuestionContent(question: any, language?: string): string {
+    const translation = this.resolveTranslation(question, language);
+    return translation?.content || question?.content || '';
   }
 
-  private resolveQuestionExplanation(question: any): string {
-    const viTranslation = this.resolveViTranslation(question);
-    return viTranslation?.explanation || question?.explanation || '';
+  private resolveQuestionExplanation(question: any, language?: string): string {
+    const translation = this.resolveTranslation(question, language);
+    return translation?.explanation || question?.explanation || '';
   }
 
-  private resolveSnapshotOptions(question: any) {
+  private resolveSnapshotOptions(question: any, language?: string) {
     if (Array.isArray(question?.options) && question.options.length) {
       return question.options;
     }
 
-    const viTranslation = this.resolveViTranslation(question);
+    const translation = this.resolveTranslation(question, language);
     const correctAnswerId = this.resolveCorrectOptionKey(question);
     return (
-      Array.isArray(viTranslation?.answers) ? viTranslation.answers : []
+      Array.isArray(translation?.answers) ? translation.answers : []
     ).map((answer: any) => ({
       key: String(answer?.id || answer?.key || '')
         .trim()
