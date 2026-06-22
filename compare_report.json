@@ -1,0 +1,12 @@
+{
+  "summary": {
+    "devActiveCount": 1937,
+    "prodActiveCount": 1937,
+    "missingInProdCount": 0,
+    "missingInDevCount": 0,
+    "differentContentCount": 0
+  },
+  "missingInProd": [],
+  "missingInDev": [],
+  "differentContent": []
+}
