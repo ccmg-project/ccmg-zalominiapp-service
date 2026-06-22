@@ -127,6 +127,7 @@ export class QuestionController {
       },
       query.page,
       query.limit,
+      query.lang,
     );
 
     return ApiResponse.success(
@@ -420,10 +421,12 @@ export class QuestionController {
     @Req() req: Request,
     @Param('topicNumber') topicNumber: string,
     @Query('limit') limit?: string,
+    @Query('lang') lang?: string,
   ) {
     const result = await this.questionService.findRandomByTopicNumber(
       Number(topicNumber),
       limit ? Number(limit) : 20,
+      lang,
     );
     return ApiResponse.success(
       result,
@@ -439,8 +442,12 @@ export class QuestionController {
   @ApiOperation({ summary: 'Lấy chi tiết câu hỏi' })
   @ApiParam({ name: 'id', description: 'ID của câu hỏi' })
   @ApiOkResponse({ description: 'Lấy chi tiết thành công' })
-  async findOne(@Req() req: Request, @Param('id') id: string) {
-    const result = await this.questionService.findOneWithPresignedUrl(id);
+  async findOne(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Query('lang') lang?: string,
+  ) {
+    const result = await this.questionService.findOneWithPresignedUrl(id, lang);
     return ApiResponse.success(
       result,
       'Lấy chi tiết câu hỏi thành công',

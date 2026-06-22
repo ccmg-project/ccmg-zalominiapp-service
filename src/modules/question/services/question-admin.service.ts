@@ -236,8 +236,9 @@ export class QuestionAdminService {
 
     for (const candidate of candidates) {
       const data = candidate;
+      const viTranslation = this.getTranslation(data, 'vi');
       const decodedContent = decodeTextWithAnnotationMarkup(
-        data?.content || '',
+        viTranslation?.content || data?.content || '',
       ).text;
       const key =
         this.questionPayloadNormalizer.normalizeDuplicateText(decodedContent);
@@ -551,6 +552,13 @@ export class QuestionAdminService {
     if (duplicate) {
       throw new ConflictException('Câu hỏi đã tồn tại trong danh mục này.');
     }
+  }
+
+  private getTranslation(question: any, language: string) {
+    const translations = question?.translations;
+    if (!translations) return null;
+    if (translations instanceof Map) return translations.get(language);
+    return translations[language] || null;
   }
 
   private async getQuestionInCategoryOrThrow(

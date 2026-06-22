@@ -8,6 +8,7 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -42,20 +43,33 @@ export class QuestionOptionDto {
 
   @ApiProperty({ example: 'A', description: 'Mã lựa chọn, ví dụ A, B, C, D.' })
   @Transform(({ value, obj }) =>
-    String(value ?? obj?.label ?? '').trim().toUpperCase(),
+    String(value ?? obj?.label ?? '')
+      .trim()
+      .toUpperCase(),
   )
   @IsOptional()
   @IsString()
   key?: string;
 
-  @ApiPropertyOptional({ example: 'A', description: 'Alias cũ của key, chỉ dùng để tương thích dữ liệu admin.' })
-  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @ApiPropertyOptional({
+    example: 'A',
+    description: 'Alias cũ của key, chỉ dùng để tương thích dữ liệu admin.',
+  })
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .trim()
+      .toUpperCase(),
+  )
   @IsOptional()
   @IsString()
   label?: string;
 
   @ApiProperty({ example: 'Hà Nội', description: 'Nội dung lựa chọn.' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty()
   @IsString()
   text: string;
@@ -64,7 +78,9 @@ export class QuestionOptionDto {
   @IsBoolean()
   isCorrect: boolean;
 
-  @ApiPropertyOptional({ example: 'voices/questions/question-id/options/A.mp3' })
+  @ApiPropertyOptional({
+    example: 'voices/questions/question-id/options/A.mp3',
+  })
   @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
@@ -73,7 +89,11 @@ export class QuestionOptionDto {
 
 export class QuestionAnnotationDto {
   @ApiProperty({ example: 'Khoản 1 Điều 2' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty()
   @IsString()
   term: string;
@@ -96,7 +116,10 @@ export class QuestionAnnotationDto {
   @Min(1)
   endIndex: number;
 
-  @ApiProperty({ enum: QuestionAnnotationField, example: QuestionAnnotationField.EXPLANATION })
+  @ApiProperty({
+    enum: QuestionAnnotationField,
+    example: QuestionAnnotationField.EXPLANATION,
+  })
   @IsEnum(QuestionAnnotationField)
   field: QuestionAnnotationField;
 
@@ -129,8 +152,41 @@ export class QuestionLastEditedByDto {
 }
 
 export class CreateQuestionDto {
+  @ApiPropertyOptional({ example: 'A' })
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .trim()
+      .toUpperCase(),
+  )
+  @IsOptional()
+  @IsString()
+  correctAnswerId?: string;
+
+  @ApiPropertyOptional({
+    example: {
+      vi: {
+        content: 'Môi giới bất động sản là gì?',
+        answers: [
+          {
+            id: 'A',
+            text: 'Là hoạt động làm trung gian.',
+          },
+        ],
+        explanation:
+          'Môi giới là bên thứ ba giúp kết nối người mua và người bán.',
+      },
+    },
+  })
+  @IsOptional()
+  @IsObject()
+  translations?: Record<string, unknown>;
+
   @ApiProperty({ example: 'Thủ đô của Việt Nam là gì?' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty()
   @IsString()
   @MaxLength(10000)
@@ -162,7 +218,11 @@ export class CreateQuestionDto {
   status?: QuestionStatus;
 
   @ApiPropertyOptional({ example: 'Hà Nội là thủ đô của Việt Nam.' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsOptional()
   @IsString()
   @MaxLength(10000)

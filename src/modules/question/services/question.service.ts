@@ -26,6 +26,7 @@ import { ApprovalRequestService } from '../../approval/core/approval-request.ser
 import {
   QuestionAnnotationField,
   QuestionDocument,
+  QuestionLanguage,
   QuestionStatus,
 } from '../schemas/question.schema';
 import { CreateQuestionDto } from '../dto/request/create-question.request.dto';
@@ -45,6 +46,9 @@ export type QuestionResponse = Record<string, any> & {
   audioKey?: string;
   audioPresignedUrl?: string;
 };
+
+const DEFAULT_QUESTION_LANGUAGE = QuestionLanguage.VI;
+const SUPPORTED_QUESTION_LANGUAGES = Object.values(QuestionLanguage);
 
 export interface QuestionDuplicateCheckResponse {
   exists: boolean;
@@ -125,22 +129,28 @@ export class QuestionService {
         excludeId,
       );
 
-    return candidates.find((candidate) => {
-      const decodedContent = decodeTextWithAnnotationMarkup(
-        candidate.content || '',
-      ).text;
-      const candidateContentKey =
-        this.questionPayloadNormalizer.normalizeDuplicateText(decodedContent);
-      const candidateOptionKey =
-        this.questionPayloadNormalizer.buildOptionCompareKey(
-          candidate.options || [],
+    return (
+      candidates.find((candidate) => {
+        const candidateVi = this.resolveTranslation(
+          candidate,
+          DEFAULT_QUESTION_LANGUAGE,
         );
+        const decodedContent = decodeTextWithAnnotationMarkup(
+          candidateVi?.content || candidate.content || '',
+        ).text;
+        const candidateContentKey =
+          this.questionPayloadNormalizer.normalizeDuplicateText(decodedContent);
+        const candidateOptionKey =
+          this.questionPayloadNormalizer.buildOptionCompareKey(
+            this.toComparableOptions(candidate, candidateVi),
+          );
 
-      return (
-        candidateContentKey === incomingContentKey &&
-        candidateOptionKey === incomingOptionKey
-      );
-    }) || null;
+        return (
+          candidateContentKey === incomingContentKey &&
+          candidateOptionKey === incomingOptionKey
+        );
+      }) || null
+    );
   }
 
   /**
@@ -183,6 +193,7 @@ export class QuestionService {
     } = {},
     page: number = 1,
     limit: number = 10,
+    language?: string,
   ): Promise<{ data: QuestionResponse[]; meta: PaginationMeta }> {
     const normalizedPage = Math.max(Number(page) || 1, 1);
     const normalizedLimit = Math.max(Number(limit) || 10, 1);
@@ -203,7 +214,9 @@ export class QuestionService {
     );
 
     return {
-      data: await this.appendExamUsage(await this.appendPresignedUrls(data)),
+      data: await this.appendExamUsage(
+        await this.appendPresignedUrls(data, language),
+      ),
       meta: {
         total,
         page: normalizedPage,
@@ -223,9 +236,12 @@ export class QuestionService {
   /**
    * Lấy chi tiết kèm URL audio tạm thời để FE phát được file private.
    */
-  async findOneWithPresignedUrl(id: string): Promise<QuestionResponse> {
+  async findOneWithPresignedUrl(
+    id: string,
+    language?: string,
+  ): Promise<QuestionResponse> {
     const question = await this.getQuestionOrThrow(id);
-    return this.appendPresignedUrl(question);
+    return this.appendPresignedUrl(question, language);
   }
 
   /**
@@ -241,12 +257,13 @@ export class QuestionService {
   async findRandomByTopicNumber(
     topicNumber: number,
     limit: number = 20,
+    language?: string,
   ): Promise<QuestionResponse[]> {
     const questions = await this.questionRepository.findRandomByTopicNumber(
       topicNumber,
       Math.max(Number(limit) || 20, 1),
     );
-    return this.appendPresignedUrls(questions);
+    return this.appendPresignedUrls(questions, language);
   }
 
   /**
@@ -319,10 +336,11 @@ export class QuestionService {
    */
   async appendPresignedUrl(
     question: QuestionDocument | any,
+    language?: string,
   ): Promise<QuestionResponse> {
     const data =
       typeof question?.toObject === 'function' ? question.toObject() : question;
-    const result = this.mapQuestionForResponse(data);
+    const result = this.mapQuestionForResponse(data, language);
 
     if (result.audioKey) {
       result.audioPresignedUrl = await this.storageService.generatePresignedUrl(
@@ -353,9 +371,10 @@ export class QuestionService {
    */
   async appendPresignedUrls(
     questions: Array<QuestionDocument | any>,
+    language?: string,
   ): Promise<QuestionResponse[]> {
     return Promise.all(
-      questions.map((question) => this.appendPresignedUrl(question)),
+      questions.map((question) => this.appendPresignedUrl(question, language)),
     );
   }
 
@@ -374,7 +393,9 @@ export class QuestionService {
       return questions.map((question) => ({ ...question, usedInExams: [] }));
     }
 
-    const objectIds = questionIds.map((questionId) => new Types.ObjectId(questionId));
+    const objectIds = questionIds.map(
+      (questionId) => new Types.ObjectId(questionId),
+    );
     const usageRows = await this.examModel
       .aggregate([
         { $match: { 'questions.questionId': { $in: objectIds } } },
@@ -438,9 +459,7 @@ export class QuestionService {
 
   private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
     if (!actor?.id || !actor?.username) {
-      throw new BadRequestException(
-        'Thiếu thông tin người tạo yêu cầu duyệt.',
-      );
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
     }
     return actor;
   }
@@ -448,14 +467,24 @@ export class QuestionService {
   /**
    * Bóc marker chú thích khi trả response để FE nhận text sạch và annotations chuẩn.
    */
-  private mapQuestionForResponse(data: any): QuestionResponse {
-    const contentDecoded = decodeTextWithAnnotationMarkup(data?.content || '');
-    const explanationDecoded = decodeTextWithAnnotationMarkup(
-      data?.explanation || '',
+  private mapQuestionForResponse(
+    data: any,
+    language?: string,
+  ): QuestionResponse {
+    const renderLanguage = this.normalizeQuestionLanguage(language);
+    const translation = this.resolveTranslation(data, renderLanguage);
+    const contentDecoded = decodeTextWithAnnotationMarkup(
+      translation?.content ?? data?.content ?? '',
     );
-    const optionEntries = (Array.isArray(data?.options) ? data.options : []).map(
+    const explanationDecoded = decodeTextWithAnnotationMarkup(
+      translation?.explanation ?? data?.explanation ?? '',
+    );
+    const renderOptions = this.resolveResponseOptions(data, translation);
+    const optionEntries = renderOptions.map(
       (option: any, optionIndex: number) => {
-        const decodedOption = decodeTextWithAnnotationMarkup(option?.text || '');
+        const decodedOption = decodeTextWithAnnotationMarkup(
+          option?.text || '',
+        );
         return {
           option: {
             ...option,
@@ -488,12 +517,109 @@ export class QuestionService {
       content: contentDecoded.text,
       explanation: explanationDecoded.text,
       status: data?.status || QuestionStatus.ACTIVE,
+      language: translation?.language || renderLanguage,
+      requestedLanguage: renderLanguage,
+      availableLanguages: this.getAvailableLanguages(data?.translations),
+      audioKey: translation?.audioKey ?? data?.audioKey,
       options: optionEntries.map((entry) => entry.option),
       annotations: this.mergeResponseAnnotations(
-        data?.annotations,
+        translation?.annotations ?? data?.annotations,
         markerAnnotations,
       ),
     };
+  }
+
+  private normalizeQuestionLanguage(language?: string): QuestionLanguage {
+    const normalized = String(language || DEFAULT_QUESTION_LANGUAGE)
+      .trim()
+      .toLowerCase();
+    if (SUPPORTED_QUESTION_LANGUAGES.includes(normalized as QuestionLanguage)) {
+      return normalized as QuestionLanguage;
+    }
+    return DEFAULT_QUESTION_LANGUAGE;
+  }
+
+  private resolveTranslation(data: any, language: QuestionLanguage) {
+    const translations = this.objectFromTranslations(data?.translations);
+    const translation =
+      translations[language] || translations[DEFAULT_QUESTION_LANGUAGE];
+    if (!translation) return null;
+
+    return {
+      ...translation,
+      language: translations[language] ? language : DEFAULT_QUESTION_LANGUAGE,
+    };
+  }
+
+  private resolveResponseOptions(data: any, translation: any): any[] {
+    const legacyOptions = Array.isArray(data?.options) ? data.options : [];
+    if (!Array.isArray(translation?.answers) || !translation.answers.length) {
+      return legacyOptions;
+    }
+
+    const legacyByKey = new Map<string, any>(
+      legacyOptions.map((option: any) => [String(option?.key || ''), option]),
+    );
+
+    return translation.answers.map((answer: any) => {
+      const answerId = String(answer?.id || answer?.key || '')
+        .trim()
+        .toUpperCase();
+      const correctAnswerId = String(data?.correctAnswerId || '')
+        .trim()
+        .toUpperCase();
+      const legacy: any = legacyByKey.get(answerId) || {};
+      return {
+        ...legacy,
+        key: answerId,
+        id: answerId,
+        text: answer?.text || '',
+        isCorrect: Boolean(correctAnswerId && answerId === correctAnswerId),
+        audioKey: answer?.audioKey || legacy.audioKey || '',
+      };
+    });
+  }
+
+  private toComparableOptions(data: any, translation: any): any[] {
+    if (Array.isArray(data?.options) && data.options.length) {
+      return data.options;
+    }
+
+    const correctAnswerId = String(data?.correctAnswerId || '')
+      .trim()
+      .toUpperCase();
+    return (Array.isArray(translation?.answers) ? translation.answers : []).map(
+      (answer: any) => {
+        const key = String(answer?.id || answer?.key || '')
+          .trim()
+          .toUpperCase();
+        return {
+          key,
+          text: answer?.text || '',
+          audioKey: answer?.audioKey || '',
+          isCorrect: Boolean(correctAnswerId && key === correctAnswerId),
+        };
+      },
+    );
+  }
+
+  private objectFromTranslations(input: unknown): Record<string, any> {
+    if (!input) return {};
+    if (input instanceof Map) {
+      return Object.fromEntries(input.entries());
+    }
+    if (typeof input === 'object') {
+      return input as Record<string, any>;
+    }
+    return {};
+  }
+
+  private getAvailableLanguages(input: unknown): QuestionLanguage[] {
+    const translations = this.objectFromTranslations(input);
+    return SUPPORTED_QUESTION_LANGUAGES.filter(
+      (language): language is QuestionLanguage =>
+        Boolean(translations[language as QuestionLanguage]),
+    );
   }
 
   private mergeResponseAnnotations(

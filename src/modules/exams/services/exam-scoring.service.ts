@@ -44,11 +44,9 @@ export class ExamScoringService {
         );
       }
 
-      const correctOption = (question.options || []).find(
-        (option) => option.isCorrect,
-      );
+      const correctOptionKey = this.resolveCorrectOptionKey(question);
       const chosenOption = answer.chosenOption || '';
-      const isCorrect = chosenOption === correctOption?.key;
+      const isCorrect = chosenOption === correctOptionKey;
 
       // Chỉ cộng điểm cho câu hỏi thuộc đúng đề/phiên thi hiện tại.
       if (isCorrect && targetQuestionIdSet.has(answer.questionId)) {
@@ -61,15 +59,15 @@ export class ExamScoringService {
         isCorrect,
         displayOrder: answer.displayOrder || [],
         questionSnapshot: {
-          content: question.content,
-          audioKey: question.audioKey,
-          options: (question.options || []).map((option) => ({
+          content: this.resolveQuestionContent(question),
+          audioKey: this.resolveQuestionAudioKey(question),
+          options: this.resolveSnapshotOptions(question).map((option) => ({
             key: option.key,
             text: option.text,
-            isCorrect: option.isCorrect,
+            isCorrect: option.key === correctOptionKey,
             audioKey: option.audioKey,
           })),
-          explanation: question.explanation,
+          explanation: this.resolveQuestionExplanation(question),
         },
         questionStatus: question.status,
       };
@@ -155,5 +153,63 @@ export class ExamScoringService {
     }
 
     return new Types.ObjectId(questionId);
+  }
+
+  private resolveCorrectOptionKey(question: any): string {
+    const correctAnswerId = String(question?.correctAnswerId || '')
+      .trim()
+      .toUpperCase();
+    if (correctAnswerId) return correctAnswerId;
+
+    const legacyCorrectOption = (question.options || []).find(
+      (option: any) => option.isCorrect,
+    );
+    return String(legacyCorrectOption?.key || '')
+      .trim()
+      .toUpperCase();
+  }
+
+  private resolveViTranslation(question: any) {
+    const translations = question?.translations;
+    if (!translations) return null;
+    if (translations instanceof Map) return translations.get('vi');
+    return translations.vi || null;
+  }
+
+  private resolveQuestionAudioKey(question: any): string {
+    const viTranslation = this.resolveViTranslation(question);
+    return viTranslation?.audioKey || question?.audioKey || '';
+  }
+
+  private resolveQuestionContent(question: any): string {
+    const viTranslation = this.resolveViTranslation(question);
+    return viTranslation?.content || question?.content || '';
+  }
+
+  private resolveQuestionExplanation(question: any): string {
+    const viTranslation = this.resolveViTranslation(question);
+    return viTranslation?.explanation || question?.explanation || '';
+  }
+
+  private resolveSnapshotOptions(question: any) {
+    if (Array.isArray(question?.options) && question.options.length) {
+      return question.options;
+    }
+
+    const viTranslation = this.resolveViTranslation(question);
+    const correctAnswerId = this.resolveCorrectOptionKey(question);
+    return (
+      Array.isArray(viTranslation?.answers) ? viTranslation.answers : []
+    ).map((answer: any) => ({
+      key: String(answer?.id || answer?.key || '')
+        .trim()
+        .toUpperCase(),
+      text: answer?.text || '',
+      isCorrect:
+        String(answer?.id || answer?.key || '')
+          .trim()
+          .toUpperCase() === correctAnswerId,
+      audioKey: answer?.audioKey || '',
+    }));
   }
 }

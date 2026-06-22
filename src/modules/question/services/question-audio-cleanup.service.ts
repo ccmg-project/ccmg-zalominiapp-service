@@ -123,9 +123,23 @@ export class QuestionAudioCleanupService {
             $or: [
               { audioKey: { $in: normalizedKeys } },
               { 'options.audioKey': { $in: normalizedKeys } },
+              { 'translations.vi.audioKey': { $in: normalizedKeys } },
+              { 'translations.vi.answers.audioKey': { $in: normalizedKeys } },
+              { 'translations.en.audioKey': { $in: normalizedKeys } },
+              { 'translations.en.answers.audioKey': { $in: normalizedKeys } },
+              { 'translations.ja.audioKey': { $in: normalizedKeys } },
+              { 'translations.ja.answers.audioKey': { $in: normalizedKeys } },
+              { 'translations.ko.audioKey': { $in: normalizedKeys } },
+              { 'translations.ko.answers.audioKey': { $in: normalizedKeys } },
+              { 'translations.zh.audioKey': { $in: normalizedKeys } },
+              { 'translations.zh.answers.audioKey': { $in: normalizedKeys } },
             ],
           })
-          .select({ audioKey: 1, 'options.audioKey': 1 })
+          .select({
+            audioKey: 1,
+            'options.audioKey': 1,
+            translations: 1,
+          })
           .lean()
           .exec(),
       ),
