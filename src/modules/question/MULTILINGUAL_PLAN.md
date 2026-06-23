@@ -6,7 +6,7 @@ Module `question` là điểm bắt đầu của đa ngôn ngữ vì đề thi, 
 
 Mục tiêu của module này:
 
-- Lưu nội dung câu hỏi theo nhiều ngôn ngữ: `vi`, `en`, `ja`, `ko`, `zh`.
+- Lưu nội dung câu hỏi theo nhiều ngôn ngữ: `en`, `th`, `ko`, `zh`, `vi`.
 - Không lưu legacy root fields `content`, `options`, `explanation`, `audioKey` trong MongoDB.
 - Cho API public render câu hỏi theo `lang`.
 - Đảm bảo đáp án đúng không phụ thuộc vào text dịch.
@@ -19,11 +19,11 @@ Mục tiêu của module này:
 ```ts
 correctAnswerId: string;
 translations: {
-  vi?: QuestionTranslation;
   en?: QuestionTranslation;
-  ja?: QuestionTranslation;
+  th?: QuestionTranslation;
   ko?: QuestionTranslation;
   zh?: QuestionTranslation;
+  vi?: QuestionTranslation;
 };
 ```
 

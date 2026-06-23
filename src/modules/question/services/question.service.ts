@@ -545,14 +545,33 @@ export class QuestionService {
 
   private resolveTranslation(data: any, language: QuestionLanguage) {
     const translations = this.objectFromTranslations(data?.translations);
-    const translation =
-      translations[language] || translations[DEFAULT_QUESTION_LANGUAGE];
+    const fallbackLanguage = this.resolveAvailableFallbackLanguage(
+      translations,
+      language,
+    );
+    const translation = fallbackLanguage ? translations[fallbackLanguage] : null;
     if (!translation) return null;
 
     return {
       ...translation,
-      language: translations[language] ? language : DEFAULT_QUESTION_LANGUAGE,
+      language: fallbackLanguage,
     };
+  }
+
+  private resolveAvailableFallbackLanguage(
+    translations: Record<string, any>,
+    requestedLanguage: QuestionLanguage,
+  ): QuestionLanguage | null {
+    const fallbackOrder = [
+      requestedLanguage,
+      DEFAULT_QUESTION_LANGUAGE,
+      ...SUPPORTED_QUESTION_LANGUAGES,
+    ];
+
+    for (const language of fallbackOrder) {
+      if (translations[language]) return language as QuestionLanguage;
+    }
+    return null;
   }
 
   private resolveResponseOptions(data: any, translation: any): any[] {

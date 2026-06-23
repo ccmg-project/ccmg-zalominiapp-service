@@ -11,11 +11,11 @@ export enum QuestionStatus {
 }
 
 export enum QuestionLanguage {
-  VI = 'vi',
   EN = 'en',
-  JA = 'ja',
+  TH = 'th',
   KO = 'ko',
   ZH = 'zh',
+  VI = 'vi',
 }
 
 export enum QuestionAnnotationField {
@@ -190,6 +190,14 @@ QuestionSchema.virtual('id').get(function (this: QuestionDocument) {
 });
 
 // Audio key cần index riêng để cleanup chỉ lookup theo danh sách key đang định xóa.
+QuestionSchema.index({ 'translations.en.audioKey': 1 });
+QuestionSchema.index({ 'translations.en.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.th.audioKey': 1 });
+QuestionSchema.index({ 'translations.th.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.ko.audioKey': 1 });
+QuestionSchema.index({ 'translations.ko.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.zh.audioKey': 1 });
+QuestionSchema.index({ 'translations.zh.answers.audioKey': 1 });
 QuestionSchema.index({ 'translations.vi.audioKey': 1 });
 QuestionSchema.index({ 'translations.vi.answers.audioKey': 1 });
 
