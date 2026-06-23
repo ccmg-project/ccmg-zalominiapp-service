@@ -11,6 +11,7 @@ import {
   Question,
   QuestionDocument,
   QuestionStatus,
+  QuestionLanguage,
 } from '../../question/schemas/question.schema';
 import {
   QUESTION_BULK_ACTIONS,
@@ -857,12 +858,14 @@ export class QuestionApprovalHandler
     payload: Partial<Question>,
     excludeId?: string,
   ): Promise<void> {
+    const viTransPayload = payload.translations instanceof Map ? payload.translations.get(QuestionLanguage.VI) : (payload.translations as any)?.vi;
     const incomingContentKey = this.normalizer.normalizeDuplicateText(
-      payload.content,
+      viTransPayload?.content,
     );
     const incomingOptionKey = this.normalizer.buildOptionCompareKey(
-      payload.options as any[],
+      viTransPayload?.answers as any[],
     );
+    const incomingCorrectAnswerId = payload.correctAnswerId;
     const query: Record<string, unknown> = {
       category: payload.category,
     };
@@ -870,15 +873,17 @@ export class QuestionApprovalHandler
     // Lấy dữ liệu dạng lean với projection tối thiểu để kiểm tra trùng nhanh trong luồng stage approval.
     const candidates = await model
       .find(query)
-      .select({ _id: 1, content: 1, options: 1 })
+      .select({ _id: 1, translations: 1, correctAnswerId: 1 })
       .lean()
       .exec();
-    const duplicate = candidates.find((candidate) => {
+    const duplicate = candidates.find((candidate: any) => {
+      const viTrans = candidate.translations?.get?.(QuestionLanguage.VI) || candidate.translations?.vi || candidate.translations?.[QuestionLanguage.VI] || candidate.translations?.['vi'];
       return (
-        this.normalizer.normalizeDuplicateText(candidate.content) ===
+        this.normalizer.normalizeDuplicateText(viTrans?.content) ===
           incomingContentKey &&
-        this.normalizer.buildOptionCompareKey(candidate.options as any[]) ===
-          incomingOptionKey
+        this.normalizer.buildOptionCompareKey(viTrans?.answers as any[]) ===
+          incomingOptionKey &&
+        candidate.correctAnswerId === incomingCorrectAnswerId
       );
     });
 
@@ -907,12 +912,9 @@ export class QuestionApprovalHandler
           category:
             changeRequest.preview?.after?.category ||
             changeRequest.preview?.before?.category,
-          content:
-            changeRequest.preview?.after?.content ||
-            changeRequest.preview?.before?.content,
-          options:
-            changeRequest.preview?.after?.options ||
-            changeRequest.preview?.before?.options,
+          translations:
+            changeRequest.preview?.after?.translations ||
+            changeRequest.preview?.before?.translations,
         }),
     });
   }
@@ -934,15 +936,13 @@ export class QuestionApprovalHandler
       findTestByPayload: () =>
         this.findTestQuestionIdByIdentity({
           category: source.category || context.category,
-          content: source.content,
-          options: source.options,
+          translations: source.translations,
         }),
       findTestByProduction: (productionQuestion) => {
         const snapshot = this.buildSnapshot(productionQuestion);
         return this.findTestQuestionIdByIdentity({
           category: snapshot.category,
-          content: snapshot.content,
-          options: snapshot.options,
+          translations: snapshot.translations,
         });
       },
     });
@@ -1312,17 +1312,18 @@ export class QuestionApprovalHandler
   }
 
   private buildExamHistoryQuestionSnapshot(question: QuestionDocument) {
+    const viTrans = question.translations?.get(QuestionLanguage.VI);
     return {
       questionSnapshot: {
-        content: question.content,
-        audioKey: question.audioKey || '',
-        options: (question.options || []).map((option) => ({
+        content: viTrans?.content || '',
+        audioKey: viTrans?.audioKey || '',
+        options: (viTrans?.answers || []).map((option: any) => ({
           key: option.key,
           text: option.text,
           isCorrect: Boolean(option.isCorrect),
           audioKey: option.audioKey || '',
         })),
-        explanation: question.explanation || '',
+        explanation: viTrans?.explanation || '',
       },
       questionStatus: question.status,
     };
@@ -1361,23 +1362,21 @@ export class QuestionApprovalHandler
   }
 
   /**
-   * Tìm câu hỏi test theo category, content và options khi chưa có target map.
+   * Tìm câu hỏi test theo category và bản dịch khi chưa có target map.
    */
   private async findTestQuestionIdByIdentity(input: {
     category: unknown;
-    content: unknown;
-    options: unknown;
+    translations: unknown;
   }): Promise<string> {
     return this.findQuestionIdByIdentity(this.testModel, input);
   }
 
   /**
-   * Tìm câu hỏi production theo category, content và options khi chưa có target map.
+   * Tìm câu hỏi production theo category và bản dịch khi chưa có target map.
    */
   private async findProductionQuestionIdByIdentity(input: {
     category: unknown;
-    content: unknown;
-    options: unknown;
+    translations: unknown;
   }): Promise<string> {
     return this.findQuestionIdByIdentity(this.productionModel, input);
   }
@@ -1389,30 +1388,31 @@ export class QuestionApprovalHandler
     model: Model<QuestionDocument>,
     input: {
       category: unknown;
-      content: unknown;
-      options: unknown;
+      translations: unknown;
     },
   ): Promise<string> {
     const category = String(input.category || '').trim();
-    if (!category || !Array.isArray(input.options)) return '';
+    if (!category) return '';
 
-    const contentKey = this.normalizer.normalizeDuplicateText(input.content);
-    const optionKey = this.normalizer.buildOptionCompareKey(
-      input.options as any[],
-    );
+    const viTransInput = (input.translations as any)?.vi || (input.translations as any)?.['vi'];
+    if (!viTransInput || !Array.isArray(viTransInput.answers)) return '';
+
+    const contentKey = this.normalizer.normalizeDuplicateText(viTransInput.content);
+    const optionKey = this.normalizer.buildOptionCompareKey(viTransInput.answers as any[]);
     if (!contentKey || !optionKey) return '';
 
     // Fallback chỉ đọc các trường cần so khớp để giảm tải khi collection lớn.
     const candidates = await model
       .find({ category })
-      .select({ _id: 1, content: 1, options: 1 })
+      .select({ _id: 1, translations: 1 })
       .lean()
       .exec();
     const matched = candidates.find((candidate) => {
+      const viTrans = candidate.translations?.get?.(QuestionLanguage.VI) || (candidate.translations as any)?.vi || (candidate.translations as any)?.[QuestionLanguage.VI] || (candidate.translations as any)?.['vi'];
       return (
-        this.normalizer.normalizeDuplicateText(candidate.content) ===
+        this.normalizer.normalizeDuplicateText(viTrans?.content) ===
           contentKey &&
-        this.normalizer.buildOptionCompareKey(candidate.options as any[]) ===
+        this.normalizer.buildOptionCompareKey(viTrans?.answers as any[]) ===
           optionKey
       );
     });

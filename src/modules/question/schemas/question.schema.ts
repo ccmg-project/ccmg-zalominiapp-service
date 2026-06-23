@@ -24,20 +24,7 @@ export enum QuestionAnnotationField {
   EXPLANATION = 'explanation',
 }
 
-@Schema({ _id: true })
-export class QuestionOption {
-  @Prop({ required: true, trim: true })
-  key: string;
-
-  @Prop({ required: true, trim: true })
-  text: string;
-
-  @Prop({ default: false })
-  isCorrect: boolean;
-
-  @Prop({ default: '', trim: true })
-  audioKey?: string;
-}
+// Đã chuyển Option sang QuestionTranslationAnswer
 
 @Schema({ _id: false })
 export class QuestionTranslationAnswer {
@@ -140,10 +127,6 @@ export class Question {
   })
   translations: Map<QuestionLanguage, QuestionTranslation>;
 
-  content?: string;
-
-  options?: QuestionOption[];
-
   @Prop({
     type: String,
     enum: Object.values(ExamCategory),
@@ -163,8 +146,6 @@ export class Question {
   })
   status: QuestionStatus;
 
-  explanation?: string;
-
   @Prop({ default: false })
   isLawUpdating: boolean;
 
@@ -173,10 +154,6 @@ export class Question {
 
   @Prop({ default: '', trim: true })
   youtubeUrl: string;
-
-  audioKey?: string;
-
-  annotations?: QuestionAnnotation[];
 
   @Prop({ type: QuestionLastEditedBySchema, default: null })
   lastEditedBy?: QuestionLastEditedBy | null;

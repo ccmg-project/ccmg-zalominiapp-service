@@ -92,6 +92,17 @@ export class QuestionService {
         requireFullPayload: true,
       },
     );
+
+    const duplicate = await this.findDuplicateCandidate(
+      normalizedPayload.category as ExamCategory,
+      normalizedPayload.translations as any,
+      undefined,
+      normalizedPayload.correctAnswerId
+    );
+
+    if (duplicate) {
+      throw new BadRequestException('Câu hỏi này đã tồn tại trong danh mục hiện tại.');
+    }
     const question = await this.questionRepository.create(normalizedPayload);
     return this.appendPresignedUrl(question);
   }
@@ -101,23 +112,28 @@ export class QuestionService {
    */
   async findDuplicateCandidate(
     category: ExamCategory,
-    content: string,
-    options: any[],
+    translations: Record<string, any>,
     excludeId?: string,
+    correctAnswerId?: string,
   ): Promise<QuestionDocument | null> {
     const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
-      { content, category, options },
+      { translations, category, correctAnswerId },
       { requireFullPayload: false },
     );
+    const translationsMap = this.objectFromTranslations(normalizedPayload.translations);
+    const viTranslation = translationsMap[QuestionLanguage.VI];
+    if (!viTranslation) return null;
+
     const incomingContentKey =
       this.questionPayloadNormalizer.normalizeDuplicateText(
-        normalizedPayload.content,
+        viTranslation.content,
       );
     const incomingOptionKey =
       this.questionPayloadNormalizer.buildOptionCompareKey(
-        normalizedPayload.options as any[],
+        viTranslation.answers as any[],
       );
     const normalizedCategory = normalizedPayload.category;
+    const incomingCorrectAnswerId = normalizedPayload.correctAnswerId;
 
     if (!incomingContentKey || !normalizedCategory) {
       return null;
@@ -147,7 +163,8 @@ export class QuestionService {
 
         return (
           candidateContentKey === incomingContentKey &&
-          candidateOptionKey === incomingOptionKey
+          candidateOptionKey === incomingOptionKey &&
+          candidate.correctAnswerId === incomingCorrectAnswerId
         );
       }) || null
     );
@@ -165,9 +182,9 @@ export class QuestionService {
 
     const duplicate = await this.findDuplicateCandidate(
       dto.category,
-      dto.content,
-      dto.options || [],
+      dto.translations,
       dto.excludeId,
+      dto.correctAnswerId,
     );
 
     if (!duplicate) {
@@ -293,6 +310,18 @@ export class QuestionService {
         requireBusinessChanges: true,
       },
     );
+
+    const duplicate = await this.findDuplicateCandidate(
+      normalizedPayload.category as ExamCategory,
+      normalizedPayload.translations as any,
+      id,
+      normalizedPayload.correctAnswerId
+    );
+
+    if (duplicate) {
+      throw new BadRequestException('Câu hỏi này đã tồn tại trong danh mục hiện tại.');
+    }
+
     const updatedQuestion = await this.questionRepository.update(
       id,
       normalizedPayload,
@@ -617,6 +646,7 @@ export class QuestionService {
           .trim()
           .toUpperCase();
         return {
+          id: key,
           key,
           text: answer?.text || '',
           audioKey: answer?.audioKey || '',

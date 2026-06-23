@@ -8,7 +8,6 @@ import {
 import {
   AnnotationField,
   StoredAnnotation,
-  buildStoredQuestionPayloadWithMarkup,
   normalizeAnnotationField,
 } from '../../../common/utils/question-annotation-storage.util';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
@@ -44,7 +43,8 @@ const SUPPORTED_QUESTION_LANGUAGES = Object.values(QuestionLanguage);
 @Injectable()
 export class QuestionPayloadNormalizerService {
   /**
-   * Chuẩn hóa payload trước khi ghi DB, dùng chung cho create/update để tránh lệch rule.
+   * Chuẩn hóa payload theo cấu trúc đa ngôn ngữ (chỉ đọc trường translations).
+   * Gỡ bỏ hoàn toàn logic fallback và cấu trúc cũ (root content, options, v.v.).
    */
   normalizeForSave(
     payload: Record<string, any>,
@@ -52,103 +52,50 @@ export class QuestionPayloadNormalizerService {
   ): Partial<Question> {
     const source = payload || {};
     const fallback = options.fallback || {};
-    const sourceVi = this.objectFromTranslations(source.translations)[
-      QuestionLanguage.VI
-    ];
-    const fallbackVi = this.objectFromTranslations(fallback.translations)[
-      QuestionLanguage.VI
-    ];
+
     const category = this.normalizeCategory(
       options.category ?? source.category,
     );
-    const content = this.normalizeContent(
-      source.content ??
-        sourceVi?.content ??
-        fallback.content ??
-        fallbackVi?.content,
+
+    // Lấy đáp án đúng
+    const correctAnswerId = sanitizeId(
+      source.correctAnswerId ?? fallback.correctAnswerId,
+    ).toUpperCase();
+
+    // Chuẩn hóa translations
+    const translationsInput = source.translations ?? fallback.translations;
+    const normalizedTranslations = this.normalizeTranslations(
+      translationsInput,
+      correctAnswerId,
     );
-    const explanation = this.normalizeOptionalText(
-      source.explanation ??
-        sourceVi?.explanation ??
-        fallback.explanation ??
-        fallbackVi?.explanation,
-    );
-    const optionsInput =
-      source.options ??
-      this.toLegacyOptions(
-        sourceVi?.answers,
-        source.correctAnswerId ?? fallback.correctAnswerId,
-      ) ??
-      fallback.options ??
-      this.toLegacyOptions(fallbackVi?.answers, fallback.correctAnswerId);
-    const normalizedOptions = this.normalizeOptions(optionsInput);
+
+    // Bắt buộc phải có bản dịch tiếng Việt nếu requireFullPayload
+    const viTranslation = normalizedTranslations[QuestionLanguage.VI];
+    if (options.requireFullPayload && !viTranslation) {
+      throw new BadRequestException('Bản dịch tiếng Việt là bắt buộc.');
+    }
+
+    if (viTranslation && options.requireFullPayload && !correctAnswerId) {
+      throw new BadRequestException('Cần xác định chính xác một đáp án đúng.');
+    }
+
     const topicNumber = this.normalizeTopicNumber(
       source.topicNumber ?? fallback.topicNumber,
       category,
       options.requireFullPayload,
     );
     const status = this.normalizeStatus(source.status ?? fallback.status);
-    const manualAnnotations = this.normalizeAnnotations(
-      source.annotations ?? fallback.annotations,
-      {
-        content,
-        explanation,
-        options: normalizedOptions.map((item) => item.text),
-      },
-    );
 
-    if (options.requireFullPayload && !content) {
-      throw new BadRequestException('Nội dung câu hỏi không được để trống.');
-    }
-    if (options.requireFullPayload && normalizedOptions.length < 2) {
-      throw new BadRequestException('Câu hỏi phải có ít nhất 2 lựa chọn.');
-    }
-
-    this.validateContent(content);
-    this.validateOptions(normalizedOptions);
-    this.validateYoutubeUrl(source.youtubeUrl ?? fallback.youtubeUrl ?? '');
-
-    const storedPayload = buildStoredQuestionPayloadWithMarkup({
-      content,
-      explanation,
-      options: normalizedOptions,
-      annotations: manualAnnotations,
-    });
-    const audioKey = this.normalizeAudioKey(
-      source.audioKey ??
-        sourceVi?.audioKey ??
-        fallback.audioKey ??
-        fallbackVi?.audioKey,
-    );
-    const correctAnswerId = this.resolveCorrectAnswerId(
-      source.correctAnswerId ?? fallback.correctAnswerId,
-      normalizedOptions,
-    );
     const normalizedPayload: Partial<Question> = {
       correctAnswerId,
-      content: String(storedPayload.content || ''),
-      options: storedPayload.options as any[],
       category,
       topicNumber,
       status,
-      explanation: String(storedPayload.explanation || ''),
       isLawUpdating: Boolean(source.isLawUpdating ?? fallback.isLawUpdating),
       isPriority: Boolean(source.isPriority ?? fallback.isPriority),
       youtubeUrl: sanitizeId(source.youtubeUrl ?? fallback.youtubeUrl),
-      audioKey,
-      annotations: manualAnnotations as any[],
+      translations: normalizedTranslations as any,
     };
-    normalizedPayload.translations = this.normalizeTranslations(
-      source.translations ?? fallback.translations,
-      {
-        content: String(normalizedPayload.content || ''),
-        explanation: normalizedPayload.explanation || '',
-        options: normalizedPayload.options as any[],
-        audioKey,
-        annotations: manualAnnotations,
-      },
-      correctAnswerId,
-    ) as any;
 
     const editorInfo = options.editorInfo || source.lastEditedBy || null;
     if (editorInfo) {
@@ -167,9 +114,6 @@ export class QuestionPayloadNormalizerService {
     return normalizedPayload;
   }
 
-  /**
-   * Kiểm tra chuyên đề có nằm trong dải cho phép của từng danh mục hay không.
-   */
   assertTopicAllowedForCategory(
     category: ExamCategory,
     topicNumber: number | null | undefined,
@@ -184,9 +128,6 @@ export class QuestionPayloadNormalizerService {
     }
   }
 
-  /**
-   * Chuẩn hóa category từ route/body để chỉ chấp nhận enum hiện có của BE chủ.
-   */
   normalizeCategory(value: unknown): ExamCategory {
     const normalized = sanitizeId(value).toUpperCase();
     if (normalized === ExamCategory.CO_SO) return ExamCategory.CO_SO;
@@ -194,9 +135,6 @@ export class QuestionPayloadNormalizerService {
     throw new BadRequestException('Danh mục câu hỏi không hợp lệ.');
   }
 
-  /**
-   * Chuẩn hóa key audio từ URL/key để DB chỉ lưu object key, thuận tiện đổi CDN.
-   */
   normalizeAudioKey(value: unknown): string {
     const rawValue = sanitizeId(value).replace(/^\/+/, '');
     if (!rawValue) return '';
@@ -213,39 +151,8 @@ export class QuestionPayloadNormalizerService {
     return rawValue;
   }
 
-  private resolveCorrectAnswerId(
-    input: unknown,
-    options: Array<Record<string, any>>,
-  ): string {
-    const optionKeys = options.map((option) =>
-      sanitizeId(option.key).toUpperCase(),
-    );
-    const requestedId = sanitizeId(input).toUpperCase();
-    if (requestedId) {
-      if (!optionKeys.includes(requestedId)) {
-        throw new BadRequestException(
-          'Đáp án đúng không khớp với danh sách lựa chọn.',
-        );
-      }
-      return requestedId;
-    }
-
-    const correctOptions = options.filter((option) => option.isCorrect);
-    if (correctOptions.length !== 1) {
-      throw new BadRequestException('Cần xác định chính xác một đáp án đúng.');
-    }
-    return sanitizeId(correctOptions[0].key).toUpperCase();
-  }
-
   private normalizeTranslations(
     input: unknown,
-    viFallback: {
-      content: string;
-      explanation: string;
-      options: Array<Record<string, any>>;
-      audioKey: string;
-      annotations: StoredAnnotation[];
-    },
     correctAnswerId: string,
   ): Record<string, any> {
     const translations = this.objectFromTranslations(input);
@@ -255,30 +162,11 @@ export class QuestionPayloadNormalizerService {
       const translation = translations[language];
       if (!translation) continue;
 
-      const normalized = this.normalizeTranslation(translation);
+      const normalized = this.normalizeTranslation(translation, language);
       if (normalized) result[language] = normalized;
     }
 
-    result[QuestionLanguage.VI] = {
-      ...result[QuestionLanguage.VI],
-      content: result[QuestionLanguage.VI]?.content || viFallback.content,
-      answers:
-        result[QuestionLanguage.VI]?.answers?.length > 0
-          ? result[QuestionLanguage.VI].answers
-          : viFallback.options.map((option) => ({
-              id: sanitizeId(option.key).toUpperCase(),
-              text: String(option.text || ''),
-              audioKey: this.normalizeAudioKey(option.audioKey),
-            })),
-      explanation:
-        result[QuestionLanguage.VI]?.explanation ?? viFallback.explanation,
-      audioKey: result[QuestionLanguage.VI]?.audioKey || viFallback.audioKey,
-      annotations:
-        result[QuestionLanguage.VI]?.annotations || viFallback.annotations,
-    };
-
     this.validateTranslationAnswers(result, correctAnswerId);
-
     return result;
   }
 
@@ -286,11 +174,13 @@ export class QuestionPayloadNormalizerService {
     translations: Record<string, any>,
     correctAnswerId: string,
   ): void {
+    if (!correctAnswerId) return;
+
     for (const [language, translation] of Object.entries(translations)) {
       const answerIds = (translation?.answers || []).map((answer: any) =>
         sanitizeId(answer?.id).toUpperCase(),
       );
-      if (!answerIds.includes(correctAnswerId)) {
+      if (answerIds.length > 0 && !answerIds.includes(correctAnswerId)) {
         throw new BadRequestException(
           `Bản dịch ${language} không chứa đáp án đúng ${correctAnswerId}.`,
         );
@@ -305,67 +195,69 @@ export class QuestionPayloadNormalizerService {
     return {};
   }
 
-  private toLegacyOptions(
-    answers: unknown,
-    correctAnswerId: unknown,
-  ): any[] | undefined {
-    if (!Array.isArray(answers) || answers.length === 0) return undefined;
-    const normalizedCorrectAnswerId = sanitizeId(correctAnswerId).toUpperCase();
-
-    return answers.map((answer: any, index) => {
-      const key = sanitizeId(
-        answer?.id ?? answer?.key ?? this.letterFromIndex(index),
-      ).toUpperCase();
-      return {
-        key,
-        text: answer?.text,
-        audioKey: answer?.audioKey,
-        isCorrect: Boolean(
-          normalizedCorrectAnswerId && key === normalizedCorrectAnswerId,
-        ),
-      };
-    });
-  }
-
-  private normalizeTranslation(input: any) {
+  private normalizeTranslation(input: any, language: string) {
     if (!input || typeof input !== 'object') return null;
 
-    const content = normalizeQuestionContent(input.content);
+    const content = this.normalizeContent(input.content);
     const answers = this.normalizeTranslationAnswers(input.answers);
-    const explanation =
-      input.explanation == null
-        ? ''
-        : String(input.explanation).normalize('NFC').trim();
+    const explanation = this.normalizeOptionalText(input.explanation);
 
+    // Bỏ qua nếu là object rỗng
     if (!content && answers.length === 0 && !explanation) return null;
+
+    // Validate logic mới
+    if (content.length < 5) {
+      throw new BadRequestException(
+        `Nội dung câu hỏi ở bản dịch ${language} quá ngắn, tối thiểu 5 ký tự.`,
+      );
+    }
+
+    if (answers.length < 2) {
+      throw new BadRequestException(
+        `Bản dịch ${language} phải có ít nhất 2 lựa chọn.`,
+      );
+    }
+    if (answers.length > 10) {
+      throw new BadRequestException(
+        `Bản dịch ${language} không được có quá 10 lựa chọn.`,
+      );
+    }
+
+    const keys = answers.map((answer) => answer.id);
+    if (new Set(keys).size !== keys.length) {
+      throw new BadRequestException(
+        `Mỗi lựa chọn ở bản dịch ${language} phải có mã đáp án duy nhất.`,
+      );
+    }
+
+    const annotations = this.normalizeAnnotations(input.annotations, {
+      content,
+      explanation,
+      options: answers.map((a) => a.text),
+    });
 
     return {
       content,
       answers,
       explanation,
       audioKey: this.normalizeAudioKey(input.audioKey),
-      annotations: this.normalizeTranslationAnnotations(input.annotations),
+      annotations,
     };
   }
 
   private normalizeTranslationAnswers(input: unknown): any[] {
     const answers = Array.isArray(input) ? input : [];
     return answers
-      .map((answer) => ({
-        id: sanitizeId(answer?.id ?? answer?.key).toUpperCase(),
+      .map((answer, index) => ({
+        id: sanitizeId(
+          answer?.id ?? answer?.key ?? this.letterFromIndex(index),
+        ).toUpperCase(),
         text: normalizeQuestionContent(answer?.text),
         audioKey: this.normalizeAudioKey(answer?.audioKey),
       }))
       .filter((answer) => answer.id && answer.text);
   }
 
-  private normalizeTranslationAnnotations(input: unknown): any[] {
-    return Array.isArray(input) ? input : [];
-  }
-
-  /**
-   * Lấy toàn bộ audio key đang được câu hỏi tham chiếu để cleanup S3 khi update/delete.
-   */
   collectAudioKeys(question: any): Set<string> {
     const keys = new Set<string>();
     const pushKey = (value: unknown) => {
@@ -373,12 +265,6 @@ export class QuestionPayloadNormalizerService {
       if (key) keys.add(key);
     };
 
-    pushKey(question?.audioKey);
-    for (const option of Array.isArray(question?.options)
-      ? question.options
-      : []) {
-      pushKey(option?.audioKey);
-    }
     const translations = this.objectFromTranslations(question?.translations);
     for (const translation of Object.values(translations)) {
       pushKey((translation as any)?.audioKey);
@@ -392,25 +278,18 @@ export class QuestionPayloadNormalizerService {
     return keys;
   }
 
-  /**
-   * So sánh option theo nội dung/key/đáp án đúng để phân loại trùng chính xác.
-   */
   buildOptionCompareKey(options: Array<Record<string, unknown>> = []): string {
-    return this.normalizeOptions(options)
+    return options
       .map((option) =>
         [
-          option.key,
+          sanitizeId(option.id ?? option.key).toUpperCase(),
           this.normalizeDuplicateText(option.text),
-          option.isCorrect ? '1' : '0',
         ].join(':'),
       )
       .sort()
       .join('|');
   }
 
-  /**
-   * Chuẩn hóa text để so trùng, bỏ khác biệt dấu câu và khoảng trắng.
-   */
   normalizeDuplicateText(value: unknown): string {
     return normalizeQuestionContent(value)
       .toLowerCase()
@@ -425,62 +304,6 @@ export class QuestionPayloadNormalizerService {
 
   private normalizeOptionalText(value: unknown): string {
     return value == null ? '' : String(value).normalize('NFC').trim();
-  }
-
-  private validateContent(content: string): void {
-    if (!content || content.length < 5) {
-      throw new BadRequestException(
-        'Nội dung câu hỏi quá ngắn, tối thiểu 5 ký tự.',
-      );
-    }
-  }
-
-  private normalizeOptions(input: unknown): any[] {
-    const options = Array.isArray(input) ? input : [];
-
-    return options.map((rawOption, index) => {
-      const option = rawOption as Record<string, any>;
-      const key = sanitizeId(
-        option?.key || option?.label || this.letterFromIndex(index),
-      ).toUpperCase();
-      const optionId = sanitizeId(
-        option?._id || option?.id || option?.optionId,
-      );
-      const normalizedOption: Record<string, unknown> = {
-        key,
-        text: normalizeQuestionContent(option?.text),
-        isCorrect: Boolean(option?.isCorrect),
-        audioKey: this.normalizeAudioKey(option?.audioKey),
-      };
-
-      if (Types.ObjectId.isValid(optionId)) {
-        normalizedOption._id = new Types.ObjectId(optionId);
-      }
-
-      return normalizedOption;
-    });
-  }
-
-  private validateOptions(options: any[]): void {
-    if (!Array.isArray(options) || options.length < 2) {
-      throw new BadRequestException('Câu hỏi phải có ít nhất 2 lựa chọn.');
-    }
-    if (options.length > 10) {
-      throw new BadRequestException('Câu hỏi không được có quá 10 lựa chọn.');
-    }
-    if (options.some((option) => !option.text)) {
-      throw new BadRequestException('Nội dung lựa chọn không được để trống.');
-    }
-
-    const keys = options.map((option) => option.key);
-    if (new Set(keys).size !== keys.length) {
-      throw new BadRequestException('Mỗi lựa chọn phải có mã đáp án duy nhất.');
-    }
-
-    const correctCount = options.filter((option) => option.isCorrect).length;
-    if (correctCount !== 1) {
-      throw new BadRequestException('Cần xác định chính xác một đáp án đúng.');
-    }
   }
 
   private normalizeTopicNumber(
@@ -623,20 +446,6 @@ export class QuestionPayloadNormalizerService {
     return a.endIndex - b.endIndex;
   }
 
-  private validateYoutubeUrl(value: unknown): void {
-    const url = sanitizeId(value);
-    if (!url) return;
-
-    try {
-      const parsed = new URL(url);
-      if (!['http:', 'https:'].includes(parsed.protocol)) {
-        throw new Error('invalid_protocol');
-      }
-    } catch {
-      throw new BadRequestException('Youtube URL không hợp lệ.');
-    }
-  }
-
   private normalizeEditorInfo(editorInfo: any) {
     return {
       id: sanitizeId(editorInfo?.id),
@@ -655,23 +464,34 @@ export class QuestionPayloadNormalizerService {
   }
 
   private buildComparableQuestion(question: Partial<Question>) {
+    // So sánh toàn bộ các bản dịch
+    const translations = this.objectFromTranslations(question.translations);
+    const comparableTranslations: Record<string, any> = {};
+
+    for (const [lang, translation] of Object.entries(translations)) {
+      const t = translation as any;
+      comparableTranslations[lang] = {
+        content: t?.content || '',
+        answers: (t?.answers || []).map((answer: any) => ({
+          id: answer.id || '',
+          text: answer.text || '',
+          audioKey: this.normalizeAudioKey(answer.audioKey),
+        })),
+        explanation: t?.explanation || '',
+        audioKey: this.normalizeAudioKey(t?.audioKey),
+        annotations: t?.annotations || [],
+      };
+    }
+
     return {
       category: question.category,
       topicNumber: question.topicNumber ?? null,
-      content: question.content || '',
-      options: (question.options || []).map((option: any) => ({
-        key: option.key || '',
-        text: option.text || '',
-        isCorrect: Boolean(option.isCorrect),
-        audioKey: this.normalizeAudioKey(option.audioKey),
-      })),
-      explanation: question.explanation || '',
-      youtubeUrl: sanitizeId(question.youtubeUrl),
-      audioKey: this.normalizeAudioKey(question.audioKey),
+      correctAnswerId: question.correctAnswerId,
       status: question.status || QuestionStatus.ACTIVE,
       isLawUpdating: Boolean(question.isLawUpdating),
       isPriority: Boolean(question.isPriority),
-      annotations: question.annotations || [],
+      youtubeUrl: sanitizeId(question.youtubeUrl),
+      translations: comparableTranslations,
     };
   }
 

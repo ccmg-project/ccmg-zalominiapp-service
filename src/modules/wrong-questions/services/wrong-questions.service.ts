@@ -100,9 +100,10 @@ export class WrongQuestionsService {
     const correctAnswerId = String((question as any)?.correctAnswerId || '')
       .trim()
       .toUpperCase();
+    const viTranslation = this.getTranslation(question, 'vi');
     const isCorrect =
       correctAnswerId === normalizedChoice ||
-      question?.options?.find((option) => option.key === normalizedChoice)
+      viTranslation?.answers?.find((option: any) => String(option.id || option.key || '').trim().toUpperCase() === normalizedChoice)
         ?.isCorrect === true;
 
     if (isCorrect) {
@@ -153,14 +154,14 @@ export class WrongQuestionsService {
             .trim()
             .toUpperCase();
           snapshot = {
-            content: viTranslation?.content || question.content || '',
-            audioKey: viTranslation?.audioKey || question.audioKey,
+            content: viTranslation?.content || '',
+            audioKey: viTranslation?.audioKey || '',
             options: this.resolveSnapshotOptions(
               question,
               viTranslation,
               correctAnswerId,
             ),
-            explanation: viTranslation?.explanation || question.explanation,
+            explanation: viTranslation?.explanation || '',
           };
         }
       } catch (error) {

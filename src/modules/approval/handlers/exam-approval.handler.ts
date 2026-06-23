@@ -24,6 +24,7 @@ import {
   Question,
   QuestionDocument,
   QuestionStatus,
+  QuestionLanguage,
 } from '../../question/schemas/question.schema';
 import { QuestionPayloadNormalizerService } from '../../question/services/question-payload-normalizer.service';
 import {
@@ -526,9 +527,10 @@ export class ExamApprovalHandler
       .exec();
     if (!testQuestion) return '';
 
-    const contentKey = this.buildContentKey(testQuestion.content);
+    const testViTrans = testQuestion.translations?.get?.(QuestionLanguage.VI) || (testQuestion.translations as any)?.vi || (testQuestion.translations as any)?.[QuestionLanguage.VI] || (testQuestion.translations as any)?.['vi'];
+    const contentKey = this.buildContentKey(testViTrans?.content);
     const optionKey = this.questionNormalizer.buildOptionCompareKey(
-      testQuestion.options as any[],
+      testViTrans?.answers as any[],
     );
     const candidates = await this.productionQuestionModel
       .find({ category })
@@ -536,9 +538,10 @@ export class ExamApprovalHandler
       .exec();
 
     const matched = candidates.find((candidate: any) => {
+      const candidateViTrans = candidate.translations?.get?.(QuestionLanguage.VI) || (candidate.translations as any)?.vi || (candidate.translations as any)?.[QuestionLanguage.VI] || (candidate.translations as any)?.['vi'];
       return (
-        this.buildContentKey(candidate.content) === contentKey &&
-        this.questionNormalizer.buildOptionCompareKey(candidate.options) ===
+        this.buildContentKey(candidateViTrans?.content) === contentKey &&
+        this.questionNormalizer.buildOptionCompareKey(candidateViTrans?.answers) ===
           optionKey
       );
     });

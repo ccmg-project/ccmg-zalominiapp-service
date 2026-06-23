@@ -19,7 +19,7 @@ import {
 } from '../../approval/constants/approval.constants';
 import { ChangeRequestRepository } from '../../approval/repositories/change-request.repository';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { QuestionStatus } from '../schemas/question.schema';
+import { QuestionStatus, QuestionLanguage } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
 import {
   QuestionAdminService,
@@ -270,19 +270,30 @@ export class QuestionImportExportService {
       };
     }
 
-    const parsedOptions = this.questionSpreadsheetService.parseOptionsCell(
-      row.optionsText,
-    );
-    if (parsedOptions.error) {
-      return this.buildErrorRow(base, parsedOptions.error);
+    const parsedTranslations: Record<string, any> = {};
+    const translationsInput = row.translations || {};
+
+    for (const [lang, t] of Object.entries(translationsInput)) {
+      const parsedOptions = this.questionSpreadsheetService.parseOptionsCell(
+        (t as any).optionsText,
+      );
+      if (parsedOptions.error) {
+        return this.buildErrorRow(base, `Lỗi ở bản dịch ${lang}: ${parsedOptions.error}`);
+      }
+      parsedTranslations[lang] = {
+        content: (t as any).content,
+        answers: parsedOptions.options,
+        explanation: (t as any).explanation,
+      };
     }
 
     const correctKey = sanitizeId(row.correctKey).toUpperCase();
-    const optionKeys = parsedOptions.options.map((option) => option.key);
-    if (!optionKeys.includes(correctKey)) {
+    const viAnswers = parsedTranslations['vi']?.answers || [];
+    const optionKeys = viAnswers.map((option: any) => option.key);
+    if (viAnswers.length > 0 && !optionKeys.includes(correctKey)) {
       return this.buildErrorRow(
         base,
-        'Đáp án đúng không khớp với danh sách đáp án.',
+        'Đáp án đúng không khớp với danh sách đáp án trong bản dịch tiếng Việt.',
       );
     }
 
@@ -292,12 +303,8 @@ export class QuestionImportExportService {
         editorInfo: input.editorInfo,
         autoAnnotationDictionaries: input.autoAnnotationDictionaries,
         payload: {
-          content: row.content,
-          options: parsedOptions.options.map((option) => ({
-            ...option,
-            isCorrect: option.key === correctKey,
-          })),
-          explanation: row.explanation,
+          translations: parsedTranslations,
+          correctAnswerId: correctKey,
           isLawUpdating: this.parseYesNo(row.isLawUpdating, false),
           isPriority: this.parseYesNo(row.isPriority, false),
           topicNumber: row.topicNumber,
@@ -340,14 +347,17 @@ export class QuestionImportExportService {
       else if (existing) {
         // Kiểm tra người dùng có thực sự nhập dữ liệu vào các cột tùy chọn không
         // Dùng !== undefined và !== '' để phân biệt cột bị xóa (undefined) hoặc ô bị bỏ trống ('')
-        const hasExplanationInput = row.explanation !== undefined && row.explanation !== '';
+        const viPayload = this.getTranslation(payload, QuestionLanguage.VI) || this.getTranslation(payload, 'vi');
+        const hasExplanationInput = viPayload?.explanation !== undefined && viPayload?.explanation !== '';
         const hasLawUpdatingInput = row.isLawUpdating !== undefined && row.isLawUpdating !== '';
         const hasPriorityInput = row.isPriority !== undefined && row.isPriority !== '';
         const hasStatusInput = row.status !== undefined && row.status !== '';
 
-        // 1. So sánh trường Giải thích (loại bỏ HTML/Annotation tags trước khi so sánh để tránh báo ảo do khác biệt định dạng)
-        const decodedExistingExp = decodeTextWithAnnotationMarkup(existing.data.explanation || '').text;
-        const decodedPayloadExp = decodeTextWithAnnotationMarkup(payload.explanation || '').text;
+        // 1. So sánh trường Giải thích (tiếng Việt)
+        const viExisting = this.getTranslation(existing.data, 'vi');
+        
+        const decodedExistingExp = decodeTextWithAnnotationMarkup(viExisting?.explanation || '').text;
+        const decodedPayloadExp = decodeTextWithAnnotationMarkup(viPayload?.explanation || '').text;
         const existingExplanation = this.questionPayloadNormalizer.normalizeDuplicateText(decodedExistingExp);
         const payloadExplanation = this.questionPayloadNormalizer.normalizeDuplicateText(decodedPayloadExp);
         if (hasExplanationInput && payloadExplanation !== existingExplanation) {
@@ -374,19 +384,21 @@ export class QuestionImportExportService {
         // 5. So sánh Danh sách đáp án và Đáp án đúng
         const buildTextOnlyKey = (opts: any[]) => opts.map((o) => {
             const rawText = decodeTextWithAnnotationMarkup(o.text || '').text;
-            return `${o.key}:${this.questionPayloadNormalizer.normalizeDuplicateText(rawText)}`;
+            return `${o.key || o.id}:${this.questionPayloadNormalizer.normalizeDuplicateText(rawText)}`;
         }).sort().join('|');
-        const buildCorrectOnlyKey = (opts: any[]) => opts.filter((o) => o.isCorrect).map((o) => o.key).sort().join('|');
+        const buildCorrectOnlyKey = (opts: any[], correctId: string) => opts.filter((o) => (o.key || o.id) === correctId).map((o) => o.key || o.id).sort().join('|');
         
-        const existingOptions = existing.data.options || [];
-        const payloadOptions = payload.options || [];
+        const existingOptions = viExisting?.answers || [];
+        const payloadOptions = viPayload?.answers || [];
         
         const optionSetChanged = buildTextOnlyKey(existingOptions) !== buildTextOnlyKey(payloadOptions);
         if (optionSetChanged) {
           changedFields.push('danh sách đáp án');
         }
         
-        const correctOptionChanged = !optionSetChanged && buildCorrectOnlyKey(existingOptions) !== buildCorrectOnlyKey(payloadOptions);
+        const existingCorrect = String(existing.data.correctAnswerId || '').toUpperCase();
+        const payloadCorrect = String(payload.correctAnswerId || '').toUpperCase();
+        const correctOptionChanged = !optionSetChanged && existingCorrect !== payloadCorrect;
         if (correctOptionChanged) {
           changedFields.push('đáp án đúng');
         }
@@ -400,9 +412,8 @@ export class QuestionImportExportService {
           message = `Đã tồn tại trong dữ liệu hệ thống đang hiệu lực (trùng theo nội dung và đáp án), sẽ cập nhật ${changedFields.join(' và ')} khi xác nhận.`;
           
           // Phục hồi lại dữ liệu cũ cho các trường người dùng cố tình để trống trong file Excel
-          // Tránh việc hệ thống gán nhầm giá trị mặc định (false/empty) đè lên dữ liệu hợp lệ đang có
-          if (!hasExplanationInput) {
-            payload.explanation = existing.data.explanation || '';
+          if (!hasExplanationInput && viPayload) {
+            viPayload.explanation = viExisting?.explanation || '';
           }
           if (!hasLawUpdatingInput) {
             payload.isLawUpdating = Boolean(existing.data.isLawUpdating);
@@ -771,11 +782,28 @@ export class QuestionImportExportService {
   }
 
   private decodeImportPayload(payload: any) {
+    const translations = this.objectFromTranslations(payload?.translations);
+    const decodedTranslations: Record<string, any> = {};
+
+    for (const [lang, t] of Object.entries(translations)) {
+      decodedTranslations[lang] = {
+        ...(t as any),
+        content: decodeTextWithAnnotationMarkup((t as any)?.content || '').text,
+        explanation: decodeTextWithAnnotationMarkup((t as any)?.explanation || '').text,
+        answers: (Array.isArray((t as any)?.answers) ? (t as any).answers : []).map(
+          (option: any) => ({
+            ...option,
+            text: decodeTextWithAnnotationMarkup(option?.text || '').text,
+          }),
+        ),
+      };
+    }
+
     return {
       ...payload,
+      translations: decodedTranslations,
       content: decodeTextWithAnnotationMarkup(payload?.content || '').text,
-      explanation: decodeTextWithAnnotationMarkup(payload?.explanation || '')
-        .text,
+      explanation: decodeTextWithAnnotationMarkup(payload?.explanation || '').text,
       options: (Array.isArray(payload?.options) ? payload.options : []).map(
         (option: any) => ({
           ...option,
@@ -783,6 +811,20 @@ export class QuestionImportExportService {
         }),
       ),
     };
+  }
+
+  private getTranslation(question: any, language: string) {
+    const translations = question?.translations;
+    if (!translations) return null;
+    if (translations instanceof Map) return translations.get(language);
+    return translations[language] || null;
+  }
+
+  private objectFromTranslations(input: unknown): Record<string, any> {
+    if (!input) return {};
+    if (input instanceof Map) return Object.fromEntries(input.entries());
+    if (typeof input === 'object') return input as Record<string, any>;
+    return {};
   }
 
   private buildExistingQuestionIndex(questions: any[]): ExistingQuestionIndex {
@@ -816,15 +858,21 @@ export class QuestionImportExportService {
   }
 
   private buildDuplicateKey(payload: any): string {
+    const viTranslation = this.getTranslation(payload, QuestionLanguage.VI) || this.getTranslation(payload, 'vi');
+    if (!viTranslation) return '';
+
     return [
-      this.questionPayloadNormalizer.normalizeDuplicateText(payload.content),
-      this.questionPayloadNormalizer.buildOptionCompareKey(payload.options),
+      this.questionPayloadNormalizer.normalizeDuplicateText(viTranslation.content),
+      this.questionPayloadNormalizer.buildOptionCompareKey(viTranslation.answers),
     ].join('|');
   }
 
   private buildContentKey(payload: any): string {
+    const viTranslation = this.getTranslation(payload, QuestionLanguage.VI) || this.getTranslation(payload, 'vi');
+    if (!viTranslation) return '';
+
     return this.questionPayloadNormalizer.normalizeDuplicateText(
-      payload.content,
+      viTranslation.content,
     );
   }
 

@@ -238,7 +238,7 @@ export class QuestionAdminService {
       const data = candidate;
       const viTranslation = this.getTranslation(data, 'vi');
       const decodedContent = decodeTextWithAnnotationMarkup(
-        viTranslation?.content || data?.content || '',
+        viTranslation?.content || '',
       ).text;
       const key =
         this.questionPayloadNormalizer.normalizeDuplicateText(decodedContent);
@@ -544,9 +544,9 @@ export class QuestionAdminService {
   ): Promise<void> {
     const duplicate = await this.questionService.findDuplicateCandidate(
       category,
-      payload.content || '',
-      payload.options || [],
+      payload.translations as unknown as Record<string, any>,
       excludeId,
+      payload.correctAnswerId,
     );
 
     if (duplicate) {
