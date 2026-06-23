@@ -122,7 +122,8 @@ export class AdminAccessService {
   ) {
     this.ensureValidObjectId(roleId, 'Role id is invalid.');
     const role = await this.getRoleOrThrow(roleId);
-    this.ensureMutableRole(role);
+    // Cho phép thay đổi quyền của role hệ thống, ngoại trừ admin
+    this.ensureMutableRole(role, true);
 
     const permissionKeys = dto.permissionKeys.map((key) =>
       key.trim().toLowerCase(),
@@ -194,7 +195,7 @@ export class AdminAccessService {
     return this.accessControlService.getEffectivePermissions(userId);
   }
 
-  private async getRolePermissions(roleId: string) {
+  async getRolePermissions(roleId: string) {
     const role = await this.getRoleOrThrow(roleId);
     const permissionIds =
       await this.rolePermissionRepository.findPermissionIdsByRoleIds([
@@ -216,9 +217,13 @@ export class AdminAccessService {
     return role;
   }
 
-  private ensureMutableRole(role: { isSystem?: boolean }) {
+  private ensureMutableRole(role: { isSystem?: boolean, name?: string }, isPermissionChange = false) {
     if (role.isSystem) {
-      throw new ForbiddenException('System roles cannot be modified.');
+      if (isPermissionChange && role.name === 'admin') {
+        throw new ForbiddenException('System admin role permissions cannot be modified.');
+      } else if (!isPermissionChange) {
+        throw new ForbiddenException('System roles cannot be modified.');
+      }
     }
   }
 
