@@ -10,7 +10,7 @@ export enum QuestionStatus {
   OUTDATE = 'outDate',
 }
 
-export enum QuestionLanguage {
+export enum   QuestionLanguage {
   EN = 'en',
   TH = 'th',
   KO = 'ko',

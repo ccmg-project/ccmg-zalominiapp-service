@@ -132,7 +132,6 @@ export class ExamService {
     const history = new this.examHistoryModel({
       userId: new Types.ObjectId(userId),
       examId: new Types.ObjectId(targetExamId),
-      examType: ExamHistoryType.STANDARD,
       type: ExamHistoryType.STANDARD,
       score: scoringResult.score,
       totalQuestions: scoringResult.totalQuestions,
@@ -305,7 +304,7 @@ export class ExamService {
       id: history._id.toString(),
       examId: exam?._id?.toString() || history.examId?.toString(),
       examName: exam?.name || history.examName || 'Deleted Exam',
-      type: history.type || history.examType || ExamHistoryType.STANDARD,
+      type: history.type || ExamHistoryType.STANDARD,
       score: history.score,
       isPassed: history.isPassed,
       totalQuestions: history.totalQuestions,

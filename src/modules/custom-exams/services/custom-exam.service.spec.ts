@@ -282,7 +282,6 @@ describe('CustomExamService', () => {
       expect.objectContaining({
         examId: customExamId,
         examName: 'Custom session',
-        examType: 'custom',
         type: 'custom',
         category: ExamCategory.CHUYEN_MON,
         timeTakenSeconds: 300,
@@ -299,7 +298,6 @@ describe('CustomExamService', () => {
         examId: customExamId.toString(),
         historyId: historyId.toString(),
         examName: 'Custom session',
-        examType: 'custom',
         type: 'custom',
         score: 50,
       }),

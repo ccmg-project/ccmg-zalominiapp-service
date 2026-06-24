@@ -118,7 +118,6 @@ export class CustomExamService {
       examId: syntheticExamId,
       examName:
         customExam.name || dto.name || this.getDefaultName(dto.category),
-      examType: ExamHistoryType.CUSTOM,
       type: ExamHistoryType.CUSTOM,
       category: dto.category,
       score: scoringResult.score,
@@ -149,7 +148,6 @@ export class CustomExamService {
     return {
       examId: syntheticExamId.toString(),
       examName: history.examName,
-      examType: ExamHistoryType.CUSTOM,
       type: ExamHistoryType.CUSTOM,
       historyId: history._id.toString(),
       score: scoringResult.score,
