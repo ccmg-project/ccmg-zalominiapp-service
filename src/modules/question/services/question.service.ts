@@ -374,25 +374,29 @@ export class QuestionService {
         : question;
     const result = this.mapQuestionForResponse(data, language);
 
-    if (result.audioKey) {
-      result.audioPresignedUrl = await this.storageService.generatePresignedUrl(
-        result.audioKey,
-      );
-    }
+    if (result.translations) {
+      for (const lang of Object.keys(result.translations)) {
+        const translation = result.translations[lang];
+        if (translation.audioKey) {
+          translation.audioPresignedUrl = await this.storageService.generatePresignedUrl(
+            translation.audioKey,
+          );
+        }
 
-    if (Array.isArray(result.options)) {
-      result.options = await Promise.all(
-        result.options.map(async (option: any) => {
-          if (!option.audioKey) return option;
-
-          return {
-            ...option,
-            audioPresignedUrl: await this.storageService.generatePresignedUrl(
-              option.audioKey,
-            ),
-          };
-        }),
-      );
+        if (Array.isArray(translation.answers)) {
+          translation.answers = await Promise.all(
+            translation.answers.map(async (option: any) => {
+              if (!option.audioKey) return option;
+              return {
+                ...option,
+                audioPresignedUrl: await this.storageService.generatePresignedUrl(
+                  option.audioKey,
+                ),
+              };
+            }),
+          );
+        }
+      }
     }
 
     return result;
@@ -503,62 +507,19 @@ export class QuestionService {
     data: any,
     language?: string,
   ): QuestionResponse {
-    const renderLanguage = this.normalizeQuestionLanguage(language);
-    const translation = this.resolveTranslation(data, renderLanguage);
-    const contentDecoded = decodeTextWithAnnotationMarkup(
-      translation?.content ?? data?.content ?? '',
-    );
-    const explanationDecoded = decodeTextWithAnnotationMarkup(
-      translation?.explanation ?? data?.explanation ?? '',
-    );
-    const renderOptions = this.resolveResponseOptions(data, translation);
-    const optionEntries = renderOptions.map(
-      (option: any, optionIndex: number) => {
-        const decodedOption = decodeTextWithAnnotationMarkup(
-          option?.text || '',
-        );
-        return {
-          option: {
-            ...option,
-            text: decodedOption.text,
-          },
-          annotations: decodedOption.annotations.map((annotation) => ({
-            ...annotation,
-            field: QuestionAnnotationField.OPTION,
-            optionIndex,
-          })),
-        };
-      },
-    );
+    let translations = this.objectFromTranslations(data?.translations);
 
-    const markerAnnotations = [
-      ...contentDecoded.annotations.map((annotation) => ({
-        ...annotation,
-        field: QuestionAnnotationField.CONTENT,
-      })),
-      ...explanationDecoded.annotations.map((annotation) => ({
-        ...annotation,
-        field: QuestionAnnotationField.EXPLANATION,
-      })),
-      ...optionEntries.flatMap((entry) => entry.annotations),
-    ];
+    // Nếu có truyền `language` (ví dụ ?lang=en), chỉ trả về bản dịch của ngôn ngữ đó.
+    if (language && translations && translations[language]) {
+      translations = {
+        [language]: translations[language],
+      };
+    }
 
     return {
       ...data,
       id: data?.id || data?._id?.toString?.(),
-      translations: this.objectFromTranslations(data?.translations), // Chuyển đổi translations từ Map sang plain object
-      content: contentDecoded.text,
-      explanation: explanationDecoded.text,
-      status: data?.status || QuestionStatus.ACTIVE,
-      language: translation?.language || renderLanguage,
-      requestedLanguage: renderLanguage,
-      availableLanguages: this.getAvailableLanguages(data?.translations),
-      audioKey: translation?.audioKey ?? data?.audioKey,
-      options: optionEntries.map((entry) => entry.option),
-      annotations: this.mergeResponseAnnotations(
-        translation?.annotations ?? data?.annotations,
-        markerAnnotations,
-      ),
+      translations,
     };
   }
 
