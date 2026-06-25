@@ -234,15 +234,6 @@ export class CustomExamService {
       selected.push(...questions);
     }
 
-    // Đảm bảo câu hỏi test có cấu trúc mới luôn xuất hiện trong đề thi tự luyện CO_SO
-    if (category === ExamCategory.CO_SO) {
-      const targetId = new Types.ObjectId('6a38c4960bb945edf1b3ba59');
-      const index = selected.findIndex((id) => id.equals(targetId));
-      if (index === -1 && selected.length > 0) {
-        selected[0] = targetId;
-      }
-    }
-
     return selected;
   }
 
