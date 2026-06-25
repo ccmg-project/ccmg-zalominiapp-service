@@ -97,14 +97,20 @@ export class WrongQuestionsService {
     const normalizedChoice = String(chosenOption || '')
       .trim()
       .toUpperCase();
-    const correctAnswerId = String((question as any)?.correctAnswerId || '')
-      .trim()
-      .toUpperCase();
-    const viTranslation = this.getTranslation(question, 'vi');
-    const isCorrect =
-      correctAnswerId === normalizedChoice ||
-      viTranslation?.answers?.find((option: any) => String(option.id || option.key || '').trim().toUpperCase() === normalizedChoice)
-        ?.isCorrect === true;
+    let isCorrect = false;
+
+    // const viTranslation = this.getTranslation(question, 'vi');
+    if (!isCorrect && Array.isArray((question as any)?.options)) {
+      const selectedOption = (question as any).options.find(
+        (opt: any) =>
+          String(opt.key || '')
+            .trim()
+            .toUpperCase() === normalizedChoice,
+      );
+      if (selectedOption) {
+        isCorrect = selectedOption.isCorrect === true;
+      }
+    }
 
     if (isCorrect) {
       // Nếu đúng, đánh dấu SOLVED.
