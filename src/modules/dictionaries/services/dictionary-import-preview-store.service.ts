@@ -22,8 +22,7 @@ export interface DictionaryImportQueueItem {
   action: 'create' | 'update';
   targetId: string;
   payload: {
-    term: string;
-    definition: string;
+    translations: Record<string, any>;
   };
 }
 

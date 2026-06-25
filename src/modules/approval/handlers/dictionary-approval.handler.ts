@@ -42,8 +42,7 @@ import { ChangeTargetMapRepository } from '../repositories/change-target-map.rep
 import { ChangeRequestDocument } from '../schemas/change-request.schema';
 
 type DictionaryPayload = {
-  term?: string;
-  definition?: string;
+  translations?: Record<string, any>;
   autoAnnotateEnabled?: boolean;
 };
 
@@ -162,7 +161,13 @@ export class DictionaryApprovalHandler
     context: ApprovalStageContext,
   ): Promise<ApprovalStageResult> {
     const payload = this.normalizeCreatePayload(context.payload);
-    await this.ensureUniqueTerm(this.testModel, payload.term);
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        if (payload.translations[lang]?.term) {
+          await this.ensureUniqueTerm(this.testModel, payload.translations[lang].term);
+        }
+      }
+    }
     const created = await this.testModel.create(payload);
     await this.syncAnnotation(this.testAnnotationService, created);
 
@@ -183,8 +188,14 @@ export class DictionaryApprovalHandler
     const targetId = await this.resolveTestTargetId(context.targetId, payload);
     const current = await this.findDocumentOrThrow(this.testModel, targetId);
     const before = this.buildSnapshot(current);
-    if (payload.term && payload.term !== current.term) {
-      await this.ensureUniqueTerm(this.testModel, payload.term, targetId);
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        const newTerm = payload.translations[lang]?.term;
+        const oldTerm = current.translations?.get(lang as any)?.term;
+        if (newTerm && newTerm !== oldTerm) {
+          await this.ensureUniqueTerm(this.testModel, newTerm, targetId);
+        }
+      }
     }
 
     const updated = await this.updateDocument(this.testModel, targetId, payload);
@@ -238,7 +249,7 @@ export class DictionaryApprovalHandler
       await this.testAnnotationService.syncBulk({
         dictionaries: changed.map((item) => ({
           dictionaryId: sanitizeId(item._id),
-          term: item.term,
+          translations: item.translations ? Object.fromEntries(typeof item.translations.entries === 'function' ? item.translations.entries() : Object.entries(item.translations)) : {},
           enabled: payload.enabled,
         })),
       });
@@ -273,7 +284,13 @@ export class DictionaryApprovalHandler
   ): Promise<ApprovalApplyResult> {
     const payload = this.normalizeCreatePayload(changeRequest.payload);
     const forcedId = this.getSafeObjectId(changeRequest.staging?.testTargetId);
-    await this.ensureUniqueTerm(this.productionModel, payload.term);
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        if (payload.translations[lang]?.term) {
+          await this.ensureUniqueTerm(this.productionModel, payload.translations[lang].term);
+        }
+      }
+    }
 
     const created = await this.productionModel.create({
       ...payload,
@@ -294,8 +311,14 @@ export class DictionaryApprovalHandler
     );
     const before = this.buildSnapshot(current);
     const payload = this.normalizeUpdatePayload(changeRequest.payload);
-    if (payload.term && payload.term !== current.term) {
-      await this.ensureUniqueTerm(this.productionModel, payload.term, productionId);
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        const newTerm = payload.translations[lang]?.term;
+        const oldTerm = current.translations?.get(lang as any)?.term;
+        if (newTerm && newTerm !== oldTerm) {
+          await this.ensureUniqueTerm(this.productionModel, newTerm, productionId);
+        }
+      }
     }
 
     const updated = await this.updateDocument(
@@ -344,7 +367,7 @@ export class DictionaryApprovalHandler
       await this.productionAnnotationService.syncBulk({
         dictionaries: changed.map((item) => ({
           dictionaryId: sanitizeId(item._id),
-          term: item.term,
+          translations: item.translations ? Object.fromEntries(typeof item.translations.entries === 'function' ? item.translations.entries() : Object.entries(item.translations)) : {},
           enabled: payload.enabled,
         })),
       });
@@ -387,7 +410,7 @@ export class DictionaryApprovalHandler
     await this.testAnnotationService.syncBulk({
       dictionaries: restored.map((item) => ({
         dictionaryId: sanitizeId(item._id),
-        term: item.term,
+        translations: item.translations ? Object.fromEntries(typeof item.translations.entries === 'function' ? item.translations.entries() : Object.entries(item.translations)) : {},
         enabled: Boolean(item.autoAnnotateEnabled),
       })),
     });
@@ -399,16 +422,22 @@ export class DictionaryApprovalHandler
   }
 
   private normalizeCreatePayload(payload?: Record<string, unknown> | null) {
-    const term = normalizeQuestionContent(payload?.term);
-    const definition = normalizeMultilineContent(payload?.definition);
-    if (!term) throw new BadRequestException('Thuật ngữ không được để trống.');
-    if (!definition) {
-      throw new BadRequestException('Nội dung thuật ngữ không được để trống.');
+    const translations = (payload?.translations as Record<string, any>) || {};
+    if (Object.keys(translations).length === 0) {
+      throw new BadRequestException('Bản dịch không được để trống.');
+    }
+
+    const normalizedTranslations: Record<string, any> = {};
+    for (const [lang, t] of Object.entries(translations)) {
+      const term = normalizeQuestionContent(t.term);
+      const definition = normalizeMultilineContent(t.definition);
+      if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
+      if (!definition) throw new BadRequestException(`Nội dung thuật ngữ (${lang}) không được để trống.`);
+      normalizedTranslations[lang] = { term, definition };
     }
 
     return {
-      term,
-      definition,
+      translations: normalizedTranslations,
       autoAnnotateEnabled: Boolean(payload?.autoAnnotateEnabled),
     };
   }
@@ -417,17 +446,17 @@ export class DictionaryApprovalHandler
     payload?: Record<string, unknown> | null,
   ): DictionaryPayload {
     const normalized: DictionaryPayload = {};
-    if (Object.prototype.hasOwnProperty.call(payload || {}, 'term')) {
-      const term = normalizeQuestionContent(payload?.term);
-      if (!term) throw new BadRequestException('Thuật ngữ không được để trống.');
-      normalized.term = term;
-    }
-    if (Object.prototype.hasOwnProperty.call(payload || {}, 'definition')) {
-      const definition = normalizeMultilineContent(payload?.definition);
-      if (!definition) {
-        throw new BadRequestException('Nội dung thuật ngữ không được để trống.');
+    if (Object.prototype.hasOwnProperty.call(payload || {}, 'translations')) {
+      const translations = (payload?.translations as Record<string, any>) || {};
+      const normalizedTranslations: Record<string, any> = {};
+      for (const [lang, t] of Object.entries(translations)) {
+        const term = normalizeQuestionContent(t.term);
+        const definition = normalizeMultilineContent(t.definition);
+        if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
+        if (!definition) throw new BadRequestException(`Nội dung thuật ngữ (${lang}) không được để trống.`);
+        normalizedTranslations[lang] = { term, definition };
       }
-      normalized.definition = definition;
+      normalized.translations = normalizedTranslations;
     }
     if (
       Object.prototype.hasOwnProperty.call(payload || {}, 'autoAnnotateEnabled')
@@ -515,9 +544,9 @@ export class DictionaryApprovalHandler
       findTestById: (id) => this.findDocumentById(this.testModel, id),
       findProductionById: (id) =>
         this.findDocumentById(this.productionModel, id),
-      findTestByPayload: () => this.findTestIdByTerm(payload.term),
+      findTestByPayload: () => this.findTestIdByTerm(payload.translations),
       findTestByProduction: (productionDictionary) =>
-        this.findTestIdByTerm(productionDictionary.term),
+        this.findTestIdByTerm(productionDictionary.translations ? Object.fromEntries(typeof productionDictionary.translations.entries === 'function' ? productionDictionary.translations.entries() : Object.entries(productionDictionary.translations)) : {}),
     });
   }
 
@@ -544,13 +573,18 @@ export class DictionaryApprovalHandler
    */
   private async findDictionaryIdByTerm(
     model: Model<DictionaryDocument>,
-    term: unknown,
+    translationsMap: unknown,
   ): Promise<string> {
-    const normalizedTerm = normalizeQuestionContent(term);
+    const translations = translationsMap as Record<string, any>;
+    if (!translations || Object.keys(translations).length === 0) return '';
+    
+    const primaryTerm = translations['vi']?.term || Object.values(translations)[0]?.term;
+    const normalizedTerm = normalizeQuestionContent(primaryTerm);
     if (!normalizedTerm) return '';
 
+    // The document in db stores translations as Map, we check vi term
     const found = await model
-      .findOne({ term: this.buildExactTermRegex(normalizedTerm) })
+      .findOne({ 'translations.vi.term': this.buildExactTermRegex(normalizedTerm) })
       .sort({ updatedAt: -1 })
       .exec();
     return sanitizeId(found?._id);
@@ -633,9 +667,17 @@ export class DictionaryApprovalHandler
   ): DictionaryPayload {
     if (!snapshot) throw new BadRequestException('Thiếu snapshot rollback.');
 
+    const translations = snapshot.translations as Record<string, any> || {};
+    const normalizedTranslations: Record<string, any> = {};
+    for (const [lang, t] of Object.entries(translations)) {
+      normalizedTranslations[lang] = {
+        term: normalizeQuestionContent(t.term),
+        definition: normalizeMultilineContent(t.definition),
+      };
+    }
+
     return {
-      term: normalizeQuestionContent(snapshot.term),
-      definition: normalizeMultilineContent(snapshot.definition),
+      translations: normalizedTranslations,
       autoAnnotateEnabled: Boolean(snapshot.autoAnnotateEnabled),
     };
   }
@@ -647,8 +689,7 @@ export class DictionaryApprovalHandler
     return {
       id: sanitizeId(raw._id),
       _id: sanitizeId(raw._id),
-      term: raw.term,
-      definition: raw.definition,
+      translations: raw.translations instanceof Map ? Object.fromEntries(raw.translations.entries()) : raw.translations,
       autoAnnotateEnabled: Boolean(raw.autoAnnotateEnabled),
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
@@ -664,7 +705,7 @@ export class DictionaryApprovalHandler
   }): ApprovalStageResult {
     return {
       testTargetId: input.testTargetId,
-      targetLabel: String(input.after?.term || input.before?.term || ''),
+      targetLabel: String((input.after?.translations as any)?.['vi']?.term || (input.before?.translations as any)?.['vi']?.term || ''),
       summary: this.buildSummary(input.operation, input.after || input.before),
       payload: input.payload,
       preview: {
@@ -680,7 +721,7 @@ export class DictionaryApprovalHandler
     operation: ChangeOperation,
     snapshot?: DictionarySnapshot | null,
   ): string {
-    const term = String(snapshot?.term || 'thuật ngữ');
+    const term = String((snapshot?.translations as any)?.['vi']?.term || 'thuật ngữ');
     if (operation === ChangeOperation.CREATE) return `Tạo thuật ngữ "${term}"`;
     if (operation === ChangeOperation.UPDATE) {
       return `Cập nhật thuật ngữ "${term}"`;
@@ -705,7 +746,9 @@ export class DictionaryApprovalHandler
     after: DictionarySnapshot,
     payload: DictionaryPayload,
   ): boolean {
-    const termChanged = before.term !== after.term;
+    const beforeTerm = (before.translations as any)?.['vi']?.term;
+    const afterTerm = (after.translations as any)?.['vi']?.term;
+    const termChanged = beforeTerm !== afterTerm;
     const autoFlagChanged =
       Object.prototype.hasOwnProperty.call(payload, 'autoAnnotateEnabled') &&
       before.autoAnnotateEnabled !== after.autoAnnotateEnabled;
@@ -724,7 +767,7 @@ export class DictionaryApprovalHandler
   ): Promise<void> {
     await service.syncOne({
       dictionaryId: sanitizeId(document._id),
-      term: document.term,
+      translations: document.translations ? Object.fromEntries(typeof document.translations.entries === 'function' ? document.translations.entries() : Object.entries(document.translations)) : {},
       enabled: Boolean(document.autoAnnotateEnabled),
     });
   }
@@ -738,15 +781,15 @@ export class DictionaryApprovalHandler
 
     return this.productionTargetResolver.resolveProductionTargetId({
       module: ChangeModule.DICTIONARY,
-      label: 't? ?i?n',
+      label: 'từ điển',
       targetId: changeRequest.targetId,
       testTargetId,
       sourceRequestId: changeRequest.requestId,
       findProductionById: (id) => this.findDocumentById(this.productionModel, id),
       findProductionByPayload: () =>
         this.findProductionIdByTerm(
-          changeRequest.preview?.before?.term ||
-            changeRequest.preview?.after?.term,
+          changeRequest.preview?.before?.translations ||
+            changeRequest.preview?.after?.translations,
         ),
     });
   }
@@ -779,10 +822,10 @@ export class DictionaryApprovalHandler
         }
       }
 
-      const fallbackTerm = String(beforeItems[index]?.term || '').trim();
+      const fallbackTerm = String((beforeItems[index]?.translations as any)?.['vi']?.term || '').trim();
       const matched = fallbackTerm
         ? await this.productionModel
-            .findOne({ term: this.buildExactTermRegex(fallbackTerm) })
+            .findOne({ 'translations.vi.term': this.buildExactTermRegex(fallbackTerm) })
             .exec()
         : null;
       if (matched) resolvedIds.push(sanitizeId(matched._id));
