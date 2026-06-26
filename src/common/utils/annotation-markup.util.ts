@@ -53,9 +53,27 @@ export function encodeTextWithAnnotationMarkup(
   sourceText = '',
   annotations: DecodedAnnotation[] = [],
 ): string {
-  // Logic mới: Không chèn marker vào text nữa. Chỉ trả về văn bản sạch.
-  // Annotation đã được quản lý bằng mảng vị trí ở schema bên ngoài.
-  return typeof sourceText === 'string' ? sourceText : '';
+  const source = typeof sourceText === 'string' ? sourceText : '';
+  if (!source || !Array.isArray(annotations) || annotations.length === 0) {
+    return source;
+  }
+
+  // Sắp xếp giảm dần theo startIndex để chèn từ cuối lên đầu, 
+  // đảm bảo không làm sai lệch các index đứng trước.
+  const sorted = [...annotations].sort((a, b) => b.startIndex - a.startIndex);
+  let result = source;
+
+  for (const item of sorted) {
+    const { startIndex, endIndex, dictionaryId } = item;
+    
+    if (isValidRange(startIndex, endIndex, source.length)) {
+      const term = source.slice(startIndex, endIndex);
+      const marker = `{{${term}${MARKUP_SEPARATOR}${dictionaryId}}}`;
+      result = result.slice(0, startIndex) + marker + result.slice(endIndex);
+    }
+  }
+
+  return result;
 }
 
 /**
