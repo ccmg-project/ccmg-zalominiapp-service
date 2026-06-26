@@ -90,6 +90,18 @@ export class AdminAccessController {
     );
   }
 
+  @Get('roles/:id/permissions')
+  @Permissions('read:roles')
+  async getRolePermissions(@Req() request: Request, @Param('id') id: string) {
+    const data = await this.adminAccessService.getRolePermissions(id);
+    return ApiResponse.success(
+      data,
+      'Get role permissions successfully',
+      HttpStatus.OK,
+      request.url,
+    );
+  }
+
   @Put('roles/:id/permissions')
   @Permissions('update:permissions')
   async replaceRolePermissions(
