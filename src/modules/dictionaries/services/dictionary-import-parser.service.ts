@@ -153,7 +153,7 @@ export class DictionaryImportParserService {
         stt,
         action: 'create',
         targetId: '',
-        payload: { term, definition },
+        payload: { translations: { vi: { term, definition } } },
       });
       results.push({ rowIndex, stt, status: 'ok', message: 'OK' });
     }
@@ -187,12 +187,18 @@ export class DictionaryImportParserService {
     const docs = await this.dictionaryRepository.findForImportDuplicateMap();
     const result = new Map<string, { id: string; definition: string }>();
 
-    docs.forEach((doc) => {
-      const duplicateKey = this.buildDuplicateKey(doc.term);
+    docs.forEach((doc: any) => {
+      // Map theo bản dịch tiếng Việt mặc định (hoặc tiếng Anh nếu muốn mở rộng)
+      const termVi = doc.translations?.vi?.term;
+      const definitionVi = doc.translations?.vi?.definition;
+      
+      if (!termVi) return;
+      
+      const duplicateKey = this.buildDuplicateKey(termVi);
       if (!duplicateKey || result.has(duplicateKey)) return;
       result.set(duplicateKey, {
         id: sanitizeId(doc._id),
-        definition: normalizeMultilineContent(doc.definition),
+        definition: normalizeMultilineContent(definitionVi),
       });
     });
 
@@ -420,7 +426,7 @@ export class DictionaryImportParserService {
       stt: input.stt,
       action: 'update',
       targetId: input.existing.id,
-      payload: { term: input.term, definition: input.definition },
+      payload: { translations: { vi: { term: input.term, definition: input.definition } } },
     });
     input.results.push({
       rowIndex: input.rowIndex,

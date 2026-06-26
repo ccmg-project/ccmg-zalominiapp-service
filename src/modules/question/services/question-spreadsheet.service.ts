@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import * as xlsx from 'xlsx';
-import { QuestionStatus } from '../schemas/question.schema';
+import { QuestionStatus, QuestionLanguage } from '../schemas/question.schema';
 
 export const QUESTION_IMPORT_TEMPLATE_FILE_NAME =
   'import_qbroker_template.xlsx';
@@ -8,10 +8,13 @@ export const QUESTION_EXPORT_FILE_NAME = 'export_qbroker_questions.xlsx';
 
 const SPREADSHEET_HEADERS = [
   'STT',
-  'Câu Hỏi',
-  'Đáp án',
+  'Nội dung (vi)',
+  'Đáp án (vi)',
+  'Giải thích (vi)',
+  'Nội dung (en)',
+  'Đáp án (en)',
+  'Giải thích (en)',
   'Đáp án đúng',
-  'Giải thích',
   'Sửa đổi',
   'Ưu tiên',
   'Chuyên đề',
@@ -23,8 +26,11 @@ const SHEET_COLUMN_WIDTHS = [
   { wch: 8 },
   { wch: 60 },
   { wch: 70 },
-  { wch: 14 },
   { wch: 50 },
+  { wch: 60 },
+  { wch: 70 },
+  { wch: 50 },
+  { wch: 14 },
   { wch: 12 },
   { wch: 12 },
   { wch: 12 },
@@ -35,7 +41,7 @@ const SHEET_COLUMN_WIDTHS = [
 @Injectable()
 export class QuestionSpreadsheetService {
   /**
-   * Tạo file mẫu import theo đúng header BE cũ để admin có thể dùng lại file hiện tại.
+   * Tạo file mẫu import theo định dạng đa ngôn ngữ.
    */
   buildImportTemplate() {
     const workbook = xlsx.utils.book_new();
@@ -45,8 +51,11 @@ export class QuestionSpreadsheetService {
         1,
         'Nội dung câu hỏi mẫu?',
         'A. Đáp án thứ nhất\nB. Đáp án thứ hai\nC. Đáp án thứ ba',
-        'A',
         'Giải thích ngắn cho câu hỏi.',
+        'Sample question content?',
+        'A. First answer\nB. Second answer\nC. Third answer',
+        'Short explanation.',
+        'A',
         'No',
         'No',
         1,
@@ -57,8 +66,11 @@ export class QuestionSpreadsheetService {
         2,
         'Dòng có Import = No sẽ bị bỏ qua.',
         'A. Đáp án thứ nhất\nB. Đáp án thứ hai',
-        'B',
         '',
+        '',
+        '',
+        '',
+        'B',
         'No',
         'No',
         1,
@@ -75,7 +87,7 @@ export class QuestionSpreadsheetService {
   }
 
   /**
-   * Export toàn bộ câu hỏi theo category, topic và status để admin lọc lại trên Excel.
+   * Export toàn bộ câu hỏi ra Excel.
    */
   buildExportWorkbook(questions: any[]) {
     const workbook = xlsx.utils.book_new();
@@ -118,7 +130,7 @@ export class QuestionSpreadsheetService {
   }
 
   /**
-   * Parse workbook import, tự tìm header để không phụ thuộc vị trí dòng đầu tiên.
+   * Parse workbook import với hỗ trợ đa ngôn ngữ.
    */
   parseImportWorkbook(buffer: Buffer, sheetName = '') {
     const workbook = xlsx.read(buffer, { type: 'buffer', cellStyles: true });
@@ -135,19 +147,40 @@ export class QuestionSpreadsheetService {
 
     const headerIndex = this.findHeaderIndex(rows);
     const headerMap = this.buildHeaderMap(rows[headerIndex]);
-    const dataRows = rows.slice(headerIndex + 1).map((row, index) => ({
-      rowNumber: headerIndex + index + 2,
-      stt: this.readCell(row, headerMap.stt),
-      content: this.readCell(row, headerMap.content),
-      optionsText: this.readCell(row, headerMap.options),
-      correctKey: this.readCell(row, headerMap.correct),
-      explanation: this.readCell(row, headerMap.explanation),
-      isLawUpdating: this.readCell(row, headerMap.isLawUpdating),
-      isPriority: this.readCell(row, headerMap.isPriority),
-      topicNumber: this.readCell(row, headerMap.topicNumber),
-      importFlag: this.readCell(row, headerMap.importFlag),
-      status: this.readCell(row, headerMap.status),
-    }));
+    const dataRows = rows.slice(headerIndex + 1).map((row, index) => {
+      // Đọc translations
+      const translations: Record<string, any> = {};
+      const languages = Object.values(QuestionLanguage);
+      
+      for (const lang of languages) {
+        const langMap = headerMap.translations[lang];
+        if (!langMap) continue;
+
+        const content = this.readCell(row, langMap.content);
+        const optionsText = this.readCell(row, langMap.options);
+        const explanation = this.readCell(row, langMap.explanation);
+
+        if (content || optionsText || explanation) {
+           translations[lang] = {
+             content,
+             optionsText,
+             explanation
+           };
+        }
+      }
+
+      return {
+        rowNumber: headerIndex + index + 2,
+        stt: this.readCell(row, headerMap.stt),
+        translations,
+        correctKey: this.readCell(row, headerMap.correct),
+        isLawUpdating: this.readCell(row, headerMap.isLawUpdating),
+        isPriority: this.readCell(row, headerMap.isPriority),
+        topicNumber: this.readCell(row, headerMap.topicNumber),
+        importFlag: this.readCell(row, headerMap.importFlag),
+        status: this.readCell(row, headerMap.status),
+      };
+    });
 
     return { selectedSheet, availableSheets: workbook.SheetNames, rows: dataRows };
   }
@@ -184,16 +217,29 @@ export class QuestionSpreadsheetService {
     return [
       SPREADSHEET_HEADERS,
       ...questions.map((question, index) => {
-        const options = Array.isArray(question.options) ? question.options : [];
-        const correctOption = options.find((option: any) => option.isCorrect);
+        // Lấy translations
+        let translations: Record<string, any> = {};
+        if (question.translations instanceof Map) {
+           translations = Object.fromEntries(question.translations.entries());
+        } else if (question.translations) {
+           translations = question.translations;
+        }
+
+        const viTrans = translations['vi'] || {};
+        const enTrans = translations['en'] || {};
+
+        const viOptions = Array.isArray(viTrans.answers) ? viTrans.answers : (Array.isArray(question.options) ? question.options : []);
+        const enOptions = Array.isArray(enTrans.answers) ? enTrans.answers : [];
+
         return [
           index + 1,
-          question.content || '',
-          options
-            .map((option: any) => `${option.key}. ${option.text}`)
-            .join('\n'),
-          correctOption?.key || '',
-          question.explanation || '',
+          viTrans.content || question.content || '',
+          viOptions.map((option: any) => `${option.key || option.id}. ${option.text}`).join('\n'),
+          viTrans.explanation || question.explanation || '',
+          enTrans.content || '',
+          enOptions.map((option: any) => `${option.key || option.id}. ${option.text}`).join('\n'),
+          enTrans.explanation || '',
+          question.correctAnswerId || '',
           question.isLawUpdating ? 'Yes' : 'No',
           question.isPriority ? 'Yes' : 'No',
           question.topicNumber ?? '',
@@ -250,37 +296,87 @@ export class QuestionSpreadsheetService {
 
   private findHeaderIndex(rows: any[][]): number {
     const requiredKeys = [
-      'content',
-      'options',
+      'vi_content',
+      'vi_options',
       'correct',
       'topicNumber',
       'importFlag',
     ];
     for (let index = 0; index < Math.min(rows.length, 120); index += 1) {
       const map = this.buildHeaderMap(rows[index] || []);
-      if (requiredKeys.every((key) => Number.isInteger(map[key]))) return index;
+      const viMap = map.translations?.['vi'] || {};
+      
+      const flatMap = {
+        vi_content: viMap.content,
+        vi_options: viMap.options,
+        correct: map.correct,
+        topicNumber: map.topicNumber,
+        importFlag: map.importFlag,
+      };
+
+      if (requiredKeys.every((key) => Number.isInteger((flatMap as any)[key]))) return index;
     }
+    
+    // Fallback: check old format to avoid throwing error for legacy templates. 
+    // Mặc định cột cũ vào "vi"
+    const legacyRequiredKeys = ['content', 'options', 'correct', 'topicNumber', 'importFlag'];
+    for (let index = 0; index < Math.min(rows.length, 120); index += 1) {
+      const map = this.buildHeaderMap(rows[index] || [], true);
+      const viMap = map.translations?.['vi'] || {};
+      const flatMap = {
+        content: viMap.content,
+        options: viMap.options,
+        correct: map.correct,
+        topicNumber: map.topicNumber,
+        importFlag: map.importFlag,
+      };
+      if (legacyRequiredKeys.every((key) => Number.isInteger((flatMap as any)[key]))) return index;
+    }
+
     throw new BadRequestException(
-      'Không tìm thấy dòng header hợp lệ trong file import.',
+      'Không tìm thấy dòng header hợp lệ trong file import. (Yêu cầu các cột: Nội dung, Đáp án, Đáp án đúng, Chuyên đề, Import)',
     );
   }
 
-  private buildHeaderMap(row: any[]): Record<string, number> {
-    const map: Record<string, number> = {};
+  private buildHeaderMap(row: any[], fallbackLegacy = false): {
+    stt?: number;
+    correct?: number;
+    isLawUpdating?: number;
+    isPriority?: number;
+    topicNumber?: number;
+    importFlag?: number;
+    status?: number;
+    translations: Record<string, { content?: number; options?: number; explanation?: number }>;
+  } {
+    const map: any = { translations: { vi: {}, en: {} } };
+
     row.forEach((cell, index) => {
       const key = this.normalizeHeader(cell);
       if (['stt', 'so thu tu'].includes(key)) map.stt = index;
-      if (['cau hoi', 'noi dung', 'content'].includes(key)) map.content = index;
-      if (['dap an', 'options'].includes(key)) map.options = index;
       if (['dap an dung', 'correct'].includes(key)) map.correct = index;
-      if (['giai thich', 'explanation'].includes(key)) map.explanation = index;
-      if (['sua doi', 'is law updating'].includes(key))
-        map.isLawUpdating = index;
+      if (['sua doi', 'is law updating'].includes(key)) map.isLawUpdating = index;
       if (['uu tien', 'priority'].includes(key)) map.isPriority = index;
       if (['chuyen de', 'topic'].includes(key)) map.topicNumber = index;
       if (['import', 'nhap'].includes(key)) map.importFlag = index;
       if (['status', 'trang thai'].includes(key)) map.status = index;
+
+      // Xử lý đa ngôn ngữ
+      if (key.includes('(vi)') || (fallbackLegacy && ['cau hoi', 'noi dung', 'content'].includes(key))) {
+        if (key.includes('giai thich') || key.includes('explanation')) map.translations['vi'].explanation = index;
+        else if (key.includes('dap an') || key.includes('options') || (fallbackLegacy && ['dap an', 'options'].includes(key))) map.translations['vi'].options = index;
+        else map.translations['vi'].content = index; // Mặc định là câu hỏi
+      } 
+      else if (key.includes('(en)')) {
+        if (key.includes('giai thich') || key.includes('explanation')) map.translations['en'].explanation = index;
+        else if (key.includes('dap an') || key.includes('options')) map.translations['en'].options = index;
+        else map.translations['en'].content = index; // Mặc định là câu hỏi
+      }
+      // Dành cho template cũ, nếu không có (vi) / (en)
+      else if (fallbackLegacy) {
+        if (['giai thich', 'explanation'].includes(key)) map.translations['vi'].explanation = index;
+      }
     });
+
     return map;
   }
 

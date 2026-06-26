@@ -85,7 +85,7 @@ export class QuestionUsageService {
       category,
       questionId,
     );
-    const snapshot = this.buildQuestionSnapshot(question);
+    const snapshots = this.buildQuestionSnapshots(question);
     const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
     const questionIdSet = new Set(
       questionIdCandidates.map((candidate) => String(candidate)),
@@ -104,14 +104,16 @@ export class QuestionUsageService {
       for (const answer of history.answers || []) {
         if (!questionIdSet.has(String(answer.questionId))) continue;
         answerUsageCount += 1;
-        if (
-          this.isSnapshotOutdated(
-            answer.questionSnapshot,
-            snapshot,
-            answer.questionStatus,
-            question.status,
-          )
-        ) {
+        
+        let isOutdated = true;
+        for (const snap of Object.values(snapshots)) {
+          if (!this.isSnapshotOutdated(answer.questionSnapshot, snap, answer.questionStatus, question.status)) {
+            isOutdated = false;
+            break;
+          }
+        }
+        
+        if (isOutdated) {
           outdatedAnswerCount += 1;
         }
       }
@@ -256,36 +258,73 @@ export class QuestionUsageService {
       questionId,
     );
     const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
-    const snapshot = this.buildQuestionSnapshot(question);
-    const result = await this.examHistoryModel
-      .updateMany(
-        { 'answers.questionId': { $in: questionIdCandidates } },
-        {
-          $set: {
-            'answers.$[answer].questionSnapshot': snapshot,
-            'answers.$[answer].questionStatus': question.status,
-          },
-        },
-        {
-          arrayFilters: [
-            { 'answer.questionId': { $in: questionIdCandidates } },
-          ],
-        },
-      )
+    const snapshots = this.buildQuestionSnapshots(question);
+    const histories = await this.examHistoryModel
+      .find({ 'answers.questionId': { $in: questionIdCandidates } })
+      .select('_id answers.questionId answers.questionSnapshot answers.questionStatus')
+      .lean()
       .exec();
+
+    const bulkOps: any[] = [];
+    let matchedCount = 0;
+
+    for (const history of histories as any[]) {
+      let needsUpdate = false;
+      const historyId = history._id;
+
+      for (let i = 0; i < (history.answers || []).length; i++) {
+        const answer = history.answers[i];
+        if (!questionIdCandidates.map(c => String(c)).includes(String(answer.questionId))) continue;
+
+        let isOutdated = true;
+        let closestLang = 'vi';
+        
+        // Find if it matches perfectly with any translation
+        for (const [lang, snap] of Object.entries(snapshots)) {
+          if (!this.isSnapshotOutdated(answer.questionSnapshot, snap, answer.questionStatus, question.status)) {
+            isOutdated = false;
+            break;
+          }
+        }
+
+        if (isOutdated) {
+          needsUpdate = true;
+          // Simple heuristic: if the old snapshot content matches the old vi content or just default to vi
+          const updateSnapshot = snapshots[closestLang] || snapshots['vi'];
+          bulkOps.push({
+            updateOne: {
+              filter: { _id: historyId, 'answers.questionId': answer.questionId },
+              update: {
+                $set: {
+                  'answers.$.questionSnapshot': updateSnapshot,
+                  'answers.$.questionStatus': question.status,
+                },
+              },
+            },
+          });
+        }
+      }
+      if (needsUpdate) matchedCount++;
+    }
+
+    let modifiedCount = 0;
+    if (bulkOps.length > 0) {
+       const bulkResult = await this.examHistoryModel.bulkWrite(bulkOps);
+       modifiedCount = bulkResult.modifiedCount ?? 0;
+    }
 
     if (jobId) {
       this.bulkActionJobStore.updateProgress(jobId, {
         stage: 'completed',
-        processed: result.modifiedCount ?? 0,
-        total: result.matchedCount ?? 0,
+        processed: modifiedCount,
+        total: matchedCount,
       });
     }
 
     return {
       questionId,
-      matchedHistories: result.matchedCount ?? 0,
-      modifiedHistories: result.modifiedCount ?? 0,
+      matchedHistories: matchedCount,
+      modifiedHistories: modifiedCount,
     };
   }
 
@@ -318,18 +357,29 @@ export class QuestionUsageService {
     return candidates;
   }
 
-  private buildQuestionSnapshot(question: QuestionDocument) {
-    return {
-      content: question.content,
-      audioKey: question.audioKey || '',
-      options: (question.options || []).map((option) => ({
-        key: option.key,
-        text: option.text,
-        isCorrect: Boolean(option.isCorrect),
-        audioKey: option.audioKey || '',
-      })),
-      explanation: question.explanation || '',
-    };
+  private buildQuestionSnapshots(question: any): Record<string, any> {
+    const snapshots: Record<string, any> = {};
+    const translations = question.translations;
+    if (!translations) return snapshots;
+
+    const entries = translations instanceof Map ? Array.from(translations.entries()) : Object.entries(translations);
+    const correctAnswerId = String(question.correctAnswerId || '').toUpperCase();
+
+    for (const [lang, t] of entries) {
+      const trans = t as any;
+      snapshots[lang] = {
+        content: trans.content || '',
+        audioKey: trans.audioKey || '',
+        options: (trans.answers || []).map((ans: any) => ({
+          key: String(ans.id || ans.key || '').toUpperCase(),
+          text: ans.text || '',
+          isCorrect: String(ans.id || ans.key || '').toUpperCase() === correctAnswerId,
+          audioKey: ans.audioKey || '',
+        })),
+        explanation: trans.explanation || '',
+      };
+    }
+    return snapshots;
   }
 
   private isSnapshotOutdated(

@@ -1,5 +1,17 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { QuestionLanguage } from '../../question/schemas/question.schema';
+
+@Schema({ _id: false })
+export class DictionaryTranslation {
+  @Prop({ default: '', trim: true, index: true })
+  term: string;
+
+  @Prop({ default: '', trim: true })
+  definition: string;
+}
+
+const DictionaryTranslationSchema = SchemaFactory.createForClass(DictionaryTranslation);
 
 @Schema({
   timestamps: true,
@@ -8,11 +20,13 @@ import { HydratedDocument } from 'mongoose';
   toObject: { virtuals: true },
 })
 export class Dictionary {
-  @Prop({ required: true, trim: true, index: true })
-  term: string;
-
-  @Prop({ required: true, trim: true })
-  definition: string;
+  // Không lưu term và definition ở root nữa, chuyển vào translations
+  @Prop({
+    type: Map,
+    of: DictionaryTranslationSchema,
+    default: {},
+  })
+  translations: Map<QuestionLanguage, DictionaryTranslation>;
 
   @Prop({ default: false })
   autoAnnotateEnabled: boolean;

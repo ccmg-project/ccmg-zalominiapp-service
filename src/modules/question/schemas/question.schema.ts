@@ -10,26 +10,37 @@ export enum QuestionStatus {
   OUTDATE = 'outDate',
 }
 
+export enum   QuestionLanguage {
+  EN = 'en',
+  TH = 'th',
+  KO = 'ko',
+  ZH = 'zh',
+  VI = 'vi',
+}
+
 export enum QuestionAnnotationField {
   CONTENT = 'content',
   OPTION = 'option',
   EXPLANATION = 'explanation',
 }
 
-@Schema({ _id: true })
-export class QuestionOption {
-  @Prop({ required: true, trim: true })
-  key: string;
+// Đã chuyển Option sang QuestionTranslationAnswer
+
+@Schema({ _id: false })
+export class QuestionTranslationAnswer {
+  @Prop({ required: true, trim: true, uppercase: true })
+  id: string;
 
   @Prop({ required: true, trim: true })
   text: string;
 
-  @Prop({ default: false })
-  isCorrect: boolean;
-
   @Prop({ default: '', trim: true })
   audioKey?: string;
 }
+
+const QuestionTranslationAnswerSchema = SchemaFactory.createForClass(
+  QuestionTranslationAnswer,
+);
 
 @Schema({ _id: false })
 export class QuestionAnnotation {
@@ -56,6 +67,34 @@ export class QuestionAnnotation {
   optionIndex?: number | null;
 }
 
+const QuestionAnnotationSchema =
+  SchemaFactory.createForClass(QuestionAnnotation);
+
+@Schema({ _id: false })
+export class QuestionTranslation {
+  @Prop({ required: true, trim: true })
+  content: string;
+
+  @Prop({
+    type: [QuestionTranslationAnswerSchema],
+    required: true,
+    default: [],
+  })
+  answers: QuestionTranslationAnswer[];
+
+  @Prop({ default: '', trim: true })
+  explanation?: string;
+
+  @Prop({ default: '', trim: true })
+  audioKey?: string;
+
+  @Prop({ type: [QuestionAnnotationSchema], default: [] })
+  annotations: QuestionAnnotation[];
+}
+
+const QuestionTranslationSchema =
+  SchemaFactory.createForClass(QuestionTranslation);
+
 @Schema({ _id: false })
 export class QuestionLastEditedBy {
   @Prop({ default: '', trim: true })
@@ -68,6 +107,9 @@ export class QuestionLastEditedBy {
   displayName: string;
 }
 
+const QuestionLastEditedBySchema =
+  SchemaFactory.createForClass(QuestionLastEditedBy);
+
 @Schema({
   timestamps: true,
   collection: 'questions',
@@ -75,11 +117,15 @@ export class QuestionLastEditedBy {
   toObject: { virtuals: true },
 })
 export class Question {
-  @Prop({ required: true, trim: true })
-  content: string;
+  @Prop({ required: true, trim: true, uppercase: true })
+  correctAnswerId: string;
 
-  @Prop({ type: [QuestionOption], required: true, default: [] })
-  options: QuestionOption[];
+  @Prop({
+    type: Map,
+    of: QuestionTranslationSchema,
+    default: {},
+  })
+  translations: Map<QuestionLanguage, QuestionTranslation>;
 
   @Prop({
     type: String,
@@ -100,9 +146,6 @@ export class Question {
   })
   status: QuestionStatus;
 
-  @Prop({ default: '', trim: true })
-  explanation?: string;
-
   @Prop({ default: false })
   isLawUpdating: boolean;
 
@@ -112,13 +155,7 @@ export class Question {
   @Prop({ default: '', trim: true })
   youtubeUrl: string;
 
-  @Prop({ default: '', trim: true })
-  audioKey?: string;
-
-  @Prop({ type: [QuestionAnnotation], default: [] })
-  annotations: QuestionAnnotation[];
-
-  @Prop({ type: QuestionLastEditedBy, default: null })
+  @Prop({ type: QuestionLastEditedBySchema, default: null })
   lastEditedBy?: QuestionLastEditedBy | null;
 }
 
@@ -130,10 +167,17 @@ QuestionSchema.virtual('id').get(function (this: QuestionDocument) {
 });
 
 // Audio key cần index riêng để cleanup chỉ lookup theo danh sách key đang định xóa.
-QuestionSchema.index({ audioKey: 1 });
-QuestionSchema.index({ 'options.audioKey': 1 });
+QuestionSchema.index({ 'translations.en.audioKey': 1 });
+QuestionSchema.index({ 'translations.en.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.th.audioKey': 1 });
+QuestionSchema.index({ 'translations.th.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.ko.audioKey': 1 });
+QuestionSchema.index({ 'translations.ko.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.zh.audioKey': 1 });
+QuestionSchema.index({ 'translations.zh.answers.audioKey': 1 });
+QuestionSchema.index({ 'translations.vi.audioKey': 1 });
+QuestionSchema.index({ 'translations.vi.answers.audioKey': 1 });
 
 // Index phục vụ list/filter, random theo chuyên đề và so trùng nội dung khi quản trị.
 QuestionSchema.index({ category: 1, topicNumber: 1, status: 1 });
-QuestionSchema.index({ category: 1, content: 1 });
-QuestionSchema.index({ content: 'text' });
+QuestionSchema.index({ 'translations.vi.content': 'text' });

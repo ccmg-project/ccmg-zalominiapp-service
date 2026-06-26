@@ -3,7 +3,10 @@ import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination-query.dto';
 import { ExamCategory } from '../../../exams/schemas/exam.schema';
-import { QuestionStatus } from '../../schemas/question.schema';
+import {
+  QuestionLanguage,
+  QuestionStatus,
+} from '../../schemas/question.schema';
 
 export class GetQuestionsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: ExamCategory, description: 'Lọc theo danh mục câu hỏi.' })
@@ -28,4 +31,13 @@ export class GetQuestionsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   keyword?: string;
+
+  @ApiPropertyOptional({
+    enum: QuestionLanguage,
+    default: QuestionLanguage.VI,
+    description: 'NgÃ´n ngá»¯ render ná»™i dung cÃ¢u há»i.',
+  })
+  @IsOptional()
+  @IsEnum(QuestionLanguage)
+  lang?: QuestionLanguage;
 }

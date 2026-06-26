@@ -22,6 +22,7 @@ export class ExamScoringService {
   async scoreSubmission(
     exam: Pick<Exam, 'questions'>,
     submitExamDto: SubmitExamDto,
+    lang?: string,
   ): Promise<ExamScoringResult> {
     const targetQuestionIds = this.resolveTargetQuestionIds(
       exam.questions,
@@ -44,11 +45,9 @@ export class ExamScoringService {
         );
       }
 
-      const correctOption = (question.options || []).find(
-        (option) => option.isCorrect,
-      );
+      const correctOptionKey = this.resolveCorrectOptionKey(question);
       const chosenOption = answer.chosenOption || '';
-      const isCorrect = chosenOption === correctOption?.key;
+      const isCorrect = chosenOption === correctOptionKey;
 
       // Chỉ cộng điểm cho câu hỏi thuộc đúng đề/phiên thi hiện tại.
       if (isCorrect && targetQuestionIdSet.has(answer.questionId)) {
@@ -61,15 +60,15 @@ export class ExamScoringService {
         isCorrect,
         displayOrder: answer.displayOrder || [],
         questionSnapshot: {
-          content: question.content,
-          audioKey: question.audioKey,
-          options: (question.options || []).map((option) => ({
+          content: this.resolveQuestionContent(question, lang),
+          audioKey: this.resolveQuestionAudioKey(question, lang),
+          options: this.resolveSnapshotOptions(question, lang).map((option) => ({
             key: option.key,
             text: option.text,
-            isCorrect: option.isCorrect,
+            isCorrect: option.key === correctOptionKey,
             audioKey: option.audioKey,
           })),
-          explanation: question.explanation,
+          explanation: this.resolveQuestionExplanation(question, lang),
         },
         questionStatus: question.status,
       };
@@ -155,5 +154,70 @@ export class ExamScoringService {
     }
 
     return new Types.ObjectId(questionId);
+  }
+
+  private resolveCorrectOptionKey(question: any): string {
+    const correctAnswerId = String(question?.correctAnswerId || '')
+      .trim()
+      .toUpperCase();
+    if (correctAnswerId) return correctAnswerId;
+
+    const legacyCorrectOption = (question.options || []).find(
+      (option: any) => option.isCorrect,
+    );
+    return String(legacyCorrectOption?.key || '')
+      .trim()
+      .toUpperCase();
+  }
+
+  private resolveTranslation(question: any, language?: string): any {
+    const translations = question?.translations;
+    if (!translations) return null;
+
+    const targetLang = language || 'vi';
+    let translation: any = null;
+    if (translations instanceof Map) {
+      translation = translations.get(targetLang) || translations.get('vi');
+    } else {
+      translation = translations[targetLang] || translations.vi || null;
+    }
+    return translation;
+  }
+
+  private resolveQuestionAudioKey(question: any, language?: string): string {
+    const translation = this.resolveTranslation(question, language);
+    return translation?.audioKey || question?.audioKey || '';
+  }
+
+  private resolveQuestionContent(question: any, language?: string): string {
+    const translation = this.resolveTranslation(question, language);
+    return translation?.content || question?.content || '';
+  }
+
+  private resolveQuestionExplanation(question: any, language?: string): string {
+    const translation = this.resolveTranslation(question, language);
+    return translation?.explanation || question?.explanation || '';
+  }
+
+  private resolveSnapshotOptions(question: any, language?: string) {
+    if (Array.isArray(question?.options) && question.options.length) {
+      return question.options;
+    }
+
+    const translation = this.resolveTranslation(question, language);
+    const correctAnswerId = this.resolveCorrectOptionKey(question);
+    return (
+      Array.isArray(translation?.answers) ? translation.answers : []
+    ).map((answer: any) => ({
+      key: String(answer?.id || answer?.key || '')
+        .trim()
+        .toUpperCase(),
+      text: answer?.text || '',
+      isCorrect:
+        String(answer?.id || answer?.key || '')
+          .trim()
+          .toUpperCase() === correctAnswerId,
+      audioKey: answer?.audioKey || '',
+    }));
   }
 }

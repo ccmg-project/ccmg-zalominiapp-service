@@ -443,11 +443,13 @@ export class ExamController {
     @CurrentUser('id') userId: string,
     @Param('examId') examId: string,
     @Body() submitExamDto: SubmitExamDto,
+    @Query('lang') lang?: string,
   ) {
     const result = await this.examService.submitExam(
       userId,
       examId,
       submitExamDto,
+      lang,
     );
     return ApiResponse.success(
       result,

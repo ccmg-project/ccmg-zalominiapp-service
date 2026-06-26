@@ -8,6 +8,8 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsNotEmptyObject,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -42,20 +44,33 @@ export class QuestionOptionDto {
 
   @ApiProperty({ example: 'A', description: 'Mã lựa chọn, ví dụ A, B, C, D.' })
   @Transform(({ value, obj }) =>
-    String(value ?? obj?.label ?? '').trim().toUpperCase(),
+    String(value ?? obj?.label ?? '')
+      .trim()
+      .toUpperCase(),
   )
   @IsOptional()
   @IsString()
   key?: string;
 
-  @ApiPropertyOptional({ example: 'A', description: 'Alias cũ của key, chỉ dùng để tương thích dữ liệu admin.' })
-  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @ApiPropertyOptional({
+    example: 'A',
+    description: 'Alias cũ của key, chỉ dùng để tương thích dữ liệu admin.',
+  })
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .trim()
+      .toUpperCase(),
+  )
   @IsOptional()
   @IsString()
   label?: string;
 
   @ApiProperty({ example: 'Hà Nội', description: 'Nội dung lựa chọn.' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty()
   @IsString()
   text: string;
@@ -64,7 +79,9 @@ export class QuestionOptionDto {
   @IsBoolean()
   isCorrect: boolean;
 
-  @ApiPropertyOptional({ example: 'voices/questions/question-id/options/A.mp3' })
+  @ApiPropertyOptional({
+    example: 'voices/questions/question-id/options/A.mp3',
+  })
   @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
@@ -73,7 +90,11 @@ export class QuestionOptionDto {
 
 export class QuestionAnnotationDto {
   @ApiProperty({ example: 'Khoản 1 Điều 2' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty()
   @IsString()
   term: string;
@@ -96,7 +117,10 @@ export class QuestionAnnotationDto {
   @Min(1)
   endIndex: number;
 
-  @ApiProperty({ enum: QuestionAnnotationField, example: QuestionAnnotationField.EXPLANATION })
+  @ApiProperty({
+    enum: QuestionAnnotationField,
+    example: QuestionAnnotationField.EXPLANATION,
+  })
   @IsEnum(QuestionAnnotationField)
   field: QuestionAnnotationField;
 
@@ -128,21 +152,105 @@ export class QuestionLastEditedByDto {
   displayName?: string;
 }
 
-export class CreateQuestionDto {
+export class QuestionTranslationAnswerDto {
+  @ApiProperty({ example: 'A' })
+  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @IsNotEmpty({ message: 'ID đáp án không được để trống.' })
+  @IsString()
+  id: string;
+
+  @ApiProperty({ example: 'Hà Nội' })
+  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @IsNotEmpty({ message: 'Nội dung đáp án không được để trống.' })
+  @IsString()
+  text: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  audioKey?: string;
+}
+
+export class QuestionTranslationDto {
   @ApiProperty({ example: 'Thủ đô của Việt Nam là gì?' })
   @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Nội dung câu hỏi không được để trống.' })
   @IsString()
   @MaxLength(10000)
   content: string;
 
-  @ApiProperty({ type: [QuestionOptionDto] })
+  @ApiProperty({ type: [QuestionTranslationAnswerDto] })
   @IsArray()
   @ArrayMinSize(2)
   @ArrayMaxSize(10)
   @ValidateNested({ each: true })
-  @Type(() => QuestionOptionDto)
-  options: QuestionOptionDto[];
+  @Type(() => QuestionTranslationAnswerDto)
+  answers: QuestionTranslationAnswerDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  explanation?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  audioKey?: string;
+
+  @ApiPropertyOptional({ type: [QuestionAnnotationDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => QuestionAnnotationDto)
+  annotations?: QuestionAnnotationDto[];
+}
+
+export class QuestionTranslationsDto {
+  @ApiPropertyOptional({ type: () => QuestionTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => QuestionTranslationDto)
+  vi?: QuestionTranslationDto;
+
+  @ApiPropertyOptional({ type: () => QuestionTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => QuestionTranslationDto)
+  en?: QuestionTranslationDto;
+
+  @ApiPropertyOptional({ type: () => QuestionTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => QuestionTranslationDto)
+  th?: QuestionTranslationDto;
+
+  @ApiPropertyOptional({ type: () => QuestionTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => QuestionTranslationDto)
+  ko?: QuestionTranslationDto;
+
+  @ApiPropertyOptional({ type: () => QuestionTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => QuestionTranslationDto)
+  zh?: QuestionTranslationDto;
+}
+
+export class CreateQuestionDto {
+  @ApiProperty({ example: 'A' })
+  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @IsNotEmpty({ message: 'Bạn phải chọn một đáp án đúng.' })
+  @IsString()
+  correctAnswerId: string;
+
+  @ApiProperty({ type: QuestionTranslationsDto })
+  @IsNotEmptyObject({ nullable: false }, { message: 'Cấu trúc đa ngôn ngữ không được để trống.' })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => QuestionTranslationsDto)
+  translations: QuestionTranslationsDto;
 
   @ApiProperty({ enum: ExamCategory, example: ExamCategory.CO_SO })
   @IsEnum(ExamCategory)
@@ -161,13 +269,6 @@ export class CreateQuestionDto {
   @IsEnum(QuestionStatus)
   status?: QuestionStatus;
 
-  @ApiPropertyOptional({ example: 'Hà Nội là thủ đô của Việt Nam.' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
-  @IsOptional()
-  @IsString()
-  @MaxLength(10000)
-  explanation?: string;
-
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
@@ -183,19 +284,6 @@ export class CreateQuestionDto {
   @IsOptional()
   @IsString()
   youtubeUrl?: string;
-
-  @ApiPropertyOptional({ example: 'voices/questions/question-id/question.mp3' })
-  @Transform(({ value }) => String(value ?? '').trim())
-  @IsOptional()
-  @IsString()
-  audioKey?: string;
-
-  @ApiPropertyOptional({ type: [QuestionAnnotationDto], default: [] })
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => QuestionAnnotationDto)
-  annotations?: QuestionAnnotationDto[];
 
   @ApiPropertyOptional({ type: QuestionLastEditedByDto })
   @IsOptional()

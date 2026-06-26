@@ -85,13 +85,6 @@ export class ExamHistory {
     enum: Object.values(ExamHistoryType),
     default: ExamHistoryType.STANDARD,
   })
-  examType: ExamHistoryType;
-
-  @Prop({
-    type: String,
-    enum: Object.values(ExamHistoryType),
-    default: ExamHistoryType.STANDARD,
-  })
   type: ExamHistoryType;
 
   @Prop({ required: false })

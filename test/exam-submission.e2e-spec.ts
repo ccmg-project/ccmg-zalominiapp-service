@@ -57,28 +57,38 @@ describe('ExamController (e2e) - Submit Exam', () => {
     userId = new Types.ObjectId().toString(); // Dummy User ID
 
     // 1. Create Questions
-    const q1 = await questionModel.create({
-      content: 'Question 1',
+    const q1: any = await questionModel.create({
+      translations: {
+        vi: {
+          content: 'Question 1',
+          answers: [
+            { id: 'A', text: 'Option A' },
+            { id: 'B', text: 'Option B' },
+          ],
+        },
+      },
       category: 'CO_SO', // Enum value
-      options: [
-        { key: 'A', text: 'Option A', isCorrect: true },
-        { key: 'B', text: 'Option B', isCorrect: false },
-      ],
-    });
+      correctAnswerId: 'A',
+    } as any);
     questionId1 = q1._id.toString();
 
-    const q2 = await questionModel.create({
-      content: 'Question 2',
+    const q2: any = await questionModel.create({
+      translations: {
+        vi: {
+          content: 'Question 2',
+          answers: [
+            { id: 'A', text: 'Option A' },
+            { id: 'B', text: 'Option B' },
+          ],
+        },
+      },
       category: 'CO_SO',
-      options: [
-        { key: 'A', text: 'Option A', isCorrect: false },
-        { key: 'B', text: 'Option B', isCorrect: true },
-      ],
-    });
+      correctAnswerId: 'B',
+    } as any);
     questionId2 = q2._id.toString();
 
     // 2. Create Exam
-    const exam = await examModel.create({
+    const exam: any = await examModel.create({
       name: 'Test Exam E2E',
       category: 'CO_SO',
       time: 60,
@@ -86,7 +96,7 @@ describe('ExamController (e2e) - Submit Exam', () => {
         { order: 1, questionId: q1._id },
         { order: 2, questionId: q2._id },
       ],
-    });
+    } as any);
     examId = exam._id.toString();
 
     // 3. Generate Token
