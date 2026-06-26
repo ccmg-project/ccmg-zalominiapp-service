@@ -71,10 +71,12 @@ jobs:
 
             docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
 
-            # Start monitoring stack
-            cd ~/app-ccmg-be/monitoring || true
-            sed -i "s/__NODEJS_METRICS_TARGET__/${CONTAINER_NAME}:8001/g" prometheus.yml
-            docker compose --env-file ${{ vars.ENV_FILE_PATH }} -f docker-compose.monitoring.yml up -d
+            if [ "${{ github.ref_name }}" = "production" ]; then
+              # Start monitoring stack
+              cd ~/app-ccmg-be/monitoring || true
+              sed -i "s/__NODEJS_METRICS_TARGET__/${CONTAINER_NAME}:8001/g" prometheus.yml
+              docker compose --env-file ${{ vars.ENV_FILE_PATH }} -f docker-compose.monitoring.yml up -d
+            fi
 
             # Run NestJS application container
             docker stop $CONTAINER_NAME || true
