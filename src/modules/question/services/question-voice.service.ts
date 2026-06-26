@@ -13,7 +13,7 @@ import { STORAGE_SERVICE } from '../../../common/storage/storage.interface';
 import type { IStorageService } from '../../../common/storage/storage.interface';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
 import { QuestionRepository } from '../repositories/question.repository';
-import { QuestionDocument } from '../schemas/question.schema';
+import { QuestionDocument, QuestionLanguage } from '../schemas/question.schema';
 import { EverAiTtsProviderService } from './ever-ai-tts-provider.service';
 import { QuestionTtsNormalizerService } from './question-tts-normalizer.service';
 
@@ -273,7 +273,8 @@ export class QuestionVoiceService {
       if (!Types.ObjectId.isValid(optionId)) {
         throw new BadRequestException('ID đáp án không hợp lệ.');
       }
-      const hasOption = (question.options || []).some((option: any) =>
+      const viTrans = question.translations?.get(QuestionLanguage.VI);
+      const hasOption = (viTrans?.answers || []).some((option: any) =>
         [sanitizeId(option?._id), sanitizeId(option?.id)].includes(optionId),
       );
       if (!hasOption) {

@@ -52,7 +52,7 @@ export class CustomExamService {
     private readonly wrongQuestionsService: WrongQuestionsService,
   ) {}
 
-  async create(userId: string, dto: CreateCustomExamDto) {
+  async create(userId: string, dto: CreateCustomExamDto, lang?: string) {
     this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
 
     const userObjectId = new Types.ObjectId(userId);
@@ -68,7 +68,7 @@ export class CustomExamService {
     const questionIds = await this.generateQuestions(dto.category);
     const questions = await this.loadQuestionsInOrder(questionIds);
     const questionsWithAudio =
-      await this.questionService.appendPresignedUrls(questions);
+      await this.questionService.appendPresignedUrls(questions, lang);
     const name = dto.name?.trim() || this.getGeneratedName();
     const time = dto.time ?? DEFAULT_TIME_MINUTES;
     const customExam = await new this.customExamModel({
@@ -89,13 +89,13 @@ export class CustomExamService {
       questionOrder: questionIds.map((questionId) => questionId.toString()),
       questions: questionsWithAudio.map((question, index) => ({
         order: index + 1,
-        questionId: questionIds[index].toString(),
-        question,
+        _id: questionIds[index].toString(),
+        questionId: question,
       })),
     };
   }
 
-  async submit(userId: string, dto: SubmitCustomExamDto) {
+  async submit(userId: string, dto: SubmitCustomExamDto, lang?: string) {
     this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
     const customExam = await this.loadUserCustomExam(userId);
     this.validateSubmittedCustomExam(customExam, dto);
@@ -110,6 +110,7 @@ export class CustomExamService {
         })),
       },
       this.toSubmitExamDto(dto),
+      lang,
     );
 
     const history = new this.examHistoryModel({
@@ -117,7 +118,6 @@ export class CustomExamService {
       examId: syntheticExamId,
       examName:
         customExam.name || dto.name || this.getDefaultName(dto.category),
-      examType: ExamHistoryType.CUSTOM,
       type: ExamHistoryType.CUSTOM,
       category: dto.category,
       score: scoringResult.score,
@@ -148,7 +148,6 @@ export class CustomExamService {
     return {
       examId: syntheticExamId.toString(),
       examName: history.examName,
-      examType: ExamHistoryType.CUSTOM,
       type: ExamHistoryType.CUSTOM,
       historyId: history._id.toString(),
       score: scoringResult.score,

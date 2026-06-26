@@ -1,131 +1,183 @@
 /**
- * scripts/transfer-data.ts
+ * Transfers every document from every non-system MongoDB collection.
  *
- * Transfers data between two MongoDB databases:
- *   - Reads data from SOURCE_MONGODB_URL.
- *   - Writes data to TARGET_MONGODB_URL (or MONGODB_URL if target is not set).
- *   - Filters:
- *     - Only transfers 'active' status for 'questions' and 'exams' collections.
- *     - Skips system collections.
+ * Source: SOURCE_MONGODB_URL
+ * Target: TARGET_MONGODB_URL, falling back to MONGODB_URL
+ *
+ * Existing target documents with the same _id are replaced. Documents that
+ * exist only in the target are left unchanged.
  *
  * Run:
- *   npx ts-node -r tsconfig-paths/register scripts/transfer-data.ts
- *
- * Requires SOURCE_MONGODB_URL and TARGET_MONGODB_URL in environment / .env
+ *   npm run db:transfer
  */
-import { MongoClient } from 'mongodb';
+import {
+  AnyBulkWriteOperation,
+  Collection,
+  Document,
+  MongoClient,
+} from 'mongodb';
 import * as dotenv from 'dotenv';
 
-// Load environment variables from .env
 dotenv.config();
 
-// Bạn có thể thiết lập SOURCE_MONGODB_URL và TARGET_MONGODB_URL trong file .env
-// Ví dụ:
-// SOURCE_MONGODB_URL=mongodb+srv://user:pass@cluster-old.mongodb.net/test
-// TARGET_MONGODB_URL=mongodb+srv://user:pass@cluster-new.mongodb.net/test
+const SOURCE_URI = process.env.SOURCE_MONGODB_URL?.trim();
+const TARGET_URI =
+  process.env.TARGET_MONGODB_URL?.trim() || process.env.MONGODB_URL?.trim();
+const BATCH_SIZE = 500;
 
-const SOURCE_URI = process.env.SOURCE_MONGODB_URL;
-const TARGET_URI = process.env.TARGET_MONGODB_URL;
+interface TransferResult {
+  collectionName: string;
+  sourceCount: number;
+  processedCount: number;
+}
 
-async function transferData() {
-  if (!SOURCE_URI || !TARGET_URI) {
-    console.error('❌ Vui lòng cung cấp SOURCE_MONGODB_URL và TARGET_MONGODB_URL trong file .env');
-    process.exit(1);
+interface TransferFailure {
+  collectionName: string;
+  message: string;
+}
+
+async function flushBatch(
+  targetCollection: Collection<Document>,
+  operations: AnyBulkWriteOperation<Document>[],
+): Promise<void> {
+  if (operations.length === 0) return;
+
+  await targetCollection.bulkWrite(operations, {
+    ordered: false,
+  });
+}
+
+async function transferCollection(
+  sourceClient: MongoClient,
+  targetClient: MongoClient,
+  collectionName: string,
+): Promise<TransferResult> {
+  const sourceCollection = sourceClient.db().collection(collectionName);
+  const targetCollection = targetClient.db().collection(collectionName);
+  const sourceCount = await sourceCollection.countDocuments({});
+
+  console.log(`Transferring ${collectionName}: ${sourceCount} documents`);
+
+  if (sourceCount === 0) {
+    const targetDb = targetClient.db();
+    const collectionExists = await targetDb
+      .listCollections({ name: collectionName }, { nameOnly: true })
+      .hasNext();
+
+    if (!collectionExists) {
+      await targetDb.createCollection(collectionName);
+      console.log(`Created empty collection ${collectionName}`);
+    }
+
+    return { collectionName, sourceCount, processedCount: 0 };
   }
 
-  console.log('🔄 Đang kết nối tới 2 databases...');
+  const cursor = sourceCollection.find({});
+  let operations: AnyBulkWriteOperation<Document>[] = [];
+  let processedCount = 0;
+
+  for await (const document of cursor) {
+    operations.push({
+      replaceOne: {
+        filter: { _id: document._id },
+        replacement: document,
+        upsert: true,
+      },
+    });
+
+    if (operations.length >= BATCH_SIZE) {
+      await flushBatch(targetCollection, operations);
+      processedCount += operations.length;
+      operations = [];
+    }
+  }
+
+  if (operations.length > 0) {
+    await flushBatch(targetCollection, operations);
+    processedCount += operations.length;
+  }
+
+  if (processedCount !== sourceCount) {
+    throw new Error(
+      `Transfer count mismatch for ${collectionName}: expected ${sourceCount}, processed ${processedCount}`,
+    );
+  }
+
+  console.log(`Completed ${collectionName}: ${processedCount} documents`);
+  return { collectionName, sourceCount, processedCount };
+}
+
+async function transferData(): Promise<void> {
+  if (!SOURCE_URI || !TARGET_URI) {
+    throw new Error(
+      'SOURCE_MONGODB_URL and TARGET_MONGODB_URL (or MONGODB_URL) are required',
+    );
+  }
+
   const sourceClient = new MongoClient(SOURCE_URI);
   const targetClient = new MongoClient(TARGET_URI);
 
   try {
-    await sourceClient.connect();
-    await targetClient.connect();
+    await Promise.all([sourceClient.connect(), targetClient.connect()]);
 
     const sourceDb = sourceClient.db();
     const targetDb = targetClient.db();
 
-    console.log(`✅ Đã kết nối thành công:`);
-    console.log(`   - SOURCE: ${sourceDb.databaseName}`);
-    console.log(`   - TARGET: ${targetDb.databaseName}\n`);
-
-    // Lấy danh sách tất cả các collection từ Source DB
-    const collections = await sourceDb.listCollections().toArray();
-
-    for (const collInfo of collections) {
-      const collectionName = collInfo.name;
-      // Bỏ qua collection hệ thống
-      if (collectionName.startsWith('system.')) continue;
-
-      console.log(`⏳ Bắt đầu chuyển data cho collection: ${collectionName}...`);
-
-      const sourceCollection = sourceDb.collection(collectionName);
-      const targetCollection = targetDb.collection(collectionName);
-
-      // Xây dựng câu query lọc (Filter)
-      let query = {};
-      
-      // Kiểm tra nếu là question hoặc exam thì chỉ lấy status = 'active'
-      // Ở Mongoose, "Question" -> "questions" và "Exam" -> "exams"
-      if (collectionName === 'questions' || collectionName === 'exams') {
-        query = { status: 'active' };
-        console.log(`   🔍 Đã áp dụng bộ lọc status='active' cho ${collectionName}`);
-      }
-
-      // Đếm số lượng data sẽ được lấy
-      const docsCount = await sourceCollection.countDocuments(query);
-      if (docsCount === 0) {
-        console.log(`   ⏩ Không có document nào để chuyển (Skip).\n`);
-        continue;
-      }
-
-      console.log(`   📦 Đang đọc ${docsCount} documents từ source...`);
-      // Sử dụng cursor để không bị tràn RAM nếu data quá lớn
-      const cursor = sourceCollection.find(query);
-      
-      let upsertedCount = 0;
-      let bulkOps: any[] = [];
-      const BATCH_SIZE = 500; // Update/Insert theo lô 500 records/lần
-
-      // Xóa data cũ trong Target collection (tuỳ chọn - nếu bạn muốn clear Target trước khi chuyển)
-      // await targetCollection.deleteMany({});
-      
-      for await (const doc of cursor) {
-        // Tạo lệnh replaceOne (ghi đè toàn bộ nội dung của doc nếu trùng _id, hoặc thêm mới nếu chưa có)
-        bulkOps.push({
-          replaceOne: {
-            filter: { _id: doc._id },
-            replacement: doc,
-            upsert: true
-          }
-        });
-
-        if (bulkOps.length === BATCH_SIZE) {
-          await targetCollection.bulkWrite(bulkOps, { ordered: false }).catch((e) => {
-             console.log(`   ⚠️ Cảnh báo khi upsert lô: ${e.message.substring(0, 100)}...`);
-          });
-          upsertedCount += bulkOps.length;
-          bulkOps = [];
-        }
-      }
-
-      // Thực thi nốt những bản ghi còn lại
-      if (bulkOps.length > 0) {
-        await targetCollection.bulkWrite(bulkOps, { ordered: false }).catch((e) => {
-             console.log(`   ⚠️ Cảnh báo khi upsert lô cuối: ${e.message.substring(0, 100)}...`);
-        });
-        upsertedCount += bulkOps.length;
-      }
-
-      console.log(`   ✅ Hoàn tất chuyển & ghi đè ${upsertedCount} documents cho collection ${collectionName}.\n`);
+    if (
+      sourceClient.options.hosts?.toString() ===
+        targetClient.options.hosts?.toString() &&
+      sourceDb.databaseName === targetDb.databaseName
+    ) {
+      throw new Error('Source and target must be different databases');
     }
 
-    console.log('🎉 TOÀN BỘ DATA ĐÃ ĐƯỢC CHUYỂN THÀNH CÔNG!');
-  } catch (error) {
-    console.error('❌ Đã xảy ra lỗi trong quá trình chuyển data:', error);
+    console.log(`Source: ${sourceDb.databaseName}`);
+    console.log(`Target: ${targetDb.databaseName}`);
+
+    const collections = await sourceDb
+      .listCollections({}, { nameOnly: true })
+      .toArray();
+    const collectionNames = collections
+      .map(({ name }) => name)
+      .filter((name) => !name.startsWith('system.'))
+      .sort();
+
+    const results: TransferResult[] = [];
+    const failures: TransferFailure[] = [];
+    for (const collectionName of collectionNames) {
+      try {
+        results.push(
+          await transferCollection(sourceClient, targetClient, collectionName),
+        );
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push({ collectionName, message });
+        console.error(`Failed ${collectionName}: ${message}`);
+      }
+    }
+
+    const totalDocuments = results.reduce(
+      (total, result) => total + result.processedCount,
+      0,
+    );
+    console.log(
+      `Transfer completed: ${totalDocuments} documents across ${results.length} collections`,
+    );
+
+    if (failures.length > 0) {
+      const summary = failures
+        .map(({ collectionName, message }) => `${collectionName}: ${message}`)
+        .join('\n');
+      throw new Error(
+        `${failures.length} collection(s) failed during transfer:\n${summary}`,
+      );
+    }
   } finally {
-    await sourceClient.close();
-    await targetClient.close();
+    await Promise.allSettled([sourceClient.close(), targetClient.close()]);
   }
 }
 
-transferData();
+transferData().catch((error: unknown) => {
+  console.error('Data transfer failed:', error);
+  process.exitCode = 1;
+});

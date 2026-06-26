@@ -76,7 +76,7 @@ export class DictionaryRepository {
    */
   async findForImportDuplicateMap(): Promise<DictionaryDocument[]> {
     return this.dictionaryModel
-      .find({}, '_id term definition updatedAt')
+      .find({}, '_id translations updatedAt')
       .sort({ updatedAt: -1 })
       .exec();
   }
@@ -90,11 +90,18 @@ export class DictionaryRepository {
 
   /**
    * Kiểm tra thuật ngữ trùng theo regex linh hoạt khoảng trắng và không phân biệt hoa/thường.
+   * Do thuật ngữ giờ nằm trong translations, ta kiểm tra trên tất cả các ngôn ngữ (vi, en...)
    */
   async existsByTerm(term: string, excludeId?: string): Promise<boolean> {
     const escaped = escapeRegex(term.trim()).replace(/\s+/g, '\\s+');
+    const termRegex = new RegExp(`^${escaped}$`, 'i');
+    
+    // Tìm kiếm trong tất cả các key của translations (vi, en...)
     const query: Record<string, unknown> = {
-      term: { $regex: new RegExp(`^${escaped}$`, 'i') },
+      $or: [
+        { 'translations.vi.term': { $regex: termRegex } },
+        { 'translations.en.term': { $regex: termRegex } },
+      ]
     };
     if (excludeId) {
       query._id = { $ne: excludeId };
@@ -149,6 +156,7 @@ export class DictionaryRepository {
 
   /**
    * Tạo filter tìm kiếm theo thuật ngữ hoặc định nghĩa.
+   * Tìm kiếm xuyên suốt các ngôn ngữ (vi, en...) trong translations.
    */
   private buildSearchFilter(search?: string): Record<string, unknown> {
     const normalizedSearch = String(search || '').trim();
@@ -158,8 +166,10 @@ export class DictionaryRepository {
     const searchRegex = new RegExp(escaped, 'i');
     return {
       $or: [
-        { term: { $regex: searchRegex } },
-        { definition: { $regex: searchRegex } },
+        { 'translations.vi.term': { $regex: searchRegex } },
+        { 'translations.vi.definition': { $regex: searchRegex } },
+        { 'translations.en.term': { $regex: searchRegex } },
+        { 'translations.en.definition': { $regex: searchRegex } },
       ],
     };
   }

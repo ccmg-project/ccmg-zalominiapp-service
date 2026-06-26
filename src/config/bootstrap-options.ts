@@ -32,11 +32,16 @@ export function createValidationPipe(): ValidationPipe {
 
     // Gom message lỗi validate thành một mảng rồi trả về BadRequestException.
     exceptionFactory: (errors) => {
-      const messages = errors.flatMap((err) =>
-        Object.values(err.constraints ?? {}),
-      );
-
-      return new BadRequestException(messages);
+      console.error('Validation Errors:', JSON.stringify(errors, null, 2));
+      const flattenErrors = (errs: any[]): string[] => {
+        return errs.flatMap((err) => {
+          if (err.children && err.children.length > 0) {
+            return flattenErrors(err.children);
+          }
+          return Object.values(err.constraints || {});
+        });
+      };
+      return new BadRequestException(flattenErrors(errors));
     },
   });
 }

@@ -385,7 +385,8 @@ export class ExamAdminService {
       this.validateMultipleChoiceQuestion(doc, category);
       topicNumbers.push(Number(doc.topicNumber));
 
-      const contentKey = this.buildContentKey(doc.content);
+      const viTranslation = this.getTranslation(doc, 'vi');
+      const contentKey = this.buildContentKey(viTranslation?.content);
       if (contentKey && contentKeys.has(contentKey)) {
         throw new BadRequestException(
           'Danh sách câu hỏi chứa nội dung trùng nhau sau khi chuẩn hóa.',
@@ -619,6 +620,13 @@ export class ExamAdminService {
       .trim();
   }
 
+  private getTranslation(question: any, language: string) {
+    const translations = question?.translations;
+    if (!translations) return null;
+    if (translations instanceof Map) return translations.get(language);
+    return translations[language] || null;
+  }
+
   /**
    * Kiểm tra bộ đề có cần đi qua approval hay được ghi trực tiếp vào DB runtime.
    */
@@ -661,7 +669,7 @@ export class ExamAdminService {
       list.push({
         ...question,
         idKey: sanitizeId(question._id),
-        contentKey: this.buildContentKey(question.content),
+        contentKey: this.buildContentKey(this.getTranslation(question, 'vi')?.content),
       });
       topicMap.set(topicNumber, list);
     }

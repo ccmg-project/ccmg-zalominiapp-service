@@ -17,6 +17,7 @@ import {
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
 import { Dictionary, DictionaryDocument } from '../schemas/dictionary.schema';
+import { QuestionLanguage } from '../../question/schemas/question.schema';
 import {
   AnnotationSyncSummary,
   DictionaryAnnotationService,
@@ -121,7 +122,13 @@ export class DictionaryService {
     batchOptions?: DictionaryApprovalBatchOptions,
   ) {
     const payload = this.normalizeCreatePayload(dto);
-    await this.ensureUniqueTerm(payload.term);
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        if (payload.translations[lang]?.term) {
+          await this.ensureUniqueTerm(payload.translations[lang].term);
+        }
+      }
+    }
 
     if (this.shouldQueueApproval()) {
       return this.createApprovalRequest({
@@ -136,7 +143,7 @@ export class DictionaryService {
     const autoAnnotationSync = created.autoAnnotateEnabled
       ? await this.dictionaryAnnotationService.syncOne({
           dictionaryId: sanitizeId(created._id),
-          term: created.term,
+          translations: this.objectFromMap(created.translations),
           enabled: true,
         })
       : null;
@@ -162,8 +169,14 @@ export class DictionaryService {
       throw new BadRequestException('Cần ít nhất 1 trường để cập nhật.');
     }
 
-    if (payload.term && payload.term !== existing.term) {
-      await this.ensureUniqueTerm(payload.term, id);
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        const newTerm = (payload.translations as any)[lang]?.term;
+        const oldTerm = existing.translations?.get(lang as QuestionLanguage)?.term;
+        if (newTerm && newTerm !== oldTerm) {
+          await this.ensureUniqueTerm(newTerm, id);
+        }
+      }
     }
 
     if (this.shouldQueueApproval()) {
@@ -181,8 +194,17 @@ export class DictionaryService {
       throw new NotFoundException('Không tìm thấy từ điển.');
     }
 
-    const termChanged =
-      payload.term !== undefined && payload.term !== existing.term;
+    let termChanged = false;
+    if (payload.translations) {
+      for (const lang of Object.keys(payload.translations)) {
+        const newTerm = (payload.translations as any)[lang]?.term;
+        const oldTerm = existing.translations?.get(lang as QuestionLanguage)?.term;
+        if (newTerm && newTerm !== oldTerm) {
+          termChanged = true;
+          break;
+        }
+      }
+    }
     const autoFlagChanged =
       payload.autoAnnotateEnabled !== undefined &&
       Boolean(payload.autoAnnotateEnabled) !==
@@ -195,7 +217,7 @@ export class DictionaryService {
     const autoAnnotationSync = shouldSync
       ? await this.dictionaryAnnotationService.syncOne({
           dictionaryId: id,
-          term: updated.term,
+          translations: this.objectFromMap(updated.translations),
           enabled: Boolean(updated.autoAnnotateEnabled),
         })
       : null;
@@ -244,20 +266,6 @@ export class DictionaryService {
   ) {
     const dictionaryIds = this.normalizeDictionaryIds(dto.dictionaryIds);
     const enabled = Boolean(dto.enabled);
-
-    if (this.shouldQueueApproval()) {
-      return this.createApprovalRequest({
-        operation: ChangeOperation.UPDATE,
-        targetId: dictionaryIds[0],
-        payload: {
-          action: DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
-          dictionaryIds,
-          enabled,
-          totalTargets: dictionaryIds.length,
-        },
-        approvalActor,
-      });
-    }
 
     const job = this.jobStore.createJob({
       module: DICTIONARY_BULK_JOB_MODULE,
@@ -466,13 +474,14 @@ export class DictionaryService {
       processed += 1;
       const resultItem = resultByRowIndex.get(item.rowIndex);
       const action = item.action === 'update' ? 'update' : 'create';
-      const payload = {
-        term: normalizeQuestionContent(item.payload.term),
-        definition: normalizeMultilineContent(item.payload.definition),
+      const payload: any = {
+        translations: item.payload.translations || {},
       };
-      const termKey = this.buildDuplicateKey(payload.term);
+      const termVi = normalizeQuestionContent(payload.translations?.vi?.term);
+      const definitionVi = normalizeMultilineContent(payload.translations?.vi?.definition);
+      const termKey = this.buildDuplicateKey(termVi);
 
-      if (!payload.term || !payload.definition) {
+      if (!termVi || !definitionVi) {
         this.markImportResult(
           resultItem,
           'error',
@@ -511,7 +520,7 @@ export class DictionaryService {
               'Không tìm thấy thuật ngữ đích để cập nhật.',
             );
           }
-          if (existing && existing.definition === payload.definition) {
+          if (existing && existing.definition === definitionVi) {
             this.markImportResult(
               resultItem,
               'skip',
@@ -533,7 +542,7 @@ export class DictionaryService {
           updated += 1;
           existingMap.set(termKey, {
             id: targetId,
-            definition: payload.definition,
+            definition: definitionVi,
           });
           this.markImportResult(resultItem, 'warning', 'Đã cập nhật');
           continue;
@@ -561,7 +570,7 @@ export class DictionaryService {
         created += 1;
         existingMap.set(termKey, {
           id: this.resolveMutationResultId(createdDoc),
-          definition: payload.definition,
+          definition: definitionVi,
         });
         this.markImportResult(resultItem, 'ok', 'Đã lưu');
       } catch (error) {
@@ -721,9 +730,9 @@ export class DictionaryService {
         throw new BadRequestException('Không tìm thấy từ điển cần cập nhật.');
       }
 
-      const changedDictionaries = dictionaries.filter(
-        (item) => Boolean(item.autoAnnotateEnabled) !== enabled,
-      );
+      // Luôn ép đồng bộ (force sync) cho tất cả các ID được frontend gửi lên
+      // để xử lý triệt để trường hợp DB và Frontend bị lệch state do crash trước đó.
+      const changedDictionaries = dictionaries;
 
       if (changedDictionaries.length === 0) {
         const emptySyncSummary = this.createEmptyAnnotationSyncSummary();
@@ -755,7 +764,7 @@ export class DictionaryService {
       const syncResult = await this.dictionaryAnnotationService.syncBulk({
         dictionaries: changedDictionaries.map((item) => ({
           dictionaryId: sanitizeId(item._id),
-          term: item.term,
+          translations: this.objectFromMap(item.translations),
           enabled,
         })),
         onProgress: (progress) => this.jobStore.updateProgress(jobId, progress),
@@ -800,7 +809,7 @@ export class DictionaryService {
   }
 
   /**
-   * Kh?a so tr?ng kh?ng ph?n bi?t hoa/th??ng, th?ng nh?t gi?a scan v? confirm.
+   * Khóa so trùng không phân biệt hoa/thường, thống nhất giữa scan và confirm.
    */
   private buildDuplicateKey(value: unknown): string {
     return normalizeQuestionContent(value).toLowerCase();
@@ -821,17 +830,32 @@ export class DictionaryService {
 
   /**
    * Chuẩn hóa payload tạo mới trước khi lưu DB.
+   * Xử lý cấu trúc translations đa ngôn ngữ.
    */
-  private normalizeCreatePayload(dto: CreateDictionaryRequestDto): Dictionary {
-    const term = normalizeQuestionContent(dto.term);
-    const definition = normalizeMultilineContent(dto.definition);
-    if (!term) throw new BadRequestException('Thuật ngữ không được để trống.');
-    if (!definition)
-      throw new BadRequestException('Định nghĩa không được để trống.');
+  private normalizeCreatePayload(dto: CreateDictionaryRequestDto): any {
+    const translations = new Map<string, any>();
+
+    if (dto.translations) {
+      for (const lang of Object.keys(dto.translations)) {
+        const term = normalizeQuestionContent(dto.translations[lang]?.term);
+        const definition = normalizeMultilineContent(dto.translations[lang]?.definition);
+        
+        // Bỏ qua nếu cả term và definition đều rỗng
+        if (!term && !definition) continue;
+        
+        if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
+        if (!definition) throw new BadRequestException(`Định nghĩa (${lang}) không được để trống.`);
+        
+        translations.set(lang, { term, definition });
+      }
+    }
+
+    if (translations.size === 0) {
+      throw new BadRequestException('Thuật ngữ cần có ít nhất một bản dịch hợp lệ.');
+    }
 
     return {
-      term,
-      definition,
+      translations,
       autoAnnotateEnabled: Boolean(dto.autoAnnotateEnabled),
     };
   }
@@ -843,18 +867,22 @@ export class DictionaryService {
     dto: UpdateDictionaryRequestDto,
   ): Partial<Dictionary> {
     const payload: Partial<Dictionary> = {};
-    if (Object.prototype.hasOwnProperty.call(dto, 'term')) {
-      const term = normalizeQuestionContent(dto.term);
-      if (!term)
-        throw new BadRequestException('Thuật ngữ không được để trống.');
-      payload.term = term;
+    
+    if (dto.translations) {
+      const translations = new Map<string, any>();
+      for (const lang of Object.keys(dto.translations)) {
+        const term = normalizeQuestionContent(dto.translations[lang]?.term);
+        const definition = normalizeMultilineContent(dto.translations[lang]?.definition);
+        
+        if (!term && !definition) continue;
+        if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
+        if (!definition) throw new BadRequestException(`Định nghĩa (${lang}) không được để trống.`);
+        
+        translations.set(lang, { term, definition });
+      }
+      payload.translations = translations as any;
     }
-    if (Object.prototype.hasOwnProperty.call(dto, 'definition')) {
-      const definition = normalizeMultilineContent(dto.definition);
-      if (!definition)
-        throw new BadRequestException('Định nghĩa không được để trống.');
-      payload.definition = definition;
-    }
+    
     if (Object.prototype.hasOwnProperty.call(dto, 'autoAnnotateEnabled')) {
       payload.autoAnnotateEnabled = Boolean(dto.autoAnnotateEnabled);
     }
@@ -878,7 +906,7 @@ export class DictionaryService {
       excludeId,
     );
     if (exists) {
-      throw new ConflictException('Thuật ngữ đã tồn tại trong từ điển.');
+      throw new ConflictException(`Thuật ngữ "${term}" đã tồn tại trong từ điển.`);
     }
   }
 
@@ -1028,13 +1056,36 @@ export class DictionaryService {
   }
 
   /**
-   * Chuẩn hóa document MongoDB thành response ổn định cho frontend.
+   * Chuyển đổi Map sang plain object cho response.
    */
-  private mapToResponse(dictionary: DictionaryDocument): DictionaryResponse {
+  private objectFromMap(map: any) {
+    if (!map) return {};
+    if (typeof map.entries === 'function') {
+      return Object.fromEntries(map.entries());
+    }
+    if (typeof map === 'object') {
+      return Object.fromEntries(Object.entries(map));
+    }
+    return map || {};
+  }
+
+  /**
+   * Chuẩn hóa document MongoDB thành response ổn định cho frontend.
+   * Cập nhật trả về translations.
+   */
+  private mapToResponse(dictionary: DictionaryDocument, language?: string): DictionaryResponse {
+    let translations = this.objectFromMap(dictionary.translations);
+
+    // Filter theo language nếu có
+    if (language && translations && translations[language]) {
+      translations = {
+        [language]: translations[language],
+      };
+    }
+
     return {
       id: sanitizeId(dictionary._id),
-      term: dictionary.term,
-      definition: dictionary.definition,
+      translations,
       autoAnnotateEnabled: Boolean(dictionary.autoAnnotateEnabled),
       createdAt: dictionary.createdAt ?? null,
       updatedAt: dictionary.updatedAt ?? null,
@@ -1044,8 +1095,7 @@ export class DictionaryService {
 
 export interface DictionaryResponse {
   id: string;
-  term: string;
-  definition: string;
+  translations: Record<string, { term: string; definition: string }>;
   autoAnnotateEnabled: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;

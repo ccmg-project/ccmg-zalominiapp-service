@@ -11,7 +11,7 @@ import {
 
 export interface DictionaryAnnotationItem {
   dictionaryId: string;
-  term: string;
+  translations: Record<string, any>;
   enabled: boolean;
 }
 
@@ -55,11 +55,13 @@ export class DictionaryAnnotationProcessorService {
 
   /**
    * Tìm và thêm annotation tự động, không ghi đè vùng đã được chú thích.
+   * Cập nhật: Lấy thuật ngữ tương ứng với `language` đang xử lý. Bỏ qua nếu không có bản dịch.
    */
   addAutoAnnotations(input: {
     annotations: StoredAnnotation[];
     sources: AnnotationSources;
     dictionaries: DictionaryAnnotationItem[];
+    language: string; // Ngôn ngữ đang được xử lý (VD: 'vi', 'en')
   }): { nextAnnotations: StoredAnnotation[]; addedCount: number } {
     const nextAnnotations = [...input.annotations];
     let addedCount = 0;
@@ -121,9 +123,15 @@ export class DictionaryAnnotationProcessorService {
     for (const item of Array.isArray(dictionaries) ? dictionaries : []) {
       const dictionaryId = sanitizeId(item?.dictionaryId);
       if (!dictionaryId) continue;
+      
+      // Đảm bảo translations luôn là object
+      const translations = (item?.translations && typeof item.translations === 'object') 
+        ? item.translations 
+        : {};
+        
       mapById.set(dictionaryId, {
         dictionaryId,
-        term: String(item?.term || '').trim(),
+        translations,
         enabled: Boolean(item?.enabled),
       });
     }
@@ -199,18 +207,22 @@ export class DictionaryAnnotationProcessorService {
     annotations: StoredAnnotation[];
     sources: AnnotationSources;
     dictionaries: DictionaryAnnotationItem[];
+    language: string;
   }): StoredAnnotation[] {
     const candidates: StoredAnnotation[] = [];
     const seen = new Set<string>();
+    
+    // pushByField nhận thêm tham số term đã được dịch
     const pushByField = (
       dictionary: DictionaryAnnotationItem,
+      translatedTerm: string,
       field: AnnotationField,
       optionIndex: number | null = null,
     ) => {
       const source = this.getSourceByField(input.sources, field, optionIndex);
       if (!source) return;
 
-      for (const range of this.findTermRanges(source, dictionary.term)) {
+      for (const range of this.findTermRanges(source, translatedTerm)) {
         if (
           this.isOverlappingRange(
             input.annotations,
@@ -238,11 +250,17 @@ export class DictionaryAnnotationProcessorService {
     };
 
     for (const dictionary of input.dictionaries) {
-      if (!dictionary.enabled || !dictionary.term) continue;
-      pushByField(dictionary, AnnotationField.CONTENT);
-      pushByField(dictionary, AnnotationField.EXPLANATION);
+      if (!dictionary.enabled) continue;
+      
+      // Lấy term dịch tương ứng với language hiện tại
+      const translationObj = dictionary.translations?.[input.language] as any;
+      const translatedTerm = typeof translationObj === 'string' ? translationObj : translationObj?.term;
+      if (!translatedTerm) continue; // Bỏ qua nếu không có bản dịch
+      
+      pushByField(dictionary, translatedTerm, AnnotationField.CONTENT);
+      pushByField(dictionary, translatedTerm, AnnotationField.EXPLANATION);
       input.sources.options.forEach((_, index) =>
-        pushByField(dictionary, AnnotationField.OPTION, index),
+        pushByField(dictionary, translatedTerm, AnnotationField.OPTION, index),
       );
     }
 

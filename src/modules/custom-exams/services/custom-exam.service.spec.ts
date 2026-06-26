@@ -204,12 +204,14 @@ describe('CustomExamService', () => {
     expect(customExamModel).toHaveBeenCalledWith(
       expect.objectContaining({
         name: expect.stringMatching(
-          /^Bài thi Thời gian tạo \d{2}\/\d{2}\/\d{4}$/,
+          /^Bài thi tạo lúc \d{2}:\d{2} ngày \d{2}\/\d{2}\/\d{4}$/,
         ),
         time: 120,
       }),
     );
-    expect(result.name).toMatch(/^Bài thi Thời gian tạo \d{2}\/\d{2}\/\d{4}$/);
+    expect(result.name).toMatch(
+      /^Bài thi tạo lúc \d{2}:\d{2} ngày \d{2}\/\d{2}\/\d{4}$/,
+    );
     expect(result.time).toBe(120);
     expect(result.questions).toHaveLength(40);
     expect(result.questionOrder).toHaveLength(40);
@@ -282,7 +284,6 @@ describe('CustomExamService', () => {
       expect.objectContaining({
         examId: customExamId,
         examName: 'Custom session',
-        examType: 'custom',
         type: 'custom',
         category: ExamCategory.CHUYEN_MON,
         timeTakenSeconds: 300,
@@ -299,7 +300,6 @@ describe('CustomExamService', () => {
         examId: customExamId.toString(),
         historyId: historyId.toString(),
         examName: 'Custom session',
-        examType: 'custom',
         type: 'custom',
         score: 50,
       }),

@@ -7,7 +7,7 @@ export interface DecodedAnnotation {
   endIndex: number;
 }
 
-const MARKUP_REGEX = /\{\{([^{}]+)\}\}/g;
+const MARKUP_REGEX = /(?:\{\{([^{}]+)\}\})|(?:\[\(([^()]+)\)\])/g;
 const MARKUP_SEPARATOR = ' - ';
 
 /**
@@ -58,31 +58,22 @@ export function encodeTextWithAnnotationMarkup(
     return source;
   }
 
-  const ranges = annotations
-    .map((item) => ({
-      startIndex: Number(item?.startIndex),
-      endIndex: Number(item?.endIndex),
-      dictionaryId: sanitizeId(item?.dictionaryId),
-    }))
-    .filter((item) => item.dictionaryId)
-    .filter((item) =>
-      isValidRange(item.startIndex, item.endIndex, source.length),
-    )
-    .sort((a, b) => a.startIndex - b.startIndex);
+  // Sắp xếp giảm dần theo startIndex để chèn từ cuối lên đầu, 
+  // đảm bảo không làm sai lệch các index đứng trước.
+  const sorted = [...annotations].sort((a, b) => b.startIndex - a.startIndex);
+  let result = source;
 
-  let cursor = 0;
-  let output = '';
+  for (const item of sorted) {
+    const { startIndex, endIndex, dictionaryId } = item;
+    
+    if (isValidRange(startIndex, endIndex, source.length)) {
+      const term = source.slice(startIndex, endIndex);
+      const marker = `{{${term}${MARKUP_SEPARATOR}${dictionaryId}}}`;
+      result = result.slice(0, startIndex) + marker + result.slice(endIndex);
+    }
+  }
 
-  ranges.forEach((range) => {
-    if (range.startIndex < cursor) return;
-    output += source.slice(cursor, range.startIndex);
-
-    const term = source.slice(range.startIndex, range.endIndex);
-    output += `{{${term} - ${range.dictionaryId}}}`;
-    cursor = range.endIndex;
-  });
-
-  return cursor < source.length ? output + source.slice(cursor) : output;
+  return result;
 }
 
 /**
@@ -96,7 +87,15 @@ export function decodeTextWithAnnotationMarkup(storedText = '') {
   let text = '';
   let rawCursor = 0;
 
-  raw.replace(MARKUP_REGEX, (fullMatch, markerBody, markerIndex) => {
+  raw.replace(MARKUP_REGEX, (fullMatch, match1, match2, markerIndexOrOffset, maybeString) => {
+    // Nếu dùng cờ /g, replace có tham số thứ n là index của match trong string.
+    // Vì regex có 2 group, match1 và match2 sẽ nằm ở arg 1 và 2.
+    // Nếu match1 có giá trị thì nó là {{...}}, nếu match2 có giá trị thì nó là [(...)].
+    const markerBody = match1 || match2;
+    // Tham số thứ tự tiếp theo sau match1, match2 là offset.
+    // Lưu ý: với regex n groups, hàm nhận: match, p1, p2, offset, string.
+    const markerIndex = typeof markerIndexOrOffset === 'number' ? markerIndexOrOffset : Number(maybeString);
+
     text += raw.slice(rawCursor, markerIndex);
     const textStart = text.length;
 
@@ -137,7 +136,8 @@ export function stripAnnotationMarkupByDictionaryId(
   const normalizedDictionaryId = sanitizeId(dictionaryId);
   if (!raw || !normalizedDictionaryId) return raw;
 
-  return raw.replace(MARKUP_REGEX, (fullMatch, markerBody) => {
+  return raw.replace(MARKUP_REGEX, (fullMatch, match1, match2) => {
+    const markerBody = match1 || match2;
     const parsed = parseMarkerPayload(markerBody);
     if (!parsed) return fullMatch;
     return sanitizeId(parsed.dictionaryId) === normalizedDictionaryId
@@ -158,7 +158,8 @@ export function countAnnotationMarkupByDictionaryId(
   if (!raw || !normalizedDictionaryId) return 0;
 
   let count = 0;
-  raw.replace(MARKUP_REGEX, (_fullMatch, markerBody) => {
+  raw.replace(MARKUP_REGEX, (_fullMatch, match1, match2) => {
+    const markerBody = match1 || match2;
     const parsed = parseMarkerPayload(markerBody);
     if (parsed && sanitizeId(parsed.dictionaryId) === normalizedDictionaryId) {
       count += 1;

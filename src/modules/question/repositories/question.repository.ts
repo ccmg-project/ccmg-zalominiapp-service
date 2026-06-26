@@ -20,8 +20,7 @@ export interface QuestionFindAllFilter {
 
 export interface QuestionDuplicateCandidate {
   _id: Types.ObjectId;
-  content: string;
-  options: any[];
+  translations?: Map<string, any> | Record<string, any>;
 }
 
 @Injectable()
@@ -118,7 +117,7 @@ export class QuestionRepository {
 
     return this.questionModel
       .find(query)
-      .select({ _id: 1, content: 1, options: 1 })
+      .select({ _id: 1, translations: 1, correctAnswerId: 1, isLawUpdating: 1, isPriority: 1, status: 1 })
       .lean()
       .exec();
   }
@@ -147,7 +146,7 @@ export class QuestionRepository {
 
     return this.productionQuestionModel
       .find(query)
-      .select({ _id: 1, content: 1, options: 1 })
+      .select({ _id: 1, translations: 1, correctAnswerId: 1, isLawUpdating: 1, isPriority: 1, status: 1 })
       .lean<QuestionDuplicateCandidate[]>()
       .exec();
   }
