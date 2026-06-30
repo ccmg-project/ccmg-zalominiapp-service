@@ -167,7 +167,7 @@ export class QuestionAudioCleanupService {
     if (!normalizedQuestionId) return [];
 
     try {
-      const prefix = `voices/questions/${normalizedQuestionId}`;
+      const prefix = `voices-mutilang/questions/${normalizedQuestionId}`;
       const keys = await this.storageService.listKeysByPrefix(prefix);
       return keys.filter((key) => !keepKeys.has(key));
     } catch {

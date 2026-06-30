@@ -60,35 +60,7 @@ export class QuestionAdminController {
     private readonly questionUsageService: QuestionUsageService,
   ) {}
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  @Permissions('create:questions')
-  @ApiOperation({ summary: 'Tạo câu hỏi trong danh mục' })
-  @ApiParam({
-    name: 'category',
-    description: 'Danh mục câu hỏi: CO_SO hoặc CHUYEN_MON',
-  })
-  @ApiBody({ type: CreateQuestionDto })
-  @ApiCreatedResponse({ description: 'Tạo câu hỏi thành công' })
-  async createByCategory(
-    @Req() req: Request,
-    @Param('category') category: string,
-    @Body() dto: CreateQuestionDto,
-    @CurrentUser() user?: UserDto,
-  ) {
-    const result = await this.questionAdminService.createByCategory(
-      category,
-      dto,
-      buildCurrentUserEditorInfo(user),
-      buildApprovalActor(user),
-    );
-    return ApiResponse.success(
-      result,
-      'Tạo câu hỏi thành công',
-      HttpStatus.CREATED,
-      req.url,
-    );
-  }
+
 
   @Post('check-existence')
   @HttpCode(HttpStatus.OK)
@@ -224,38 +196,7 @@ export class QuestionAdminController {
     );
   }
 
-  @Put(':questionId')
-  @HttpCode(HttpStatus.OK)
-  @Permissions('update:questions')
-  @ApiOperation({ summary: 'Cập nhật câu hỏi trong danh mục' })
-  @ApiParam({
-    name: 'category',
-    description: 'Danh mục câu hỏi: CO_SO hoặc CHUYEN_MON',
-  })
-  @ApiParam({ name: 'questionId', description: 'ID câu hỏi' })
-  @ApiBody({ type: UpdateQuestionDto })
-  @ApiOkResponse({ description: 'Cập nhật câu hỏi thành công' })
-  async updateByCategory(
-    @Req() req: Request,
-    @Param('category') category: string,
-    @Param('questionId') questionId: string,
-    @Body() dto: UpdateQuestionDto,
-    @CurrentUser() user?: UserDto,
-  ) {
-    const result = await this.questionAdminService.updateByCategory(
-      category,
-      questionId,
-      dto,
-      buildCurrentUserEditorInfo(user),
-      buildApprovalActor(user),
-    );
-    return ApiResponse.success(
-      result,
-      'Cập nhật câu hỏi thành công',
-      HttpStatus.OK,
-      req.url,
-    );
-  }
+
 
   @Get(':questionId/usage')
   @Permissions('read:question-bank')
@@ -344,35 +285,6 @@ export class QuestionAdminController {
     return ApiResponse.success(
       result,
       'Lấy trạng thái đồng bộ lịch sử thi thành công',
-      HttpStatus.OK,
-      req.url,
-    );
-  }
-
-  @Delete(':questionId')
-  @HttpCode(HttpStatus.OK)
-  @Permissions('delete:questions')
-  @ApiOperation({ summary: 'Xóa câu hỏi trong danh mục' })
-  @ApiParam({
-    name: 'category',
-    description: 'Danh mục câu hỏi: CO_SO hoặc CHUYEN_MON',
-  })
-  @ApiParam({ name: 'questionId', description: 'ID câu hỏi' })
-  @ApiOkResponse({ description: 'Xóa câu hỏi thành công' })
-  async deleteByCategory(
-    @Req() req: Request,
-    @Param('category') category: string,
-    @Param('questionId') questionId: string,
-    @CurrentUser() user?: UserDto,
-  ) {
-    const result = await this.questionAdminService.deleteByCategory(
-      category,
-      questionId,
-      buildApprovalActor(user),
-    );
-    return ApiResponse.success(
-      result,
-      'Xóa câu hỏi thành công',
       HttpStatus.OK,
       req.url,
     );

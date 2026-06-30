@@ -85,6 +85,7 @@ export class QuestionController {
     const result = await this.questionService.create(
       createQuestionDto,
       buildApprovalActor(user),
+      buildCurrentUserEditorInfo(user),
     );
     return ApiResponse.success(
       result,
@@ -472,6 +473,7 @@ export class QuestionController {
       id,
       updateQuestionDto,
       buildApprovalActor(user),
+      buildCurrentUserEditorInfo(user),
     );
     return ApiResponse.success(
       result,

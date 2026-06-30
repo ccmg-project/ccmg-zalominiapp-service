@@ -21,10 +21,8 @@ import { ChangeRequestRepository } from '../../approval/repositories/change-requ
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
 import { QuestionStatus, QuestionLanguage } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
-import {
-  QuestionAdminService,
-  QuestionEditorInfo,
-} from './question-admin.service';
+import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+import { QuestionService } from './question.service';
 import { QuestionImportPreviewStoreService } from './question-import-preview-store.service';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
 import { QuestionSpreadsheetService } from './question-spreadsheet.service';
@@ -48,7 +46,7 @@ interface ExistingQuestionEntry {
 export class QuestionImportExportService {
   constructor(
     private readonly questionRepository: QuestionRepository,
-    private readonly questionAdminService: QuestionAdminService,
+    private readonly questionService: QuestionService,
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
     private readonly questionSpreadsheetService: QuestionSpreadsheetService,
     private readonly questionImportPreviewStore: QuestionImportPreviewStoreService,
@@ -85,7 +83,7 @@ export class QuestionImportExportService {
     fileBuffer: Buffer;
     sheetName?: string;
     sourceFileName?: string;
-    editorInfo?: QuestionEditorInfo | null;
+    editorInfo?: CurrentUserEditorInfo | null;
   }) {
     const category = this.questionPayloadNormalizer.normalizeCategory(
       input.category,
@@ -171,7 +169,7 @@ export class QuestionImportExportService {
     category: string;
     previewId: string;
     async?: boolean;
-    editorInfo?: QuestionEditorInfo | null;
+    editorInfo?: CurrentUserEditorInfo | null;
     approvalActor?: ApprovalActor;
   }) {
     const category = this.questionPayloadNormalizer.normalizeCategory(
@@ -250,7 +248,7 @@ export class QuestionImportExportService {
     productionIndex: ExistingQuestionIndex;
     pendingRequests: Map<string, any>;
     seenInFile: Set<string>;
-    editorInfo?: QuestionEditorInfo | null;
+    editorInfo?: CurrentUserEditorInfo | null;
     autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[];
   }) {
     const row = input.row;
@@ -497,7 +495,7 @@ export class QuestionImportExportService {
   private async executeConfirmImport(
     category: ExamCategory,
     preview: any,
-    editorInfo?: QuestionEditorInfo | null,
+    editorInfo?: CurrentUserEditorInfo | null,
     approvalActor?: ApprovalActor,
     jobId?: string,
   ) {
@@ -536,17 +534,21 @@ export class QuestionImportExportService {
           continue;
         }
 
+        // Tùy theo operation được xác định ở bước preview, gọi hàm tương ứng trong QuestionService.
+        // Ở đây chúng ta truyền undefined cho approvalActor vì nếu luồng đi vào nhánh này, 
+        // nghĩa là tính năng duyệt đang bị tắt (hoặc bypass).
+        // Biến editorInfo được truyền thẳng vào để lưu vết Audit (lastEditedBy).
         const saved =
           checkedItem.operation === 'update'
-            ? await this.questionAdminService.updateByCategory(
-                category,
+            ? await this.questionService.update(
                 checkedItem.targetId,
                 checkedItem.payload,
+                undefined, // Bypass approvalActor
                 editorInfo,
               )
-            : await this.questionAdminService.createByCategory(
-                category,
+            : await this.questionService.create(
                 checkedItem.payload,
+                undefined, // Bypass approvalActor
                 editorInfo,
               );
 
@@ -594,7 +596,7 @@ export class QuestionImportExportService {
   private async executeConfirmApprovalImport(input: {
     category: ExamCategory;
     preview: any;
-    editorInfo?: QuestionEditorInfo | null;
+    editorInfo?: CurrentUserEditorInfo | null;
     approvalActor: ApprovalActor;
     jobId?: string;
   }) {
@@ -791,7 +793,7 @@ export class QuestionImportExportService {
   private async buildNormalizedImportPayload(input: {
     category: ExamCategory;
     payload: any;
-    editorInfo?: QuestionEditorInfo | null;
+    editorInfo?: CurrentUserEditorInfo | null;
     autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[];
   }) {
     const cleanPayload = this.questionPayloadNormalizer.normalizeForSave(

@@ -80,7 +80,7 @@ export class QuestionOptionDto {
   isCorrect: boolean;
 
   @ApiPropertyOptional({
-    example: 'voices/questions/question-id/options/A.mp3',
+    example: 'voices-mutilang/questions/question-id/options/A.mp3',
   })
   @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()

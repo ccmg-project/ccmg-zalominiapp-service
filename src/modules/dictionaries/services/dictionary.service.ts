@@ -833,12 +833,16 @@ export class DictionaryService {
    * Xử lý cấu trúc translations đa ngôn ngữ.
    */
   private normalizeCreatePayload(dto: CreateDictionaryRequestDto): any {
-    const translations = new Map<string, any>();
+    const translations: Record<string, any> = {};
+    let hasTranslations = false;
 
     if (dto.translations) {
       for (const lang of Object.keys(dto.translations)) {
-        const term = normalizeQuestionContent(dto.translations[lang]?.term);
-        const definition = normalizeMultilineContent(dto.translations[lang]?.definition);
+        const trans = (dto.translations as any)[lang];
+        if (!trans) continue;
+
+        const term = normalizeQuestionContent(trans.term);
+        const definition = normalizeMultilineContent(trans.definition);
         
         // Bỏ qua nếu cả term và definition đều rỗng
         if (!term && !definition) continue;
@@ -846,11 +850,12 @@ export class DictionaryService {
         if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
         if (!definition) throw new BadRequestException(`Định nghĩa (${lang}) không được để trống.`);
         
-        translations.set(lang, { term, definition });
+        translations[lang] = { term, definition };
+        hasTranslations = true;
       }
     }
 
-    if (translations.size === 0) {
+    if (!hasTranslations) {
       throw new BadRequestException('Thuật ngữ cần có ít nhất một bản dịch hợp lệ.');
     }
 
@@ -869,16 +874,19 @@ export class DictionaryService {
     const payload: Partial<Dictionary> = {};
     
     if (dto.translations) {
-      const translations = new Map<string, any>();
+      const translations: Record<string, any> = {};
       for (const lang of Object.keys(dto.translations)) {
-        const term = normalizeQuestionContent(dto.translations[lang]?.term);
-        const definition = normalizeMultilineContent(dto.translations[lang]?.definition);
+        const trans = (dto.translations as any)[lang];
+        if (!trans) continue;
+
+        const term = normalizeQuestionContent(trans.term);
+        const definition = normalizeMultilineContent(trans.definition);
         
         if (!term && !definition) continue;
         if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
         if (!definition) throw new BadRequestException(`Định nghĩa (${lang}) không được để trống.`);
         
-        translations.set(lang, { term, definition });
+        translations[lang] = { term, definition };
       }
       payload.translations = translations as any;
     }
