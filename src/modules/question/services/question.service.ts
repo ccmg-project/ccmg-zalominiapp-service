@@ -34,6 +34,7 @@ import { CheckDuplicateQuestionRequestDto } from '../dto/request/check-duplicate
 import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
+import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
 
 interface PaginationMeta {
   total: number;
@@ -75,6 +76,7 @@ export class QuestionService {
   async create(
     createQuestionDto: CreateQuestionDto,
     approvalActor?: ApprovalActor,
+    editorInfo?: CurrentUserEditorInfo | null,
   ): Promise<QuestionResponse> {
     if (this.shouldQueueApproval()) {
       return this.approvalRequestService.createRequest({
@@ -90,6 +92,7 @@ export class QuestionService {
       createQuestionDto,
       {
         requireFullPayload: true,
+        editorInfo,
       },
     );
 
@@ -290,6 +293,7 @@ export class QuestionService {
     id: string,
     updateQuestionDto: UpdateQuestionDto,
     approvalActor?: ApprovalActor,
+    editorInfo?: CurrentUserEditorInfo | null,
   ): Promise<QuestionResponse> {
     const existingQuestion = await this.getQuestionOrThrow(id);
     if (this.shouldQueueApproval()) {
@@ -308,6 +312,7 @@ export class QuestionService {
       {
         fallback: existingQuestion.toObject(),
         requireBusinessChanges: true,
+        editorInfo,
       },
     );
 
@@ -341,6 +346,16 @@ export class QuestionService {
     approvalActor?: ApprovalActor,
   ): Promise<QuestionDocument | QuestionResponse> {
     this.assertValidObjectId(id);
+
+    const usedInExams = await this.examModel.exists({
+      'questions.questionId': id,
+    });
+    if (usedInExams) {
+      throw new BadRequestException(
+        'Không thể xóa câu hỏi đang được sử dụng trong bộ đề. Vui lòng gỡ câu hỏi khỏi bộ đề trước.',
+      );
+    }
+
     if (this.shouldQueueApproval()) {
       const existingQuestion = await this.getQuestionOrThrow(id);
       return this.approvalRequestService.createRequest({
@@ -523,15 +538,6 @@ export class QuestionService {
     };
   }
 
-  private normalizeQuestionLanguage(language?: string): QuestionLanguage {
-    const normalized = String(language || DEFAULT_QUESTION_LANGUAGE)
-      .trim()
-      .toLowerCase();
-    if (SUPPORTED_QUESTION_LANGUAGES.includes(normalized as QuestionLanguage)) {
-      return normalized as QuestionLanguage;
-    }
-    return DEFAULT_QUESTION_LANGUAGE;
-  }
 
   private resolveTranslation(data: any, language: QuestionLanguage) {
     const translations = this.objectFromTranslations(data?.translations);
@@ -564,34 +570,6 @@ export class QuestionService {
     return null;
   }
 
-  private resolveResponseOptions(data: any, translation: any): any[] {
-    const legacyOptions = Array.isArray(data?.options) ? data.options : [];
-    if (!Array.isArray(translation?.answers) || !translation.answers.length) {
-      return legacyOptions;
-    }
-
-    const legacyByKey = new Map<string, any>(
-      legacyOptions.map((option: any) => [String(option?.key || ''), option]),
-    );
-
-    return translation.answers.map((answer: any) => {
-      const answerId = String(answer?.id || answer?.key || '')
-        .trim()
-        .toUpperCase();
-      const correctAnswerId = String(data?.correctAnswerId || '')
-        .trim()
-        .toUpperCase();
-      const legacy: any = legacyByKey.get(answerId) || {};
-      return {
-        ...legacy,
-        key: answerId,
-        id: answerId,
-        text: answer?.text || '',
-        isCorrect: Boolean(correctAnswerId && answerId === correctAnswerId),
-        audioKey: answer?.audioKey || legacy.audioKey || '',
-      };
-    });
-  }
 
   private toComparableOptions(data: any, translation: any): any[] {
     if (Array.isArray(data?.options) && data.options.length) {
@@ -628,58 +606,4 @@ export class QuestionService {
     return {};
   }
 
-  private getAvailableLanguages(input: unknown): QuestionLanguage[] {
-    const translations = this.objectFromTranslations(input);
-    return SUPPORTED_QUESTION_LANGUAGES.filter(
-      (language): language is QuestionLanguage =>
-        Boolean(translations[language as QuestionLanguage]),
-    );
-  }
-
-  private mergeResponseAnnotations(
-    storedAnnotations: unknown,
-    markerAnnotations: any[],
-  ) {
-    const result = new Map<string, any>();
-    const pushAnnotation = (annotation: any) => {
-      const field = annotation?.field || QuestionAnnotationField.CONTENT;
-      const optionIndex =
-        field === QuestionAnnotationField.OPTION
-          ? Number(annotation?.optionIndex)
-          : null;
-      const startIndex = Number(annotation?.startIndex);
-      const endIndex = Number(annotation?.endIndex);
-      if (!Number.isInteger(startIndex) || !Number.isInteger(endIndex)) return;
-      if (startIndex < 0 || endIndex <= startIndex) return;
-
-      const key = `${field}:${optionIndex ?? -1}:${startIndex}:${endIndex}`;
-      if (result.has(key)) return;
-      result.set(key, {
-        term: annotation?.term || '',
-        dictionaryId: annotation?.dictionaryId || '',
-        startIndex,
-        endIndex,
-        field,
-        ...(field === QuestionAnnotationField.OPTION ? { optionIndex } : {}),
-      });
-    };
-
-    for (const annotation of Array.isArray(storedAnnotations)
-      ? storedAnnotations
-      : []) {
-      pushAnnotation(annotation);
-    }
-    for (const annotation of markerAnnotations) {
-      pushAnnotation(annotation);
-    }
-
-    return Array.from(result.values()).sort((a, b) => {
-      if (a.field !== b.field) return String(a.field).localeCompare(b.field);
-      if ((a.optionIndex ?? -1) !== (b.optionIndex ?? -1)) {
-        return (a.optionIndex ?? -1) - (b.optionIndex ?? -1);
-      }
-      if (a.startIndex !== b.startIndex) return a.startIndex - b.startIndex;
-      return a.endIndex - b.endIndex;
-    });
-  }
 }

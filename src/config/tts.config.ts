@@ -20,6 +20,7 @@ export function resolveTtsConfig() {
         DEFAULT_EVERAI_TTS_BASE_URL,
       ).replace(/\/+$/g, ''),
       defaultVoiceCode: trimEnv(process.env.EVERAI_TTS_DEFAULT_VOICE_CODE),
+      defaultVoiceCodeEn: trimEnv(process.env.EVERAI_TTS_DEFAULT_VOICE_CODE_EN),
       defaultSpeedRate: parseFloatEnv(
         process.env.EVERAI_TTS_DEFAULT_SPEED_RATE,
         1,
