@@ -7,7 +7,7 @@ import { Exam, ExamDocument } from '../../exams/schemas/exam.schema';
 import {
   Question,
   QuestionDocument,
-} from '../../question/schemas/question.schema';
+} from '../../questions/schemas/question.schema';
 import { QueryCourseRequestDto } from '../dto/query-course.request.dto';
 
 @Injectable()

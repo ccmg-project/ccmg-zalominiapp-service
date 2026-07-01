@@ -32,7 +32,7 @@ async function main() {
     process.exit(1);
   }
 
-  const historyCollection = db.collection('examhistories');
+  const historyCollection = db.collection('exam_histories');
   const examCollection = db.collection('exams');
   const questionCollection = db.collection('questions');
 

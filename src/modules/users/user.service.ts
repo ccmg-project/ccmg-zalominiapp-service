@@ -1,4 +1,4 @@
-// src/user/user.service.ts
+// src/users/user.service.ts
 import {
   BadRequestException,
   Injectable,

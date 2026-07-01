@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { QuestionService } from 'src/modules/question/services/question.service';
+import { QuestionService } from 'src/modules/questions/services/question.service';
 import { WrongQuestionsService } from 'src/modules/wrong-questions/services/wrong-questions.service';
 import { CreateExamDto } from '../dto/create-exam.dto';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';

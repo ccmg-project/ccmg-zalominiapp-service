@@ -1,10 +1,10 @@
-// src/userroles/schemas/user-role.schema.ts
+// src/user-roles/schemas/user-role.schema.ts
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
 
 export type UserRoleDocument = UserRole & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'user_roles' })
 export class UserRole {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   userId: Types.ObjectId;

@@ -32,9 +32,9 @@ import {
   Question,
   QuestionDocument,
   QuestionSchema,
-} from '../question/schemas/question.schema';
-import { QuestionPayloadNormalizerService } from '../question/services/question-payload-normalizer.service';
-import { QuestionAudioCleanupService } from '../question/services/question-audio-cleanup.service';
+} from '../questions/schemas/question.schema';
+import { QuestionPayloadNormalizerService } from '../questions/services/question-payload-normalizer.service';
+import { QuestionAudioCleanupService } from '../questions/services/question-audio-cleanup.service';
 import { Topic, TopicSchema } from '../topics/schemas/topic.schema';
 import { VideoAd, VideoAdSchema } from '../video-ads/schemas/video-ad.schema';
 import { ApprovalController } from './approval.controller';

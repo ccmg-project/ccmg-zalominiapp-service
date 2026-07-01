@@ -68,26 +68,3 @@ async function bootstrap() {
 
 bootstrap();
 
-import { Catch, ArgumentsHost, ExceptionFilter, HttpServer, HttpStatus } from '@nestjs/common';
-import * as fs from 'fs';
-@Catch()
-export class AllExceptionsFilter implements ExceptionFilter {
-  catch(exception: unknown, host: ArgumentsHost) {
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse();
-    const request = ctx.getRequest();
-    const status = exception instanceof Error ? (exception as any).status || HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.INTERNAL_SERVER_ERROR;
-
-    if (status === 500) {
-      fs.appendFileSync('error_log.txt', new Date().toISOString() + ' ' + (exception instanceof Error ? exception.stack : String(exception)) + '\n');
-    }
-
-    response.status(status).json({
-      statusCode: status,
-      timestamp: new Date().toISOString(),
-      path: request.url,
-      message: exception instanceof Error ? exception.message : 'Internal server error',
-    });
-  }
-}
-

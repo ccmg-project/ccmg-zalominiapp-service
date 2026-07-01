@@ -5,7 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { UserRepository } from 'src/modules/user/repositories/user.repository';
+import { UserRepository } from 'src/modules/users/repositories/user.repository';
 import { ZaloService } from './zalo.service';
 import { RegisterRequestDto } from '../dto/request/register.request.dto';
 import { AuthResponse, TokenPair } from '../interfaces/auth.interface';
@@ -13,7 +13,7 @@ import { LoginRequestDto } from '../dto/request/login.request.dto';
 import { ZaloLoginRequestDto } from '../dto/request/zalo-login.request.dto';
 import { RefreshTokenRequestDto } from '../dto/request/refresh-token.request.dto';
 import * as bcrypt from 'bcrypt';
-import { mapToUserDto } from 'src/modules/user/mappers/user.mapper';
+import { mapToUserDto } from 'src/modules/users/mappers/user.mapper';
 import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';

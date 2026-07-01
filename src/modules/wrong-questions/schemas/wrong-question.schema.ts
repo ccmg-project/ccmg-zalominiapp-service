@@ -9,7 +9,7 @@ export enum WrongQuestionStatus {
   SOLVED = 'SOLVED',
 }
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'wrong_questions' })
 export class WrongQuestion {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;

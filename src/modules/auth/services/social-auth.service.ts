@@ -6,13 +6,13 @@ import { OAuth2Client } from 'google-auth-library';
 import appleSignin from 'apple-signin-auth';
 import { firstValueFrom } from 'rxjs';
 
-import { UserRepository } from '../../user/repositories/user.repository';
+import { UserRepository } from '../../users/repositories/user.repository';
 import {
   SocialLoginRequestDto,
   SocialProvider,
 } from '../dto/request/social-login.request.dto';
-import { AuthProvider } from '../../user/schemas/user.schema';
-import { mapToUserDto } from '../../user/mappers/user.mapper';
+import { AuthProvider } from '../../users/schemas/user.schema';
+import { mapToUserDto } from '../../users/mappers/user.mapper';
 import { AuthResponse } from '../interfaces/auth.interface';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';

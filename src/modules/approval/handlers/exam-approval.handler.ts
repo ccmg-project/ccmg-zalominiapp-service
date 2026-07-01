@@ -25,8 +25,8 @@ import {
   QuestionDocument,
   QuestionStatus,
   QuestionLanguage,
-} from '../../question/schemas/question.schema';
-import { QuestionPayloadNormalizerService } from '../../question/services/question-payload-normalizer.service';
+} from '../../questions/schemas/question.schema';
+import { QuestionPayloadNormalizerService } from '../../questions/services/question-payload-normalizer.service';
 import {
   APPROVAL_PRODUCTION_CONNECTION_NAME,
   ChangeModule,

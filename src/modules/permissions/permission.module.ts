@@ -21,7 +21,7 @@ import { AccessControlService } from './services/access-control.service';
 import { AdminAccessService } from './services/admin-access.service';
 import { AccessCacheService } from './services/access-cache.service';
 import { AdminAccessController } from './admin-access.controller';
-import { User, UserSchema } from '../user/schemas/user.schema';
+import { User, UserSchema } from '../users/schemas/user.schema';
 
 @Module({
   imports: [

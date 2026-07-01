@@ -1,4 +1,4 @@
-import { AuthProvider } from 'src/modules/user/schemas/user.schema';
+import { AuthProvider } from 'src/modules/users/schemas/user.schema';
 
 export type RoleCode = 'user' | 'law' | 'admin';
 

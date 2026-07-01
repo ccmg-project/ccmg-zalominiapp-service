@@ -5,8 +5,8 @@ import {
   ExamHistorySchema,
 } from '../exams/schemas/exam-history.schema';
 import { ExamScoringService } from '../exams/services/exam-scoring.service';
-import { QuestionModule } from '../question/question.module';
-import { Question, QuestionSchema } from '../question/schemas/question.schema';
+import { QuestionModule } from '../questions/question.module';
+import { Question, QuestionSchema } from '../questions/schemas/question.schema';
 import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module';
 import { CustomExamsController } from './custom-exams.controller';
 import { CustomExam, CustomExamSchema } from './schemas/custom-exam.schema';

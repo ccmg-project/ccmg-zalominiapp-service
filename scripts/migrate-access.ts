@@ -1,7 +1,7 @@
 /**
  * migrate-access.ts
  *
- * Seed access data for roles, permissions, rolepermissions and userroles.
+ * Seed access data for roles, permissions, role_permissions and user_roles.
  * This script does not create default user accounts.
  *
  * Run: npx ts-node -r tsconfig-paths/register scripts/migrate-access.ts
@@ -80,7 +80,6 @@ const USER_READ_RESOURCES = new Set([
   'dictionaries',
   'essays',
   'exams',
-  'flashcards',
   'lessons',
   'questions',
   'registration',
@@ -176,11 +175,11 @@ const RoleModel = model('Role', RoleSchema, 'roles');
 const RolePermissionModel = model(
   'RolePermission',
   RolePermissionSchema,
-  'rolepermissions',
+  'role_permissions',
 );
 const UserModel = model('User', UserSchema, 'users');
 const AdminModel = model('Admin', AdminSchema, 'admins');
-const UserRoleModel = model('UserRole', UserRoleSchema, 'userroles');
+const UserRoleModel = model('UserRole', UserRoleSchema, 'user_roles');
 
 // --- Helpers ---------------------------------------------------------------
 
@@ -425,7 +424,7 @@ async function migrateLegacyRolePermissions() {
 }
 
 /**
- * Assign roles to existing users only when they do not have any userroles yet.
+ * Assign roles to existing users only when they do not have any user_roles yet.
  * Legacy admin users keep their old admin/law roles when admins collection exists.
  */
 async function seedMissingUserRoles(roles: Record<SystemRoleName, RoleRecord>) {
@@ -506,7 +505,7 @@ async function main() {
   console.log(
     `Default role-permission mappings seeded: ${seededRolePermissions}`,
   );
-  console.log(`Missing userroles seeded: ${seededUserRoles}`);
+  console.log(`Missing user_roles seeded: ${seededUserRoles}`);
 
   await mongoose.disconnect();
 }

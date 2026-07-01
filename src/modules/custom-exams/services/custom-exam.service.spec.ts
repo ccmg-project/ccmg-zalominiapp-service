@@ -3,15 +3,15 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 
-jest.mock('src/modules/question/services/question.service', () => ({
+jest.mock('src/modules/questions/services/question.service', () => ({
   QuestionService: class QuestionService {},
 }));
 
 import { ExamHistory } from '../../exams/schemas/exam-history.schema';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { ExamScoringService } from '../../exams/services/exam-scoring.service';
-import { Question } from '../../question/schemas/question.schema';
-import { QuestionService } from '../../question/services/question.service';
+import { Question } from '../../questions/schemas/question.schema';
+import { QuestionService } from '../../questions/services/question.service';
 import { WrongQuestionsService } from '../../wrong-questions/services/wrong-questions.service';
 import { CustomExam } from '../schemas/custom-exam.schema';
 import { CustomExamService } from './custom-exam.service';

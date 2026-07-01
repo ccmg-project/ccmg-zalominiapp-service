@@ -10,7 +10,7 @@ import { AuthController } from './auth.controller';
 import { ZaloService } from './services/zalo.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
-import { UserModule } from '../user/user.module'; // ← UserRepository từ đây
+import { UserModule } from '../users/user.module'; // ← UserRepository từ đây
 import { NotificationModule } from '../notifications/notification.module';
 import { Role, RoleSchema } from '../roles/schemas/role.schema';
 import {

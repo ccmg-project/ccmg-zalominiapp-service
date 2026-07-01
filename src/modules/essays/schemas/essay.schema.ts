@@ -37,7 +37,7 @@ class EssayLastEditedBy {
   displayName: string;
 }
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'essays' })
 export class Essay {
   @Prop({ required: true })
   content: string;

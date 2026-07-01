@@ -1,4 +1,4 @@
-// src/user/repositories/user.repository.ts
+// src/users/repositories/user.repository.ts
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';

@@ -1,4 +1,4 @@
-// src/user/mappers/user.mapper.ts
+// src/users/mappers/user.mapper.ts
 import { UserDocument } from '../schemas/user.schema';
 import { UserDto } from '../../auth/interfaces/auth.interface';
 

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Bookmark, BookmarkDocument } from '../schemas/bookmark.schema';
-import { QuestionDocument } from '../../question/schemas/question.schema';
+import { QuestionDocument } from '../../questions/schemas/question.schema';
 
 export interface PaginatedBookmarks {
   data: QuestionDocument[];

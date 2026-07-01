@@ -17,7 +17,6 @@ const CRUD_RESOURCES = [
   'dictionaries',
   'essays',
   'exams',
-  'flashcards',
   'lessons',
   'permissions',
   'questions',

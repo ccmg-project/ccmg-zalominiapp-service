@@ -4,7 +4,7 @@ import { Document, Types } from 'mongoose';
 
 export type PermissionDocument = Permission & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'permissions' })
 export class Permission {
   @Prop({ required: true, unique: true, sparse: true, trim: true, lowercase: true })
   key: string;

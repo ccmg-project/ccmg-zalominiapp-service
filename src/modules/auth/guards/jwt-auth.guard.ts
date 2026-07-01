@@ -11,8 +11,8 @@ import { Request } from 'express';
 import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
 import { extractAccessTokenFromRequest } from 'src/common/security/auth-token-extractor.util';
 import { SecurityLoggerService } from 'src/common/security/security-logger.service';
-import { UserRepository } from '../../user/repositories/user.repository';
-import { AuthProvider, UserStatus } from '../../user/schemas/user.schema';
+import { UserRepository } from '../../users/repositories/user.repository';
+import { AuthProvider, UserStatus } from '../../users/schemas/user.schema';
 import { IS_PUBLIC_KEY } from '../decorators/is-public.decorator';
 import { UserDto } from '../interfaces/auth.interface';
 import {

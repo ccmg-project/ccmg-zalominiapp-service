@@ -12,13 +12,13 @@ import {
   QuestionDocument,
   QuestionStatus,
   QuestionLanguage,
-} from '../../question/schemas/question.schema';
+} from '../../questions/schemas/question.schema';
 import {
   QUESTION_BULK_ACTIONS,
   QUESTION_EXAM_HISTORY_SYNC_ACTION,
-} from '../../question/constants/question-approval-actions.constant';
-import { QuestionAudioCleanupService } from '../../question/services/question-audio-cleanup.service';
-import { QuestionPayloadNormalizerService } from '../../question/services/question-payload-normalizer.service';
+} from '../../questions/constants/question-approval-actions.constant';
+import { QuestionAudioCleanupService } from '../../questions/services/question-audio-cleanup.service';
+import { QuestionPayloadNormalizerService } from '../../questions/services/question-payload-normalizer.service';
 import { Exam, ExamDocument } from '../../exams/schemas/exam.schema';
 import {
   ExamHistory,

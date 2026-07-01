@@ -14,16 +14,15 @@ import { AuthModule } from './modules/auth/auth.module';
 import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './modules/notifications/notification.module';
-import { QuestionModule } from './modules/question/question.module';
+import { QuestionModule } from './modules/questions/question.module';
 import { ExamsModule } from './modules/exams/exams.module';
 import { EssayModule } from './modules/essays/essay.module';
 import { AnnouncementModule } from './modules/announcements/announcement.module';
 import { DictionariesModule } from './modules/dictionaries/dictionaries.module';
-import { FlashcardModule } from './modules/flashcards/flashcard.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { UserRoleModule } from './modules/user-roles/user-role.module';
 import { PermissionModule } from './modules/permissions/permission.module';
-import { UserModule } from './modules/user/user.module';
+import { UserModule } from './modules/users/user.module';
 import { WrongQuestionsModule } from './modules/wrong-questions/wrong-questions.module';
 import { BookmarksModule } from './modules/bookmarks/bookmarks.module';
 import { StorageModule } from './common/storage/storage.module';
@@ -89,7 +88,6 @@ import { ApprovalModule } from './modules/approval/approval.module';
     EssayModule,
     AnnouncementModule,
     DictionariesModule,
-    FlashcardModule,
     RolesModule,
     UserRoleModule,
     PermissionModule,

@@ -17,7 +17,7 @@ import {
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
 import { Dictionary, DictionaryDocument } from '../schemas/dictionary.schema';
-import { QuestionLanguage } from '../../question/schemas/question.schema';
+import { QuestionLanguage } from '../../questions/schemas/question.schema';
 import {
   AnnotationSyncSummary,
   DictionaryAnnotationService,

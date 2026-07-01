@@ -1,4 +1,4 @@
-// src/user/schemas/user.schema.ts
+// src/users/schemas/user.schema.ts
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import {
@@ -27,7 +27,7 @@ export enum UserStatus {
   INACTIVE = 'inactive',
 }
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'users' })
 export class User {
   // --- Common fields ---
   @Prop({ unique: true, sparse: true })
