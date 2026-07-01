@@ -28,7 +28,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { CacheInterceptor } from '@nestjs/cache-manager';
+
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
@@ -112,7 +112,6 @@ export class QuestionController {
   }
 
   @Get()
-  @UseInterceptors(CacheInterceptor)
   @Permissions('read:question-bank')
   @ApiOperation({ summary: 'Lấy danh sách câu hỏi' })
   @ApiOkResponse({ description: 'Lấy danh sách thành công' })
@@ -400,7 +399,6 @@ export class QuestionController {
   }
 
   @Get('practice/topic/:topicNumber')
-  @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
   @ApiOperation({
     summary: 'Lấy danh sách câu hỏi ngẫu nhiên theo chuyên đề để luyện thi',
@@ -433,7 +431,6 @@ export class QuestionController {
   }
 
   @Get(':id')
-  @UseInterceptors(CacheInterceptor)
   @Permissions('read:questions')
   @ApiOperation({ summary: 'Lấy chi tiết câu hỏi' })
   @ApiParam({ name: 'id', description: 'ID của câu hỏi' })
