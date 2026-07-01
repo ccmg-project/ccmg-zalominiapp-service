@@ -39,6 +39,7 @@ import { CommonSecurityModule } from './common/security/common-security.module';
 import { SecurityThrottlerGuard } from './common/security/security-throttler.guard';
 import { CommonJobsModule } from './common/jobs/common-jobs.module';
 import { ApprovalModule } from './modules/approval/approval.module';
+import { RankingModule } from './modules/ranking/ranking.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { ApprovalModule } from './modules/approval/approval.module';
     CommonSecurityModule,
     CommonJobsModule,
     ApprovalModule,
+    RankingModule,
     MonitoringModule,
     ScheduleModule.forRoot(),
     CoursesModule,

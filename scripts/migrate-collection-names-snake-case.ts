@@ -29,6 +29,9 @@ const COLLECTION_RENAME_PLANS: CollectionRenamePlan[] = [
   { oldName: 'userroles', newName: 'user_roles' },
   { oldName: 'examhistories', newName: 'exam_histories' },
   { oldName: 'customexams', newName: 'custom_exams' },
+  { oldName: 'rankingconfigs', newName: 'ranking_configs' },
+  { oldName: 'userrankingprofiles', newName: 'user_ranking_profiles' },
+  { oldName: 'pointtransactions', newName: 'point_transactions' },
 ];
 
 const BATCH_SIZE = 500;
@@ -107,7 +110,9 @@ async function migrateCollection(
   const newExists = await collectionExists(client, plan.newName);
 
   if (!oldExists) {
-    log.info(`Skip ${plan.oldName} -> ${plan.newName}: legacy collection not found.`);
+    log.info(
+      `Skip ${plan.oldName} -> ${plan.newName}: legacy collection not found.`,
+    );
     return;
   }
 
@@ -134,7 +139,9 @@ async function migrateCollection(
 }
 
 async function main(): Promise<void> {
-  const uri = String(process.env.MONGODB_URL || process.env.DATABASE_URL || '').trim();
+  const uri = String(
+    process.env.MONGODB_URL || process.env.DATABASE_URL || '',
+  ).trim();
   if (!uri) {
     throw new Error('MONGODB_URL or DATABASE_URL is required.');
   }

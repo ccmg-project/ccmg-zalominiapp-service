@@ -22,6 +22,8 @@ import {
   QuestionSnapshot,
 } from '../schemas/exam-history.schema';
 import { ExamScoringService } from './exam-scoring.service';
+import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 interface PopulatedExam {
   _id: Types.ObjectId;
@@ -37,6 +39,7 @@ export class ExamService {
     private readonly wrongQuestionsService: WrongQuestionsService,
     private readonly questionService: QuestionService,
     private readonly examScoringService: ExamScoringService,
+    private readonly rankingService: RankingService,
   ) {}
 
   async createExam(createExamDto: CreateExamDto): Promise<Exam> {
@@ -154,6 +157,20 @@ export class ExamService {
       scoringResult.evaluatedAnswers,
       scoringResult.targetQuestionIdSet,
     );
+
+    await this.rankingService.awardPoints({
+      userId,
+      eventType: RankingEventType.MOCK_EXAM_SUBMIT,
+      sourceId: history._id.toString(),
+      idempotencyKey: `exam_submit:${history._id.toString()}`,
+      metadata: {
+        examId: targetExamId,
+        score: scoringResult.score,
+        correctQuestions: scoringResult.correctCount,
+        totalQuestions: scoringResult.totalQuestions,
+        isPassed: scoringResult.isPassed,
+      },
+    });
 
     return {
       examId: targetExamId,

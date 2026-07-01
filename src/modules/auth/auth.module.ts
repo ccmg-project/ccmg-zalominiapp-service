@@ -28,6 +28,7 @@ import { AuthService } from './services/auth.service';
 import { SocialAuthService } from './services/social-auth.service';
 import { AuthTokenService } from './services/auth-token.service';
 import { AuthRoleService } from './services/auth-role.service';
+import { RankingModule } from '../ranking/ranking.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { AuthRoleService } from './services/auth-role.service';
     PermissionModule,
     RolesModule,
     UserRoleModule,
+    RankingModule,
   ],
   providers: [
     AuthService,

@@ -13,6 +13,7 @@ import { ExamAdminService } from './services/exam-admin.service';
 import { ExamCompositionRuleService } from './services/exam-composition-rule.service';
 import { ExamScoringService } from './services/exam-scoring.service';
 import { ExamService } from './services/exam.service';
+import { RankingModule } from '../ranking/ranking.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ExamService } from './services/exam.service';
     ApprovalModule,
     QuestionModule,
     WrongQuestionsModule,
+    RankingModule,
   ],
   controllers: [ExamController],
   providers: [

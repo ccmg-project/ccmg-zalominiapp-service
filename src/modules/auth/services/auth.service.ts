@@ -18,6 +18,8 @@ import { AccessTokenBlacklistService } from 'src/common/security/access-token-bl
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
 import { getUserTokenOptions } from '../constants/auth-token.constants';
+import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 @Injectable()
 export class AuthService {
@@ -28,6 +30,7 @@ export class AuthService {
     private readonly accessTokenBlacklist: AccessTokenBlacklistService,
     private readonly zaloService: ZaloService,
     private readonly configService: ConfigService,
+    private readonly rankingService: RankingService,
   ) {}
 
   // ── Email/Password Auth ─────────────────────────────────────────────────
@@ -75,6 +78,8 @@ export class AuthService {
       this.getUserTokenOptions(),
     );
 
+    await this.awardDailyLogin(user._id.toString());
+
     return {
       user: mapToUserDto(user),
       tokens,
@@ -120,6 +125,7 @@ export class AuthService {
       user,
       this.getUserTokenOptions(),
     );
+    await this.awardDailyLogin(user._id.toString());
     return { user: mapToUserDto(user), tokens };
   }
 
@@ -152,5 +158,26 @@ export class AuthService {
 
   private getUserTokenOptions() {
     return getUserTokenOptions(this.configService);
+  }
+
+  private async awardDailyLogin(userId: string): Promise<void> {
+    const dayKey = this.getLocalDateKey(new Date());
+    try {
+      await this.rankingService.awardPoints({
+        userId,
+        eventType: RankingEventType.DAILY_LOGIN,
+        sourceId: dayKey,
+        idempotencyKey: `daily_login:${userId}:${dayKey}`,
+      });
+    } catch {
+      // Ranking must not block authentication.
+    }
+  }
+
+  private getLocalDateKey(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

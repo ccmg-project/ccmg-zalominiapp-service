@@ -82,6 +82,7 @@ const USER_READ_RESOURCES = new Set([
   'exams',
   'lessons',
   'questions',
+  'ranking',
   'registration',
   'storage',
   'topics',
