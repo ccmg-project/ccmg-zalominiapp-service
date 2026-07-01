@@ -11,7 +11,7 @@ import {
   normalizeQuestionContent,
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
-import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+
 import { CreateEssayRequestDto } from '../dto/request/create-essay.request.dto';
 import { UpdateEssayRequestDto } from '../dto/request/update-essay.request.dto';
 import { Essay } from '../schemas/essay.schema';
@@ -28,7 +28,7 @@ export class EssayPayloadNormalizerService {
    */
   normalizeCreate(
     dto: CreateEssayRequestDto,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
   ): NormalizedEssayPayload {
     const content = this.normalizeContent(dto.content);
     const annotations = this.normalizeAnnotations(dto.annotations, content);
@@ -57,7 +57,7 @@ export class EssayPayloadNormalizerService {
   normalizeUpdate(
     dto: UpdateEssayRequestDto,
     currentEssay: Partial<Essay>,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
   ): NormalizedEssayPayload {
     this.assertHasUpdateData(dto);
 

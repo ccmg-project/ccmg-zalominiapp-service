@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { isValidObjectId } from 'mongoose';
 
-import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+
 import { EssayRepository } from '../repositories/essay.repository';
 import { EssayMapper } from '../mappers/essay.mapper';
 
@@ -71,7 +71,7 @@ export class EssayService {
 
   async create(
     dto: CreateEssayRequestDto,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
   ): Promise<EssayResponseDto> {
     const payload = this.essayNormalizer.normalizeCreate(dto, editorInfo);
     await this.ensureContentIsUnique(payload.content);
@@ -83,7 +83,7 @@ export class EssayService {
   async update(
     id: string,
     dto: UpdateEssayRequestDto,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
   ): Promise<EssayResponseDto> {
     this.validateObjectId(id);
 

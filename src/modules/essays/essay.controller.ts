@@ -39,7 +39,6 @@ import { GetEssaysQueryDto } from './dto/request/query-essay.request.dto';
 import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserDto } from '../auth/interfaces/auth.interface';
-import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 
 @ApiTags('Essays')
 @ApiBearerAuth()
@@ -216,7 +215,7 @@ export class EssayController {
   ) {
     const result = await this.essayService.create(
       dto,
-      buildCurrentUserEditorInfo(user),
+      null,
     );
     return ApiResponse.success(
       result,
@@ -259,7 +258,7 @@ export class EssayController {
     const result = await this.essayService.update(
       id,
       dto,
-      buildCurrentUserEditorInfo(user),
+      null,
     );
     return ApiResponse.success(
       result,

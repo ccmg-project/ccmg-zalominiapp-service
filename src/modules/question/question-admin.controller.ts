@@ -29,7 +29,6 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
-import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserDto } from '../auth/interfaces/auth.interface';
 import { buildApprovalActor } from '../approval/utils/approval-actor.util';
@@ -133,7 +132,7 @@ export class QuestionAdminController {
       fileBuffer: file.buffer,
       sheetName: dto.sheetName,
       sourceFileName: file.originalname,
-      editorInfo: buildCurrentUserEditorInfo(user),
+      editorInfo: null,
     });
     return ApiResponse.success(
       result,
@@ -161,7 +160,7 @@ export class QuestionAdminController {
       category,
       previewId: dto.previewId,
       async: dto.async,
-      editorInfo: buildCurrentUserEditorInfo(user),
+      editorInfo: null,
       approvalActor: buildApprovalActor(user),
     });
     const statusCode =

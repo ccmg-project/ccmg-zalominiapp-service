@@ -446,7 +446,7 @@ export class QuestionPayloadNormalizerService {
     return a.endIndex - b.endIndex;
   }
 
-  private normalizeEditorInfo(editorInfo: any) {
+  private normalizeEditorInfo(editorInfo: { id: string; username: string; displayName?: string }) {
     return {
       id: sanitizeId(editorInfo?.id),
       username: sanitizeId(editorInfo?.username),

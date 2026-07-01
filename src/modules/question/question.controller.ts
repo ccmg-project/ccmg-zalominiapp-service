@@ -32,7 +32,6 @@ import { CacheInterceptor } from '@nestjs/cache-manager';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
-import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { UserDto } from '../auth/interfaces/auth.interface';
 import { buildApprovalActor } from '../approval/utils/approval-actor.util';
@@ -85,7 +84,6 @@ export class QuestionController {
     const result = await this.questionService.create(
       createQuestionDto,
       buildApprovalActor(user),
-      buildCurrentUserEditorInfo(user),
     );
     return ApiResponse.success(
       result,
@@ -153,7 +151,7 @@ export class QuestionController {
   ) {
     const result = await this.questionAdminService.bulkUpdateTopic(
       dto,
-      buildCurrentUserEditorInfo(user),
+      null,
       buildApprovalActor(user),
     );
     const statusCode =
@@ -184,7 +182,7 @@ export class QuestionController {
   ) {
     const result = await this.questionAdminService.bulkUpdateStatus(
       dto,
-      buildCurrentUserEditorInfo(user),
+      null,
       buildApprovalActor(user),
     );
     const statusCode =
@@ -284,10 +282,9 @@ export class QuestionController {
     @Body() dto: CreateQuestionVoiceTtsJobRequestDto,
     @CurrentUser() user?: UserDto,
   ) {
-    const editorInfo = buildCurrentUserEditorInfo(user);
     const result = this.questionVoiceService.startGenerateQuestionVoiceJob({
       ...dto,
-      requestedBy: editorInfo?.username || editorInfo?.id || '',
+      requestedBy: user?.username || user?.id || '',
     });
 
     return ApiResponse.success(
@@ -328,11 +325,10 @@ export class QuestionController {
     @Body() dto: CommitQuestionVoiceTtsJobRequestDto,
     @CurrentUser() user?: UserDto,
   ) {
-    const editorInfo = buildCurrentUserEditorInfo(user);
     const result = await this.questionVoiceService.commitQuestionVoiceFromJob({
       ...dto,
       jobId,
-      requestedBy: editorInfo?.username || editorInfo?.id || '',
+      requestedBy: user?.username || user?.id || '',
     });
 
     return ApiResponse.success(
@@ -389,11 +385,10 @@ export class QuestionController {
     file: Express.Multer.File,
     @CurrentUser() user?: UserDto,
   ) {
-    const editorInfo = buildCurrentUserEditorInfo(user);
     const result = await this.questionVoiceService.uploadQuestionVoiceFile({
       ...dto,
       file,
-      requestedBy: editorInfo?.username || editorInfo?.id || '',
+      requestedBy: user?.username || user?.id || '',
     });
 
     return ApiResponse.success(
@@ -473,7 +468,7 @@ export class QuestionController {
       id,
       updateQuestionDto,
       buildApprovalActor(user),
-      buildCurrentUserEditorInfo(user),
+      null,
     );
     return ApiResponse.success(
       result,

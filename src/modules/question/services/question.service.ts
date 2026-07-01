@@ -34,7 +34,7 @@ import { CheckDuplicateQuestionRequestDto } from '../dto/request/check-duplicate
 import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
-import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+
 
 interface PaginationMeta {
   total: number;
@@ -76,7 +76,7 @@ export class QuestionService {
   async create(
     createQuestionDto: CreateQuestionDto,
     approvalActor?: ApprovalActor,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
   ): Promise<QuestionResponse> {
     if (this.shouldQueueApproval()) {
       return this.approvalRequestService.createRequest({
@@ -293,7 +293,7 @@ export class QuestionService {
     id: string,
     updateQuestionDto: UpdateQuestionDto,
     approvalActor?: ApprovalActor,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
   ): Promise<QuestionResponse> {
     const existingQuestion = await this.getQuestionOrThrow(id);
     if (this.shouldQueueApproval()) {

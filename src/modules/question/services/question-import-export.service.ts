@@ -21,7 +21,7 @@ import { ChangeRequestRepository } from '../../approval/repositories/change-requ
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
 import { QuestionStatus, QuestionLanguage } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
-import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+
 import { QuestionService } from './question.service';
 import { QuestionImportPreviewStoreService } from './question-import-preview-store.service';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
@@ -83,7 +83,7 @@ export class QuestionImportExportService {
     fileBuffer: Buffer;
     sheetName?: string;
     sourceFileName?: string;
-    editorInfo?: CurrentUserEditorInfo | null;
+    editorInfo?: { id: string; username: string; displayName: string } | null;
   }) {
     const category = this.questionPayloadNormalizer.normalizeCategory(
       input.category,
@@ -169,7 +169,7 @@ export class QuestionImportExportService {
     category: string;
     previewId: string;
     async?: boolean;
-    editorInfo?: CurrentUserEditorInfo | null;
+    editorInfo?: { id: string; username: string; displayName: string } | null;
     approvalActor?: ApprovalActor;
   }) {
     const category = this.questionPayloadNormalizer.normalizeCategory(
@@ -248,7 +248,7 @@ export class QuestionImportExportService {
     productionIndex: ExistingQuestionIndex;
     pendingRequests: Map<string, any>;
     seenInFile: Set<string>;
-    editorInfo?: CurrentUserEditorInfo | null;
+    editorInfo?: { id: string; username: string; displayName: string } | null;
     autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[];
   }) {
     const row = input.row;
@@ -495,7 +495,7 @@ export class QuestionImportExportService {
   private async executeConfirmImport(
     category: ExamCategory,
     preview: any,
-    editorInfo?: CurrentUserEditorInfo | null,
+    editorInfo?: { id: string; username: string; displayName: string } | null,
     approvalActor?: ApprovalActor,
     jobId?: string,
   ) {
@@ -596,7 +596,7 @@ export class QuestionImportExportService {
   private async executeConfirmApprovalImport(input: {
     category: ExamCategory;
     preview: any;
-    editorInfo?: CurrentUserEditorInfo | null;
+    editorInfo?: { id: string; username: string; displayName: string } | null;
     approvalActor: ApprovalActor;
     jobId?: string;
   }) {
@@ -793,7 +793,7 @@ export class QuestionImportExportService {
   private async buildNormalizedImportPayload(input: {
     category: ExamCategory;
     payload: any;
-    editorInfo?: CurrentUserEditorInfo | null;
+    editorInfo?: { id: string; username: string; displayName: string } | null;
     autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[];
   }) {
     const cleanPayload = this.questionPayloadNormalizer.normalizeForSave(
