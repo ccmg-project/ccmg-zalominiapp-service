@@ -30,12 +30,23 @@ export class RankingConfigRepository {
     update: RankingConfigRepositoryUpdate,
     defaults: RankingConfig,
   ): Promise<RankingConfig> {
+    const setOnInsert: Partial<RankingConfig> = { key: defaults.key };
+    if (update.tiers === undefined) {
+      setOnInsert.tiers = defaults.tiers;
+    }
+    if (update.dailyPointCap === undefined) {
+      setOnInsert.dailyPointCap = defaults.dailyPointCap;
+    }
+    if (update.pointRules === undefined) {
+      setOnInsert.pointRules = defaults.pointRules;
+    }
+
     return this.rankingConfigModel
       .findOneAndUpdate(
         { key },
         {
           $set: update,
-          $setOnInsert: defaults,
+          $setOnInsert: setOnInsert,
         },
         { upsert: true, new: true, runValidators: true },
       )

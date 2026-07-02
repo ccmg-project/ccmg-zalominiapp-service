@@ -164,6 +164,22 @@ export class CustomExamService {
       },
     });
 
+    if (scoringResult.correctCount > 0) {
+      await this.rankingService.awardPoints({
+        userId,
+        eventType: RankingEventType.CORRECT_QUESTION,
+        sourceId: history._id.toString(),
+        idempotencyKey: `custom_exam_correct_questions:${history._id.toString()}`,
+        metadata: {
+          examId: syntheticExamId.toString(),
+          historyId: history._id.toString(),
+          type: ExamHistoryType.CUSTOM,
+          correctCount: scoringResult.correctCount,
+          totalQuestions: scoringResult.totalQuestions,
+        },
+      });
+    }
+
     return {
       examId: syntheticExamId.toString(),
       examName: history.examName,

@@ -48,8 +48,30 @@ export class LearningStreakRuleDto {
   '30'?: number;
 }
 
+export class MockExamMilestoneRuleDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  '50'?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  '70'?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  '90'?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  '100'?: number;
+}
+
 export class RankingPointRulesDto implements Partial<
-  Omit<RankingPointRules, 'learningStreak'>
+  Omit<RankingPointRules, 'learningStreak' | 'mockExamMilestones'>
 > {
   @IsOptional()
   @IsInt()
@@ -72,29 +94,9 @@ export class RankingPointRulesDto implements Partial<
   correctQuestion?: number;
 
   @IsOptional()
-  @IsInt()
-  @Min(0)
-  practiceComplete?: number;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  practiceScore90Bonus?: number;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  practiceScore100Bonus?: number;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  mockExamSubmit?: number;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  mockExamPassedBonus?: number;
+  @ValidateNested()
+  @Type(() => MockExamMilestoneRuleDto)
+  mockExamMilestones?: Record<string, number>;
 
   @IsOptional()
   @IsInt()
@@ -110,16 +112,6 @@ export class RankingPointRulesDto implements Partial<
   @IsInt()
   @Min(0)
   miniGamePerfectBonus?: number;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  dailyMissionComplete?: number;
-
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  weeklyMissionComplete?: number;
 
   @IsOptional()
   @ValidateNested()
