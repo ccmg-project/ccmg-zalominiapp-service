@@ -6,7 +6,7 @@ import { Exam, ExamQuestion } from '../schemas/exam.schema';
 import {
   Question,
   QuestionDocument,
-} from '../../question/schemas/question.schema';
+} from '../../questions/schemas/question.schema';
 import { ExamScoringResult } from '../interfaces/exam-scoring.interface';
 
 @Injectable()

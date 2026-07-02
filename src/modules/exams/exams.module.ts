@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { ApprovalModule } from '../approval/approval.module';
-import { Question, QuestionSchema } from '../question/schemas/question.schema';
-import { QuestionModule } from '../question/question.module';
+import { Question, QuestionSchema } from '../questions/schemas/question.schema';
+import { QuestionModule } from '../questions/question.module';
 import { WrongQuestionsModule } from '../wrong-questions/wrong-questions.module';
 import { ExamController } from './exam.controller';
 import { ExamRepository } from './repositories/exam.repository';
@@ -13,6 +13,7 @@ import { ExamAdminService } from './services/exam-admin.service';
 import { ExamCompositionRuleService } from './services/exam-composition-rule.service';
 import { ExamScoringService } from './services/exam-scoring.service';
 import { ExamService } from './services/exam.service';
+import { RankingModule } from '../ranking/ranking.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ExamService } from './services/exam.service';
     ApprovalModule,
     QuestionModule,
     WrongQuestionsModule,
+    RankingModule,
   ],
   controllers: [ExamController],
   providers: [

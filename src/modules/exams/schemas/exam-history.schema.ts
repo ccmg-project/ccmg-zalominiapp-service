@@ -69,7 +69,7 @@ class AnswerHistory {
   questionStatus: string;
 }
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'exam_histories' })
 export class ExamHistory {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;

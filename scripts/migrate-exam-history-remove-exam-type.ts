@@ -1,5 +1,5 @@
 /**
- * Removes legacy examType from examhistories and keeps type as the only exam kind field.
+ * Removes legacy examType from exam_histories and keeps type as the only exam kind field.
  *
  * Dry run:
  *   npm run db:migrate-exam-history-remove-exam-type
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   const client = new MongoClient(uri);
   try {
     await client.connect();
-    const collection = client.db().collection('examhistories');
+    const collection = client.db().collection('exam_histories');
     const filter = { examType: { $exists: true } };
     const total = await collection.countDocuments(filter);
 

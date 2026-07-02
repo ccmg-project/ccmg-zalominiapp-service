@@ -7,7 +7,7 @@ import { CourseRepository } from '../repositories/course.repository';
 import { Course } from '../schemas/course.schema';
 import { QueryCourseRequestDto } from '../dto/query-course.request.dto';
 import { Exam } from 'src/modules/exams/schemas/exam.schema';
-import { Question } from 'src/modules/question/schemas/question.schema';
+import { Question } from 'src/modules/questions/schemas/question.schema';
 import { Types } from 'mongoose';
 
 @Injectable()

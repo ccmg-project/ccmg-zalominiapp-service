@@ -9,7 +9,7 @@ import {
   Matches,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Gender } from '../../../user/schemas/user.schema';
+import { Gender } from '../../../users/schemas/user.schema';
 
 export class RegisterRequestDto {
   @ApiProperty({

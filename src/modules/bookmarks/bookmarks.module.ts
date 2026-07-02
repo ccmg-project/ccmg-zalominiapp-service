@@ -4,7 +4,7 @@ import { BookmarksService } from './services/bookmarks.service';
 import { BookmarksController } from './bookmarks.controller';
 import { Bookmark, BookmarkSchema } from './schemas/bookmark.schema';
 import { BookmarkRepository } from './repositories/bookmark.repository';
-import { QuestionModule } from '../question/question.module';
+import { QuestionModule } from '../questions/question.module';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({

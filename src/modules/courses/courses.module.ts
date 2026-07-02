@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Course, CourseSchema } from './schemas/course.schema';
 import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
-import { Question, QuestionSchema } from '../question/schemas/question.schema';
+import { Question, QuestionSchema } from '../questions/schemas/question.schema';
 import { CourseRepository } from './repositories/course.repository';
 import { CourseService } from './services/course.service';
 import { CourseController } from './courses.controller';

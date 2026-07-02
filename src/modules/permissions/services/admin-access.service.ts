@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { User, UserDocument } from 'src/modules/user/schemas/user.schema';
+import { User, UserDocument } from 'src/modules/users/schemas/user.schema';
 import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
 import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
 import {
@@ -25,7 +25,7 @@ import { UpdateRoleRequestDto } from '../dto/update-role.request.dto';
 import { PermissionRepository } from '../repositories/permission.repository';
 import { RolePermissionRepository } from '../repositories/role-permission.repository';
 import { AccessCacheService } from './access-cache.service';
-import { AccessControlService } from './access-control.service';
+import { AccessControlService, EffectivePermissions } from './access-control.service';
 
 @Injectable()
 export class AdminAccessService {

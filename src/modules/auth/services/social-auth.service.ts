@@ -6,17 +6,19 @@ import { OAuth2Client } from 'google-auth-library';
 import appleSignin from 'apple-signin-auth';
 import { firstValueFrom } from 'rxjs';
 
-import { UserRepository } from '../../user/repositories/user.repository';
+import { UserRepository } from '../../users/repositories/user.repository';
 import {
   SocialLoginRequestDto,
   SocialProvider,
 } from '../dto/request/social-login.request.dto';
-import { AuthProvider } from '../../user/schemas/user.schema';
-import { mapToUserDto } from '../../user/mappers/user.mapper';
+import { AuthProvider } from '../../users/schemas/user.schema';
+import { mapToUserDto } from '../../users/mappers/user.mapper';
 import { AuthResponse } from '../interfaces/auth.interface';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
 import { getUserTokenOptions } from '../constants/auth-token.constants';
+import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 interface SocialProfile {
   providerId: string;
@@ -35,6 +37,7 @@ export class SocialAuthService {
     private readonly authRoleService: AuthRoleService,
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
+    private readonly rankingService: RankingService,
   ) {
     this.googleClient = new OAuth2Client(
       this.configService.get<string>('auth.social.googleClientId'),
@@ -185,6 +188,28 @@ export class SocialAuthService {
       user,
       getUserTokenOptions(this.configService),
     );
+    await this.awardDailyLogin(user._id.toString());
     return { user: mapToUserDto(user), tokens };
+  }
+
+  private async awardDailyLogin(userId: string): Promise<void> {
+    const dayKey = this.getLocalDateKey(new Date());
+    try {
+      await this.rankingService.awardPoints({
+        userId,
+        eventType: RankingEventType.DAILY_LOGIN,
+        sourceId: dayKey,
+        idempotencyKey: `daily_login:${userId}:${dayKey}`,
+      });
+    } catch {
+      // Ranking must not block authentication.
+    }
+  }
+
+  private getLocalDateKey(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

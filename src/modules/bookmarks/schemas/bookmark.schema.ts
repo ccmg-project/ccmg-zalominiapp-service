@@ -3,7 +3,7 @@ import { Document, Types } from 'mongoose';
 
 export type BookmarkDocument = Bookmark & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'bookmarks' })
 export class Bookmark {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;

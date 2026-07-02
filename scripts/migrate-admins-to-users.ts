@@ -66,7 +66,7 @@ UserRoleSchema.index({ userId: 1, roleId: 1 }, { unique: true });
 const AdminModel = model('Admin', AdminSchema, 'admins');
 const UserModel = model('User', UserSchema, 'users');
 const RoleModel = model('Role', RoleSchema, 'roles');
-const UserRoleModel = model('UserRole', UserRoleSchema, 'userroles');
+const UserRoleModel = model('UserRole', UserRoleSchema, 'user_roles');
 
 function normalizeUsername(value?: string | null): string {
   return value?.toString().trim().toLowerCase() || '';

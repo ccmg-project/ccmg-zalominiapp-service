@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { QuestionService } from 'src/modules/question/services/question.service';
+import { QuestionService } from 'src/modules/questions/services/question.service';
 import { WrongQuestionsService } from 'src/modules/wrong-questions/services/wrong-questions.service';
 import { SubmitExamDto } from '../../exams/dto/submit-exam.dto';
 import { ExamScoringResult } from '../../exams/interfaces/exam-scoring.interface';
@@ -21,12 +21,14 @@ import {
   Question,
   QuestionDocument,
   QuestionStatus,
-} from '../../question/schemas/question.schema';
+} from '../../questions/schemas/question.schema';
 import {
   CreateCustomExamDto,
   SubmitCustomExamDto,
 } from '../dto/create-custom-exam.dto';
 import { CustomExam, CustomExamDocument } from '../schemas/custom-exam.schema';
+import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 interface TopicRule {
   topicNumbers: number[];
@@ -50,6 +52,7 @@ export class CustomExamService {
     private readonly examScoringService: ExamScoringService,
     private readonly questionService: QuestionService,
     private readonly wrongQuestionsService: WrongQuestionsService,
+    private readonly rankingService: RankingService,
   ) {}
 
   async create(userId: string, dto: CreateCustomExamDto, lang?: string) {
@@ -67,8 +70,10 @@ export class CustomExamService {
 
     const questionIds = await this.generateQuestions(dto.category);
     const questions = await this.loadQuestionsInOrder(questionIds);
-    const questionsWithAudio =
-      await this.questionService.appendPresignedUrls(questions, lang);
+    const questionsWithAudio = await this.questionService.appendPresignedUrls(
+      questions,
+      lang,
+    );
     const name = dto.name?.trim() || this.getGeneratedName();
     const time = dto.time ?? DEFAULT_TIME_MINUTES;
     const customExam = await new this.customExamModel({
@@ -144,6 +149,20 @@ export class CustomExamService {
         userId: new Types.ObjectId(userId),
       })
       .exec();
+
+    await this.rankingService.awardPoints({
+      userId,
+      eventType: RankingEventType.MOCK_EXAM_SUBMIT,
+      sourceId: history._id.toString(),
+      idempotencyKey: `custom_exam_submit:${history._id.toString()}`,
+      metadata: {
+        examId: syntheticExamId.toString(),
+        score: scoringResult.score,
+        correctQuestions: scoringResult.correctCount,
+        totalQuestions: scoringResult.totalQuestions,
+        isPassed: scoringResult.isPassed,
+      },
+    });
 
     return {
       examId: syntheticExamId.toString(),

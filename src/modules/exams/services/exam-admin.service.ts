@@ -24,7 +24,7 @@ import {
   Question,
   QuestionDocument,
   QuestionStatus,
-} from '../../question/schemas/question.schema';
+} from '../../questions/schemas/question.schema';
 import {
   BulkUpdateExamStatusRequestDto,
   CreateAdminExamRequestDto,

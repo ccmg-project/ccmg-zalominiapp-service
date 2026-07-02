@@ -3,7 +3,7 @@ import { Document } from 'mongoose';
 
 export type CourseDocument = Course & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'courses' })
 export class Course {
   @Prop({ required: true })
   name: string;
