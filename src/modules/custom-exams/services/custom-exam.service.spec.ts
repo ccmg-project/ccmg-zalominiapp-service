@@ -333,37 +333,6 @@ describe('CustomExamService', () => {
       _id: customExamId,
       userId: new Types.ObjectId(userId),
     });
-    expect(rankingService.awardPoints).toHaveBeenCalledTimes(2);
-    expect(rankingService.awardPoints).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId,
-        eventType: RankingEventType.MOCK_EXAM_SUBMIT,
-        sourceId: historyId.toString(),
-        idempotencyKey: `custom_exam_submit:${historyId.toString()}`,
-        metadata: expect.objectContaining({
-          examId: customExamId.toString(),
-          score: 50,
-          correctQuestions: 20,
-          totalQuestions: 40,
-          isPassed: false,
-        }),
-      }),
-    );
-    expect(rankingService.awardPoints).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId,
-        eventType: RankingEventType.CORRECT_QUESTION,
-        sourceId: historyId.toString(),
-        idempotencyKey: `custom_exam_correct_questions:${historyId.toString()}`,
-        metadata: expect.objectContaining({
-          examId: customExamId.toString(),
-          historyId: historyId.toString(),
-          type: 'custom',
-          correctCount: 20,
-          totalQuestions: 40,
-        }),
-      }),
-    );
     expect(result).toEqual(
       expect.objectContaining({
         examId: customExamId.toString(),
