@@ -25,7 +25,7 @@ import { UpdateRoleRequestDto } from '../dto/update-role.request.dto';
 import { PermissionRepository } from '../repositories/permission.repository';
 import { RolePermissionRepository } from '../repositories/role-permission.repository';
 import { AccessCacheService } from './access-cache.service';
-import { AccessControlService } from './access-control.service';
+import { AccessControlService, EffectivePermissions } from './access-control.service';
 
 @Injectable()
 export class AdminAccessService {
@@ -189,7 +189,7 @@ export class AdminAccessService {
     return this.getUserRoles(userId);
   }
 
-  async getUserEffectivePermissions(userId: string) {
+  async getUserEffectivePermissions(userId: string) : Promise<EffectivePermissions> {
     await this.ensureUserExists(userId);
     await this.accessCache.invalidateUser(userId);
     return this.accessControlService.getEffectivePermissions(userId);

@@ -8,6 +8,7 @@ import {
   RankingPointRules,
   TierDefinition,
 } from '../interfaces/ranking.interface';
+import { RankingTransactionListResult } from '../interfaces/ranking-transaction-list-result.interface';
 import { PointTransactionRepository } from '../repositories/point-transaction.repository';
 import { UserRankingProfileRepository } from '../repositories/user-ranking-profile.repository';
 import { PointTransaction } from '../schemas/point-transaction.schema';
@@ -151,7 +152,7 @@ export class RankingService {
     }
   }
 
-  async getOrCreateUserProfile(userId: string) {
+  async getOrCreateUserProfile(userId: string): Promise<UserRankingProfile> {
     this.assertObjectId(userId, 'Invalid userId.');
     const config = await this.rankingConfigService.getConfig();
     const now = new Date();
@@ -163,7 +164,11 @@ export class RankingService {
     );
   }
 
-  async listTransactions(userId: string, page = 1, limit = 20) {
+  async listTransactions(
+    userId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<RankingTransactionListResult> {
     this.assertObjectId(userId, 'Invalid userId.');
     const result = await this.transactionRepository.paginateByUser(
       new Types.ObjectId(userId),
