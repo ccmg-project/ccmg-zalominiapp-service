@@ -10,8 +10,8 @@ import {
   ExamHistory,
   ExamHistorySchema,
 } from '../exams/schemas/exam-history.schema';
-import { QuestionController } from './question.controller';
-import { QuestionAdminController } from './question-admin.controller';
+import { QuestionController } from './controller/question.controller';
+import { QuestionAdminController } from './controller/question-admin.controller';
 import { QuestionService } from './services/question.service';
 import { QuestionAdminService } from './services/question-admin.service';
 import { QuestionAudioCleanupService } from './services/question-audio-cleanup.service';

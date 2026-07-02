@@ -28,23 +28,23 @@ import {
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
-import { ApiResponse } from '../../common/response/api-response';
-import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { buildApprovalActor } from '../approval/utils/approval-actor.util';
-import { Permissions } from '../permissions/decorators/permission.decorator';
-import { CreateQuestionDto } from './dto/request/create-question.request.dto';
-import { CheckQuestionExistenceRequestDto } from './dto/request/question-admin.request.dto';
+import { ApiResponse } from '../../../common/response/api-response';
+import { buildCurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import type { UserDto } from '../../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../../approval/utils/approval-actor.util';
+import { Permissions } from '../../permissions/decorators/permission.decorator';
+import { CreateQuestionDto } from '../dto/request/create-question.request.dto';
+import { CheckQuestionExistenceRequestDto } from '../dto/request/question-admin.request.dto';
 import {
   ConfirmQuestionImportRequestDto,
   PreviewQuestionImportRequestDto,
-} from './dto/request/question-import.request.dto';
-import { SyncQuestionExamHistoryRequestDto } from './dto/request/question-usage.request.dto';
-import { UpdateQuestionDto } from './dto/request/update-question.request.dto';
-import { QuestionAdminService } from './services/question-admin.service';
-import { QuestionImportExportService } from './services/question-import-export.service';
-import { QuestionUsageService } from './services/question-usage.service';
+} from '../dto/request/question-import.request.dto';
+import { SyncQuestionExamHistoryRequestDto } from '../dto/request/question-usage.request.dto';
+import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
+import { QuestionAdminService } from '../services/question-admin.service';
+import { QuestionImportExportService } from '../services/question-import-export.service';
+import { QuestionUsageService } from '../services/question-usage.service';
 
 const MAX_EXCEL_FILE_SIZE = 20 * 1024 * 1024;
 const ACCEPTED_EXCEL_TYPES =

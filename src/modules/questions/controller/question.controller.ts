@@ -31,30 +31,30 @@ import {
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
-import { ApiResponse } from '../../common/response/api-response';
-import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { buildApprovalActor } from '../approval/utils/approval-actor.util';
-import { Permissions } from '../permissions/decorators/permission.decorator';
-import { CreateQuestionDto } from './dto/request/create-question.request.dto';
-import { CheckDuplicateQuestionRequestDto } from './dto/request/check-duplicate-question.request.dto';
-import { GetQuestionsQueryDto } from './dto/request/get-questions-query.request.dto';
+import { ApiResponse } from '../../../common/response/api-response';
+import { buildCurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import type { UserDto } from '../../auth/interfaces/auth.interface';
+import { buildApprovalActor } from '../../approval/utils/approval-actor.util';
+import { Permissions } from '../../permissions/decorators/permission.decorator';
+import { CreateQuestionDto } from '../dto/request/create-question.request.dto';
+import { CheckDuplicateQuestionRequestDto } from '../dto/request/check-duplicate-question.request.dto';
+import { GetQuestionsQueryDto } from '../dto/request/get-questions-query.request.dto';
 import {
   BulkDeleteQuestionRequestDto,
   BulkUpdateQuestionStatusRequestDto,
   BulkUpdateQuestionTopicRequestDto,
-} from './dto/request/question-admin.request.dto';
+} from '../dto/request/question-admin.request.dto';
 import {
   CommitQuestionVoiceTtsJobRequestDto,
   CreateQuestionVoiceTtsJobRequestDto,
   UploadQuestionVoiceFileRequestDto,
-} from './dto/request/question-voice.request.dto';
-import { UpdateQuestionDto } from './dto/request/update-question.request.dto';
-import { QuestionAdminService } from './services/question-admin.service';
-import { QuestionImportExportService } from './services/question-import-export.service';
-import { QuestionService } from './services/question.service';
-import { QuestionVoiceService } from './services/question-voice.service';
+} from '../dto/request/question-voice.request.dto';
+import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
+import { QuestionAdminService } from '../services/question-admin.service';
+import { QuestionImportExportService } from '../services/question-import-export.service';
+import { QuestionService } from '../services/question.service';
+import { QuestionVoiceService } from '../services/question-voice.service';
 
 const MAX_AUDIO_FILE_SIZE = 20 * 1024 * 1024;
 const ACCEPTED_AUDIO_TYPES =

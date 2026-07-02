@@ -199,7 +199,7 @@ export class AdminAccessService {
     return this.getUserRoles(userId);
   }
 
-  async getUserEffectivePermissions(userId: string) : Promise<EffectivePermissions> {
+  async getUserEffectivePermissions(userId: string) {
     await this.ensureUserExists(userId);
     await this.accessCache.invalidateUser(userId);
     const effective = await this.accessControlService.getEffectivePermissions(userId);

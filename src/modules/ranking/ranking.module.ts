@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { RankingAdminController } from './controllers/ranking-admin.controller';
-import { RankingController } from './controllers/ranking.controller';
+import { RankingAdminController } from './controller/ranking-admin.controller';
+import { RankingController } from './controller/ranking.controller';
 import { PointTransactionRepository } from './repositories/point-transaction.repository';
 import { RankingConfigRepository } from './repositories/ranking-config.repository';
 import { UserRankingProfileRepository } from './repositories/user-ranking-profile.repository';
