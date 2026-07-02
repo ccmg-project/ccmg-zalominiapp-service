@@ -93,6 +93,10 @@ export class RankingConfigService {
   private normalizePointRules(
     pointRules?: Partial<RankingPointRules> | null,
   ): RankingPointRules {
+    const mockExamMilestones = {
+      ...DEFAULT_POINT_RULES.mockExamMilestones,
+      ...(pointRules?.mockExamMilestones ?? {}),
+    };
     const learningStreak = {
       ...DEFAULT_POINT_RULES.learningStreak,
       ...(pointRules?.learningStreak ?? {}),
@@ -115,25 +119,14 @@ export class RankingConfigService {
         pointRules?.correctQuestion,
         DEFAULT_POINT_RULES.correctQuestion,
       ),
-      practiceComplete: this.toNonNegativeInteger(
-        pointRules?.practiceComplete,
-        DEFAULT_POINT_RULES.practiceComplete,
-      ),
-      practiceScore90Bonus: this.toNonNegativeInteger(
-        pointRules?.practiceScore90Bonus,
-        DEFAULT_POINT_RULES.practiceScore90Bonus,
-      ),
-      practiceScore100Bonus: this.toNonNegativeInteger(
-        pointRules?.practiceScore100Bonus,
-        DEFAULT_POINT_RULES.practiceScore100Bonus,
-      ),
-      mockExamSubmit: this.toNonNegativeInteger(
-        pointRules?.mockExamSubmit,
-        DEFAULT_POINT_RULES.mockExamSubmit,
-      ),
-      mockExamPassedBonus: this.toNonNegativeInteger(
-        pointRules?.mockExamPassedBonus,
-        DEFAULT_POINT_RULES.mockExamPassedBonus,
+      mockExamMilestones: Object.fromEntries(
+        Object.entries(mockExamMilestones).map(([score, points]) => [
+          score,
+          this.toNonNegativeInteger(
+            points,
+            DEFAULT_POINT_RULES.mockExamMilestones[score] ?? 0,
+          ),
+        ]),
       ),
       miniGameComplete: this.toNonNegativeInteger(
         pointRules?.miniGameComplete,
@@ -146,14 +139,6 @@ export class RankingConfigService {
       miniGamePerfectBonus: this.toNonNegativeInteger(
         pointRules?.miniGamePerfectBonus,
         DEFAULT_POINT_RULES.miniGamePerfectBonus,
-      ),
-      dailyMissionComplete: this.toNonNegativeInteger(
-        pointRules?.dailyMissionComplete,
-        DEFAULT_POINT_RULES.dailyMissionComplete,
-      ),
-      weeklyMissionComplete: this.toNonNegativeInteger(
-        pointRules?.weeklyMissionComplete,
-        DEFAULT_POINT_RULES.weeklyMissionComplete,
       ),
       learningStreak: Object.fromEntries(
         Object.entries(learningStreak).map(([days, points]) => [

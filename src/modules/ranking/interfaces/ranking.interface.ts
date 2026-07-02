@@ -23,16 +23,10 @@ export interface RankingPointRules {
   videoLessonComplete: number;
   interactiveLessonComplete: number;
   correctQuestion: number;
-  practiceComplete: number;
-  practiceScore90Bonus: number;
-  practiceScore100Bonus: number;
-  mockExamSubmit: number;
-  mockExamPassedBonus: number;
+  mockExamMilestones: Record<string, number>;
   miniGameComplete: number;
   miniGameFirstCompletionBonus: number;
   miniGamePerfectBonus: number;
-  dailyMissionComplete: number;
-  weeklyMissionComplete: number;
   learningStreak: Record<string, number>;
 }
 

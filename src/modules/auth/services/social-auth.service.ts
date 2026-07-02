@@ -18,6 +18,7 @@ import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
 import { getUserTokenOptions } from '../constants/auth-token.constants';
 import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { LearningStreakService } from 'src/modules/ranking/services/learning-streak.service';
 import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 interface SocialProfile {
@@ -38,6 +39,7 @@ export class SocialAuthService {
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
     private readonly rankingService: RankingService,
+    private readonly learningStreakService: LearningStreakService,
   ) {
     this.googleClient = new OAuth2Client(
       this.configService.get<string>('auth.social.googleClientId'),
@@ -189,6 +191,7 @@ export class SocialAuthService {
       getUserTokenOptions(this.configService),
     );
     await this.awardDailyLogin(user._id.toString());
+    await this.recordLearningStreak(user._id.toString());
     return { user: mapToUserDto(user), tokens };
   }
 
@@ -201,6 +204,14 @@ export class SocialAuthService {
         sourceId: dayKey,
         idempotencyKey: `daily_login:${userId}:${dayKey}`,
       });
+    } catch {
+      // Ranking must not block authentication.
+    }
+  }
+
+  private async recordLearningStreak(userId: string): Promise<void> {
+    try {
+      await this.learningStreakService.recordDailyLogin(userId);
     } catch {
       // Ranking must not block authentication.
     }

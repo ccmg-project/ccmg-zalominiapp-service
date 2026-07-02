@@ -70,18 +70,22 @@ export class RankingService {
           occurredAt,
           session,
         );
-        const dailyAwarded =
-          await this.transactionRepository.getDailyAwardedPoints(
-            userObjectId,
-            occurredAt,
-            session,
-          );
-        const remainingDailyPoints = Math.max(
-          config.dailyPointCap - dailyAwarded,
-          0,
-        );
-        const awardedPoints = Math.min(requestedPoints, remainingDailyPoints);
-        const dailyCapApplied = awardedPoints < requestedPoints;
+        const isDailyCapExempt = this.isDailyCapExemptEvent(input.eventType);
+        const dailyAwarded = isDailyCapExempt
+          ? 0
+          : await this.transactionRepository.getDailyAwardedPoints(
+              userObjectId,
+              occurredAt,
+              session,
+            );
+        const remainingDailyPoints = isDailyCapExempt
+          ? requestedPoints
+          : Math.max(config.dailyPointCap - dailyAwarded, 0);
+        const awardedPoints = isDailyCapExempt
+          ? requestedPoints
+          : Math.min(requestedPoints, remainingDailyPoints);
+        const dailyCapApplied =
+          !isDailyCapExempt && awardedPoints < requestedPoints;
         const newTotalPoints = currentProfile.totalPoints + awardedPoints;
         const previousTier = this.toTier(currentProfile);
         const nextTier = this.rankingConfigService.resolveTier(
@@ -234,12 +238,9 @@ export class RankingService {
           this.numberFromMetadata(metadata, 'correctCount', 1)
         );
       case RankingEventType.PRACTICE_COMPLETE:
-        return this.calculatePracticePoints(metadata, rules);
+        return this.numberFromMetadata(metadata, 'points', 0);
       case RankingEventType.MOCK_EXAM_SUBMIT:
-        return (
-          rules.mockExamSubmit +
-          (metadata.isPassed === true ? rules.mockExamPassedBonus : 0)
-        );
+        return this.calculateMockExamPoints(metadata, rules);
       case RankingEventType.MINI_GAME_COMPLETE:
         return (
           rules.miniGameComplete +
@@ -249,9 +250,8 @@ export class RankingService {
           (metadata.isPerfect === true ? rules.miniGamePerfectBonus : 0)
         );
       case RankingEventType.DAILY_MISSION_COMPLETE:
-        return rules.dailyMissionComplete;
       case RankingEventType.WEEKLY_MISSION_COMPLETE:
-        return rules.weeklyMissionComplete;
+        return this.numberFromMetadata(metadata, 'points', 0);
       case RankingEventType.LEARNING_STREAK:
         return (
           rules.learningStreak?.[
@@ -263,18 +263,19 @@ export class RankingService {
     }
   }
 
-  private calculatePracticePoints(
+  private calculateMockExamPoints(
     metadata: Record<string, unknown>,
     rules: RankingPointRules,
   ): number {
     const score = this.numberFromMetadata(metadata, 'score', 0);
-    if (score < 60) return 0;
+    const matchedMilestone = Object.keys(rules.mockExamMilestones)
+      .map((threshold) => Number(threshold))
+      .filter((threshold) => Number.isFinite(threshold) && score >= threshold)
+      .sort((a, b) => b - a)[0];
 
-    return (
-      rules.practiceComplete +
-      (score >= 90 ? rules.practiceScore90Bonus : 0) +
-      (score >= 100 ? rules.practiceScore100Bonus : 0)
-    );
+    return matchedMilestone === undefined
+      ? 0
+      : (rules.mockExamMilestones[String(matchedMilestone)] ?? 0);
   }
 
   private numberFromMetadata(
@@ -299,6 +300,10 @@ export class RankingService {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException(message);
     }
+  }
+
+  private isDailyCapExemptEvent(eventType: RankingEventType | string): boolean {
+    return eventType === RankingEventType.LEARNING_STREAK;
   }
 
   private isDuplicateKeyError(error: unknown): boolean {
