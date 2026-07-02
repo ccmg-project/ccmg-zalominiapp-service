@@ -21,7 +21,7 @@ import {
 export class UserService {
   private readonly saltRounds = 10;
 
-  constructor(private readonly userRepository: UserRepository) {}
+  constructor(private readonly userRepository: UserRepository) { }
 
   /**
    * Lấy hồ sơ cá nhân của user đang đăng nhập.
@@ -45,12 +45,17 @@ export class UserService {
    * Lấy danh sách user cho màn quản trị kèm phân trang và thống kê trạng thái.
    */
   async listAdminUsers(query: AdminUserQueryRequestDto) {
-    return this.userRepository.findAdminUsers({
+    const result = await this.userRepository.findAdminUsers({
       page: query.page,
       limit: query.limit,
       search: query.search,
       platform: query.platform,
     });
+
+    return {
+      ...result,
+      data: result.data.map(user => this.mapAdminUserResponse(user))
+    };
   }
 
   /**
