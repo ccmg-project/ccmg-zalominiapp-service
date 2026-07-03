@@ -104,6 +104,56 @@ describe('LearningStreakService', () => {
     expect(rankingService.awardPoints).not.toHaveBeenCalled();
   });
 
+  it('returns an empty overview when the user has no streak yet', async () => {
+    const result = await service.getOverview(
+      userId,
+      new Date(2026, 6, 1, 9),
+    );
+
+    expect(result).toEqual({
+      currentStreakDays: 0,
+      longestStreakDays: 0,
+      lastActivityDateKey: null,
+      todayCompleted: false,
+      awardedMilestones: [],
+      nextMilestone: 3,
+    });
+  });
+
+  it('reads streak overview without mutating activity', async () => {
+    await service.recordDailyLogin(userId, new Date(2026, 6, 1, 9));
+
+    const result = await service.getOverview(
+      userId,
+      new Date(2026, 6, 1, 18),
+    );
+
+    expect(result).toMatchObject({
+      currentStreakDays: 1,
+      longestStreakDays: 1,
+      lastActivityDateKey: '2026-07-01',
+      todayCompleted: true,
+    });
+    expect(rankingService.awardPoints).not.toHaveBeenCalled();
+  });
+
+  it('returns zero current streak when the stored activity is stale', async () => {
+    await service.recordDailyLogin(userId, new Date(2026, 6, 1, 9));
+
+    const result = await service.getOverview(
+      userId,
+      new Date(2026, 6, 4, 9),
+    );
+
+    expect(result).toMatchObject({
+      currentStreakDays: 0,
+      longestStreakDays: 1,
+      lastActivityDateKey: '2026-07-01',
+      todayCompleted: false,
+      nextMilestone: 3,
+    });
+  });
+
   it('increments streak on the next day', async () => {
     await service.recordDailyLogin(userId, new Date(2026, 6, 1, 9));
     const result = await service.recordDailyLogin(
