@@ -10,7 +10,8 @@ const STREAK_MILESTONES = [3, 7, 15, 30];
 export interface LearningStreakOverview {
   currentStreakDays: number;
   longestStreakDays: number;
-  lastActivityDateKey: string;
+  lastActivityDateKey: string | null;
+  todayCompleted: boolean;
   awardedMilestones: number[];
   nextMilestone: number | null;
 }
@@ -60,7 +61,23 @@ export class LearningStreakService {
     }
 
     streak = await this.awardPendingMilestones(userId, userObjectId, streak);
-    return this.toOverview(streak);
+    return this.toOverview(streak, occurredAt);
+  }
+
+  async getOverview(
+    userId: string,
+    occurredAt = new Date(),
+  ): Promise<LearningStreakOverview> {
+    this.assertObjectId(userId, 'Invalid userId.');
+
+    const streak = await this.streakRepository.findByUserId(
+      new Types.ObjectId(userId),
+    );
+    if (!streak) {
+      return this.emptyOverview();
+    }
+
+    return this.toOverview(streak, occurredAt);
   }
 
   private async awardPendingMilestones(
@@ -99,16 +116,41 @@ export class LearningStreakService {
     return streak;
   }
 
-  private toOverview(streak: UserLearningStreak): LearningStreakOverview {
+  private toOverview(
+    streak: UserLearningStreak,
+    occurredAt = new Date(),
+  ): LearningStreakOverview {
+    const todayDateKey = this.getLocalDateKey(occurredAt);
+    const previousDateKey = this.getLocalDateKey(
+      this.addLocalDays(occurredAt, -1),
+    );
+    const todayCompleted = streak.lastActivityDateKey === todayDateKey;
+    const currentStreakDays =
+      todayCompleted || streak.lastActivityDateKey === previousDateKey
+        ? streak.currentStreakDays
+        : 0;
+
     return {
-      currentStreakDays: streak.currentStreakDays,
+      currentStreakDays,
       longestStreakDays: streak.longestStreakDays,
       lastActivityDateKey: streak.lastActivityDateKey,
+      todayCompleted,
       awardedMilestones: streak.awardedMilestones ?? [],
       nextMilestone:
         STREAK_MILESTONES.find(
-          (milestone) => milestone > streak.currentStreakDays,
+          (milestone) => milestone > currentStreakDays,
         ) ?? null,
+    };
+  }
+
+  private emptyOverview(): LearningStreakOverview {
+    return {
+      currentStreakDays: 0,
+      longestStreakDays: 0,
+      lastActivityDateKey: null,
+      todayCompleted: false,
+      awardedMilestones: [],
+      nextMilestone: STREAK_MILESTONES[0],
     };
   }
 

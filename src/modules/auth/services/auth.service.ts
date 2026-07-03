@@ -3,6 +3,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserRepository } from 'src/modules/users/repositories/user.repository';
@@ -24,6 +25,8 @@ import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly userRepository: UserRepository,
     private readonly authTokenService: AuthTokenService,
@@ -181,9 +184,15 @@ export class AuthService {
   private async recordLearningStreak(userId: string): Promise<void> {
     try {
       await this.learningStreakService.recordDailyLogin(userId);
-    } catch {
-      // Ranking must not block authentication.
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record learning streak for user ${userId}: ${this.formatErrorMessage(error)}`,
+      );
     }
+  }
+
+  private formatErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 
   private getLocalDateKey(date: Date): string {

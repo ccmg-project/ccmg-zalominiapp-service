@@ -6,6 +6,7 @@ import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator'
 import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
 import { RankingTransactionQueryDto } from '../dto/ranking-query.dto';
 import { LeaderboardService } from '../services/leaderboard.service';
+import { LearningStreakService } from '../services/learning-streak.service';
 import { RankingService } from '../services/ranking.service';
 
 @ApiTags('Ranking')
@@ -15,6 +16,7 @@ export class RankingController {
   constructor(
     private readonly rankingService: RankingService,
     private readonly leaderboardService: LeaderboardService,
+    private readonly learningStreakService: LearningStreakService,
   ) {}
 
   @Get('me')
@@ -23,6 +25,17 @@ export class RankingController {
   async getMe(@Req() req: Request, @CurrentUser('id') userId: string) {
     await this.rankingService.getOrCreateUserProfile(userId);
     const data = await this.leaderboardService.getProfileOverview(userId);
+    return ApiResponse.success(data, 'OK', HttpStatus.OK, req.url);
+  }
+
+  @Get('me/learning-streak')
+  @Permissions('read:ranking')
+  @ApiOperation({ summary: 'Get current user learning streak' })
+  async getMyLearningStreak(
+    @Req() req: Request,
+    @CurrentUser('id') userId: string,
+  ) {
+    const data = await this.learningStreakService.getOverview(userId);
     return ApiResponse.success(data, 'OK', HttpStatus.OK, req.url);
   }
 
