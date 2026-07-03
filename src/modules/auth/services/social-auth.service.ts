@@ -1,5 +1,5 @@
 // src/auth/services/social-auth.service.ts
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
@@ -30,6 +30,7 @@ interface SocialProfile {
 
 @Injectable()
 export class SocialAuthService {
+  private readonly logger = new Logger(SocialAuthService.name);
   private readonly googleClient: OAuth2Client;
 
   constructor(
@@ -212,9 +213,15 @@ export class SocialAuthService {
   private async recordLearningStreak(userId: string): Promise<void> {
     try {
       await this.learningStreakService.recordDailyLogin(userId);
-    } catch {
-      // Ranking must not block authentication.
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record learning streak for user ${userId}: ${this.formatErrorMessage(error)}`,
+      );
     }
+  }
+
+  private formatErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 
   private getLocalDateKey(date: Date): string {
