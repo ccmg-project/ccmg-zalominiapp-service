@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { User, UserDocument } from 'src/modules/user/schemas/user.schema';
+import { User, UserDocument } from 'src/modules/users/schemas/user.schema';
 import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
 import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
 import {
@@ -25,7 +25,7 @@ import { UpdateRoleRequestDto } from '../dto/update-role.request.dto';
 import { PermissionRepository } from '../repositories/permission.repository';
 import { RolePermissionRepository } from '../repositories/role-permission.repository';
 import { AccessCacheService } from './access-cache.service';
-import { AccessControlService } from './access-control.service';
+import { AccessControlService, EffectivePermissions } from './access-control.service';
 
 @Injectable()
 export class AdminAccessService {
@@ -92,7 +92,18 @@ export class AdminAccessService {
     const role = await this.getRoleOrThrow(roleId);
     this.ensureMutableRole(role);
 
+    let newName = role.name;
+    if (dto.name) {
+      const trimmedName = dto.name.trim().toLowerCase();
+      if (trimmedName !== role.name) {
+        const existed = await this.roleRepository.findByName(trimmedName);
+        if (existed) throw new ConflictException('Role name already exists.');
+        newName = trimmedName;
+      }
+    }
+
     const updated = await this.roleRepository.updateRole(roleId, {
+      name: newName,
       description: dto.description?.trim(),
       isActive: dto.isActive,
     });
@@ -125,9 +136,8 @@ export class AdminAccessService {
     // Cho phép thay đổi quyền của role hệ thống, ngoại trừ admin
     this.ensureMutableRole(role, true);
 
-    const permissionKeys = dto.permissionKeys.map((key) =>
-      key.trim().toLowerCase(),
-    );
+    const rawKeys = dto.permissionKeys.map((key) => key.trim().toLowerCase());
+    const permissionKeys = [...new Set(rawKeys)];
     this.ensureUserRoleDoesNotManageAccess(role.name, permissionKeys);
 
     const unknownKeys = permissionKeys.filter(
@@ -192,7 +202,10 @@ export class AdminAccessService {
   async getUserEffectivePermissions(userId: string) {
     await this.ensureUserExists(userId);
     await this.accessCache.invalidateUser(userId);
-    return this.accessControlService.getEffectivePermissions(userId);
+    const effective = await this.accessControlService.getEffectivePermissions(userId);
+    
+    const permissionKeys = new Set(effective.permissions);
+    return PERMISSION_REGISTRY.filter((p) => permissionKeys.has(p.key));
   }
 
   async getRolePermissions(roleId: string) {

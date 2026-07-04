@@ -21,7 +21,7 @@ import {
   ApiBadRequestResponse,
 } from '@nestjs/swagger';
 
-import { UserService } from '../user/user.service';
+import { UserService } from '../users/user.service';
 import { RegisterRequestDto } from './dto/request/register.request.dto';
 import { LoginRequestDto } from './dto/request/login.request.dto';
 import { ZaloLoginRequestDto } from './dto/request/zalo-login.request.dto';

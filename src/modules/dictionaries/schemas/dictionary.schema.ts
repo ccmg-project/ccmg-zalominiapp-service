@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
-import { QuestionLanguage } from '../../question/schemas/question.schema';
+import { QuestionLanguage } from '../../questions/schemas/question.schema';
 
 @Schema({ _id: false })
 export class DictionaryTranslation {

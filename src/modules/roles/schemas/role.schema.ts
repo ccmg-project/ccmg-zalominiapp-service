@@ -4,7 +4,7 @@ import { Document } from 'mongoose';
 
 export type RoleDocument = Role & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'roles' })
 export class Role {
   @Prop({ required: true, unique: true, trim: true, lowercase: true })
   name: string; // e.g. 'admin', 'user'

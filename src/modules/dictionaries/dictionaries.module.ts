@@ -4,7 +4,7 @@ import { DictionaryController } from './dictionary.controller';
 import { DictionaryService } from './services/dictionary.service';
 import { DictionaryRepository } from './repositories/dictionary.repository';
 import { Dictionary, DictionarySchema } from './schemas/dictionary.schema';
-import { Question, QuestionSchema } from '../question/schemas/question.schema';
+import { Question, QuestionSchema } from '../questions/schemas/question.schema';
 import { Essay, EssaySchema } from '../essays/schemas/essay.schema';
 import { DictionaryAnnotationService } from './services/dictionary-annotation.service';
 import { DictionaryAnnotationProcessorService } from './services/dictionary-annotation-processor.service';

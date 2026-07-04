@@ -4,7 +4,7 @@ import { WrongQuestionsService } from './services/wrong-questions.service';
 import { WrongQuestionsController } from './wrong-questions.controller';
 import { WrongQuestion, WrongQuestionSchema } from './schemas/wrong-question.schema';
 import { WrongQuestionRepository } from './repositories/wrong-question.repository';
-import { QuestionModule } from '../question/question.module';
+import { QuestionModule } from '../questions/question.module';
 import { AuthModule } from '../auth/auth.module';
 import { ExamHistory, ExamHistorySchema } from '../exams/schemas/exam-history.schema';
 

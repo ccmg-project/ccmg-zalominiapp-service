@@ -3,7 +3,7 @@ import { Document, Types } from 'mongoose';
 
 export type RolePermissionDocument = RolePermission & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'role_permissions' })
 export class RolePermission {
   @Prop({ type: Types.ObjectId, ref: 'Role', required: true })
   roleId: Types.ObjectId;

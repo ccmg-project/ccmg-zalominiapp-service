@@ -3,12 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
-import { UserRepository } from 'src/modules/user/repositories/user.repository';
+import { UserRepository } from 'src/modules/users/repositories/user.repository';
 import {
   AuthProvider,
   UserDocument,
   UserStatus,
-} from 'src/modules/user/schemas/user.schema';
+} from 'src/modules/users/schemas/user.schema';
 import { TokenPair } from '../interfaces/auth.interface';
 import {
   AccessJwtPayload,

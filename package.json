@@ -33,7 +33,9 @@
     "db:migrate-questions-multilingual:cleanup": "ts-node -r tsconfig-paths/register scripts/migrate-questions-multilingual.ts --apply --cleanup-legacy",
     "db:migrate-dictionary-multilingual": "ts-node -r tsconfig-paths/register scripts/migrate-dictionary-multilingual.ts",
     "db:migrate-dictionary-multilingual:apply": "ts-node -r tsconfig-paths/register scripts/migrate-dictionary-multilingual.ts --apply",
-    "db:migrate-dictionary-multilingual:cleanup": "ts-node -r tsconfig-paths/register scripts/migrate-dictionary-multilingual.ts --apply --cleanup-legacy"
+    "db:migrate-dictionary-multilingual:cleanup": "ts-node -r tsconfig-paths/register scripts/migrate-dictionary-multilingual.ts --apply --cleanup-legacy",
+    "db:migrate-collection-names": "ts-node -r tsconfig-paths/register scripts/migrate-collection-names-snake-case.ts",
+    "db:migrate-collection-names:apply": "ts-node -r tsconfig-paths/register scripts/migrate-collection-names-snake-case.ts --apply"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1042.0",

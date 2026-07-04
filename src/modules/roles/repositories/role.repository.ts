@@ -67,7 +67,7 @@ export class RoleRepository {
 
   async updateRole(
     id: string,
-    data: Partial<Pick<Role, 'description' | 'isActive'>>,
+    data: Partial<Pick<Role, 'name' | 'description' | 'isActive'>>,
   ) {
     return this.roleModel.findByIdAndUpdate(id, { $set: data }, { new: true });
   }

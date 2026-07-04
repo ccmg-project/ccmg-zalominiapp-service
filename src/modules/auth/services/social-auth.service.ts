@@ -1,22 +1,25 @@
 // src/auth/services/social-auth.service.ts
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import appleSignin from 'apple-signin-auth';
 import { firstValueFrom } from 'rxjs';
 
-import { UserRepository } from '../../user/repositories/user.repository';
+import { UserRepository } from '../../users/repositories/user.repository';
 import {
   SocialLoginRequestDto,
   SocialProvider,
 } from '../dto/request/social-login.request.dto';
-import { AuthProvider } from '../../user/schemas/user.schema';
-import { mapToUserDto } from '../../user/mappers/user.mapper';
+import { AuthProvider } from '../../users/schemas/user.schema';
+import { mapToUserDto } from '../../users/mappers/user.mapper';
 import { AuthResponse } from '../interfaces/auth.interface';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
 import { getUserTokenOptions } from '../constants/auth-token.constants';
+import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { LearningStreakService } from 'src/modules/ranking/services/learning-streak.service';
+import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 interface SocialProfile {
   providerId: string;
@@ -27,6 +30,7 @@ interface SocialProfile {
 
 @Injectable()
 export class SocialAuthService {
+  private readonly logger = new Logger(SocialAuthService.name);
   private readonly googleClient: OAuth2Client;
 
   constructor(
@@ -35,6 +39,8 @@ export class SocialAuthService {
     private readonly authRoleService: AuthRoleService,
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
+    private readonly rankingService: RankingService,
+    private readonly learningStreakService: LearningStreakService,
   ) {
     this.googleClient = new OAuth2Client(
       this.configService.get<string>('auth.social.googleClientId'),
@@ -185,6 +191,43 @@ export class SocialAuthService {
       user,
       getUserTokenOptions(this.configService),
     );
+    await this.awardDailyLogin(user._id.toString());
+    await this.recordLearningStreak(user._id.toString());
     return { user: mapToUserDto(user), tokens };
+  }
+
+  private async awardDailyLogin(userId: string): Promise<void> {
+    const dayKey = this.getLocalDateKey(new Date());
+    try {
+      await this.rankingService.awardPoints({
+        userId,
+        eventType: RankingEventType.DAILY_LOGIN,
+        sourceId: dayKey,
+        idempotencyKey: `daily_login:${userId}:${dayKey}`,
+      });
+    } catch {
+      // Ranking must not block authentication.
+    }
+  }
+
+  private async recordLearningStreak(userId: string): Promise<void> {
+    try {
+      await this.learningStreakService.recordDailyLogin(userId);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record learning streak for user ${userId}: ${this.formatErrorMessage(error)}`,
+      );
+    }
+  }
+
+  private formatErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  private getLocalDateKey(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

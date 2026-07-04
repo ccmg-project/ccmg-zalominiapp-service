@@ -3,26 +3,57 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 
-jest.mock('src/modules/question/services/question.service', () => ({
+jest.mock('src/modules/questions/services/question.service', () => ({
   QuestionService: class QuestionService {},
 }));
 
 import { ExamHistory } from '../../exams/schemas/exam-history.schema';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { ExamScoringService } from '../../exams/services/exam-scoring.service';
-import { Question } from '../../question/schemas/question.schema';
-import { QuestionService } from '../../question/services/question.service';
+import { Question } from '../../questions/schemas/question.schema';
+import { QuestionService } from '../../questions/services/question.service';
+import { RankingEventType } from '../../ranking/interfaces/ranking.interface';
+import { RankingService } from '../../ranking/services/ranking.service';
 import { WrongQuestionsService } from '../../wrong-questions/services/wrong-questions.service';
 import { CustomExam } from '../schemas/custom-exam.schema';
 import { CustomExamService } from './custom-exam.service';
 
+type QuestionAggregateStage = {
+  $sample?: {
+    size?: number;
+  };
+};
+
+type QueryMock<T> = {
+  exec: jest.Mock<Promise<T>, []>;
+};
+
+type QuestionModelMock = {
+  aggregate: jest.Mock<
+    QueryMock<{ _id: Types.ObjectId }[]>,
+    [QuestionAggregateStage[]]
+  >;
+  find: jest.Mock<QueryMock<unknown[]>, []>;
+};
+
+type CustomExamModelMock = jest.Mock & {
+  exists: jest.Mock<QueryMock<unknown | null>, [Record<string, unknown>]>;
+  findOne: jest.Mock;
+  findOneAndDelete: jest.Mock;
+  deleteOne: jest.Mock<
+    QueryMock<{ deletedCount: number }>,
+    [Record<string, unknown>]
+  >;
+};
+
 describe('CustomExamService', () => {
   let service: CustomExamService;
-  let questionModel: any;
+  let questionModel: QuestionModelMock;
   let examHistoryModel: jest.Mock;
-  let customExamModel: any;
+  let customExamModel: CustomExamModelMock;
   let examScoringService: { scoreSubmission: jest.Mock };
   let wrongQuestionsService: { addWrongQuestions: jest.Mock };
+  let rankingService: { awardPoints: jest.Mock };
 
   function mockQuestionFind(ids: Types.ObjectId[]) {
     questionModel.find.mockImplementation(() => ({
@@ -48,7 +79,7 @@ describe('CustomExamService', () => {
         ...payload,
         _id: new Types.ObjectId(),
       }),
-    }));
+    })) as CustomExamModelMock;
     customExamModel.exists = jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue(null),
     });
@@ -62,6 +93,9 @@ describe('CustomExamService', () => {
     };
     wrongQuestionsService = {
       addWrongQuestions: jest.fn(),
+    };
+    rankingService = {
+      awardPoints: jest.fn().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -93,6 +127,10 @@ describe('CustomExamService', () => {
           provide: WrongQuestionsService,
           useValue: wrongQuestionsService,
         },
+        {
+          provide: RankingService,
+          useValue: rankingService,
+        },
       ],
     }).compile();
 
@@ -113,7 +151,7 @@ describe('CustomExamService', () => {
     const selectedIds: Types.ObjectId[] = [];
     let callCount = 0;
 
-    questionModel.aggregate.mockImplementation((pipeline: any[]) => {
+    questionModel.aggregate.mockImplementation((pipeline) => {
       callCount++;
       const sampleStage = pipeline.find((stage) => stage.$sample);
       const size = sampleStage?.$sample?.size || 1;
@@ -186,7 +224,7 @@ describe('CustomExamService', () => {
     const selectedIds: Types.ObjectId[] = [];
     let callCount = 0;
 
-    questionModel.aggregate.mockImplementation((pipeline: any[]) => {
+    questionModel.aggregate.mockImplementation((pipeline) => {
       callCount++;
       const sampleStage = pipeline.find((stage) => stage.$sample);
       const size = sampleStage?.$sample?.size || 20;

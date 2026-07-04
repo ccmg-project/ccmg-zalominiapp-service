@@ -37,12 +37,23 @@ async function main() {
     log.ok('Kết nối thành công.');
 
     // 1. Định nghĩa Model (Inline để tránh phụ thuộc vào source code chính)
-    const RoleModel = mongoose.models.Role || model('Role', new Schema({ name: String }));
-    const UserRoleModel = mongoose.models.UserRole || model('UserRole', new Schema({
-      userId: { type: mongoose.Schema.Types.ObjectId },
-      roleId: { type: mongoose.Schema.Types.ObjectId },
-    }, { timestamps: true }));
-    const UserModel = mongoose.models.User || model('User', new Schema({}));
+    const RoleModel =
+      mongoose.models.Role || model('Role', new Schema({ name: String }), 'roles');
+    const UserRoleModel =
+      mongoose.models.UserRole ||
+      model(
+        'UserRole',
+        new Schema(
+          {
+            userId: { type: mongoose.Schema.Types.ObjectId },
+            roleId: { type: mongoose.Schema.Types.ObjectId },
+          },
+          { timestamps: true },
+        ),
+        'user_roles',
+      );
+    const UserModel =
+      mongoose.models.User || model('User', new Schema({}), 'users');
 
     // 2. Tìm role "user"
     log.info('Đang tìm role "user"...');

@@ -20,9 +20,9 @@ export class DictionaryTranslationDto {
     maxLength: 500,
   })
   @Transform(({ value }) => normalizeQuestionContent(value))
-  @IsString()
-  @MinLength(1)
-  @MaxLength(500)
+  @IsString({ message: 'Thuật ngữ phải là một chuỗi ký tự.' })
+  @MinLength(1, { message: 'Thuật ngữ không được để trống.' })
+  @MaxLength(500, { message: 'Thuật ngữ không được vượt quá 500 ký tự.' })
   term: string;
 
   @ApiProperty({
@@ -30,34 +30,41 @@ export class DictionaryTranslationDto {
     maxLength: 10000,
   })
   @Transform(({ value }) => normalizeMultilineContent(value))
-  @IsString()
-  @MinLength(1)
-  @MaxLength(10000)
+  @IsString({ message: 'Định nghĩa phải là một chuỗi ký tự.' })
+  @MinLength(1, { message: 'Định nghĩa không được để trống.' })
+  @MaxLength(10000, { message: 'Định nghĩa không được vượt quá 10000 ký tự.' })
   definition: string;
+}
+
+export class DictionaryTranslationsDto {
+  @ApiPropertyOptional({ description: 'Bản dịch Tiếng Việt', type: () => DictionaryTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DictionaryTranslationDto)
+  vi?: DictionaryTranslationDto;
+
+  @ApiPropertyOptional({ description: 'Bản dịch Tiếng Anh', type: () => DictionaryTranslationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DictionaryTranslationDto)
+  en?: DictionaryTranslationDto;
 }
 
 export class CreateDictionaryRequestDto {
   @ApiProperty({
     description: 'Các bản dịch của thuật ngữ theo ngôn ngữ (vi, en...).',
-    type: 'object',
-    additionalProperties: {
-      type: 'object',
-      properties: {
-        term: { type: 'string' },
-        definition: { type: 'string' },
-      },
-    },
+    type: DictionaryTranslationsDto,
   })
-  @IsObject()
-  @ValidateNested({ each: true })
-  @Type(() => DictionaryTranslationDto)
-  translations: Record<string, DictionaryTranslationDto>;
+  @IsObject({ message: 'Danh sách bản dịch phải là một đối tượng.' })
+  @ValidateNested()
+  @Type(() => DictionaryTranslationsDto)
+  translations: DictionaryTranslationsDto;
 
   @ApiPropertyOptional({
     description: 'Tự động quét và gắn chú thích vào question/essay.',
     default: false,
   })
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean({ message: 'Trạng thái tự động gắn chú thích phải là kiểu boolean.' })
   autoAnnotateEnabled?: boolean = false;
 }

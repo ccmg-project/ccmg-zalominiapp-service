@@ -17,7 +17,7 @@ const ExamHistorySchema = new Schema({
     questionId: { type: Schema.Types.ObjectId, ref: 'Question' },
     isCorrect: Boolean
   }]
-}, { collection: 'examhistories' }); // Ensure it matches the DB collection name
+}, { collection: 'exam_histories' }); // Ensure it matches the DB collection name
 
 const WrongQuestionSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
@@ -25,7 +25,7 @@ const WrongQuestionSchema = new Schema({
   originalExamId: { type: Schema.Types.ObjectId, ref: 'Exam' },
   status: { type: String, default: 'PENDING', index: true },
   attempts: { type: Number, default: 0 }
-}, { timestamps: true });
+}, { timestamps: true, collection: 'wrong_questions' });
 WrongQuestionSchema.index({ userId: 1, questionId: 1 }, { unique: true });
 
 const ExamHistoryModel = model('ExamHistory', ExamHistorySchema);

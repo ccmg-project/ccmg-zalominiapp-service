@@ -4,7 +4,7 @@ import { ExamCategory, ExamStatus } from '../../exams/schemas/exam.schema';
 
 export type CustomExamDocument = CustomExam & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'custom_exams' })
 export class CustomExam {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   userId: Types.ObjectId;

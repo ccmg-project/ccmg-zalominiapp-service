@@ -4,7 +4,7 @@ import { ExamCategory } from '../../exams/schemas/exam.schema';
 
 export type LessonDocument = Lesson & Document;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'lessons' })
 export class Lesson {
   @Prop({ required: true, trim: true })
   lessonName: string;

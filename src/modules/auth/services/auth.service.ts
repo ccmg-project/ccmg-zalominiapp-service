@@ -3,9 +3,10 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { UserRepository } from 'src/modules/user/repositories/user.repository';
+import { UserRepository } from 'src/modules/users/repositories/user.repository';
 import { ZaloService } from './zalo.service';
 import { RegisterRequestDto } from '../dto/request/register.request.dto';
 import { AuthResponse, TokenPair } from '../interfaces/auth.interface';
@@ -13,14 +14,19 @@ import { LoginRequestDto } from '../dto/request/login.request.dto';
 import { ZaloLoginRequestDto } from '../dto/request/zalo-login.request.dto';
 import { RefreshTokenRequestDto } from '../dto/request/refresh-token.request.dto';
 import * as bcrypt from 'bcrypt';
-import { mapToUserDto } from 'src/modules/user/mappers/user.mapper';
+import { mapToUserDto } from 'src/modules/users/mappers/user.mapper';
 import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
 import { getUserTokenOptions } from '../constants/auth-token.constants';
+import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
+import { LearningStreakService } from 'src/modules/ranking/services/learning-streak.service';
+import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly userRepository: UserRepository,
     private readonly authTokenService: AuthTokenService,
@@ -28,6 +34,8 @@ export class AuthService {
     private readonly accessTokenBlacklist: AccessTokenBlacklistService,
     private readonly zaloService: ZaloService,
     private readonly configService: ConfigService,
+    private readonly rankingService: RankingService,
+    private readonly learningStreakService: LearningStreakService,
   ) {}
 
   // ── Email/Password Auth ─────────────────────────────────────────────────
@@ -75,6 +83,9 @@ export class AuthService {
       this.getUserTokenOptions(),
     );
 
+    await this.awardDailyLogin(user._id.toString());
+    await this.recordLearningStreak(user._id.toString());
+
     return {
       user: mapToUserDto(user),
       tokens,
@@ -120,6 +131,8 @@ export class AuthService {
       user,
       this.getUserTokenOptions(),
     );
+    await this.awardDailyLogin(user._id.toString());
+    await this.recordLearningStreak(user._id.toString());
     return { user: mapToUserDto(user), tokens };
   }
 
@@ -152,5 +165,40 @@ export class AuthService {
 
   private getUserTokenOptions() {
     return getUserTokenOptions(this.configService);
+  }
+
+  private async awardDailyLogin(userId: string): Promise<void> {
+    const dayKey = this.getLocalDateKey(new Date());
+    try {
+      await this.rankingService.awardPoints({
+        userId,
+        eventType: RankingEventType.DAILY_LOGIN,
+        sourceId: dayKey,
+        idempotencyKey: `daily_login:${userId}:${dayKey}`,
+      });
+    } catch {
+      // Ranking must not block authentication.
+    }
+  }
+
+  private async recordLearningStreak(userId: string): Promise<void> {
+    try {
+      await this.learningStreakService.recordDailyLogin(userId);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to record learning streak for user ${userId}: ${this.formatErrorMessage(error)}`,
+      );
+    }
+  }
+
+  private formatErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  private getLocalDateKey(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

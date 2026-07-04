@@ -17,10 +17,10 @@ const CRUD_RESOURCES = [
   'dictionaries',
   'essays',
   'exams',
-  'flashcards',
   'lessons',
   'permissions',
   'questions',
+  'ranking',
   'registration',
   'roles',
   'storage',
@@ -35,6 +35,8 @@ const SPECIAL_PERMISSIONS = [
   ['read', 'admin-exam-histories', 'exams'],
   ['read', 'approval', 'approval'],
   ['update', 'approval', 'approval'],
+  ['read', 'ranking-config', 'ranking'],
+  ['update', 'ranking-config', 'ranking'],
 ] as const;
 
 function buildPermission(

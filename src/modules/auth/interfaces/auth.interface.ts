@@ -3,7 +3,7 @@ import {
   Gender,
   AuthProvider,
   UserStatus,
-} from '../../user/schemas/user.schema';
+} from '../../users/schemas/user.schema';
 import type { RoleCode } from './jwt-payload.interface';
 
 export interface UserDto {

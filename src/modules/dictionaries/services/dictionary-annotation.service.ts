@@ -17,7 +17,7 @@ import { Essay, EssayDocument } from '../../essays/schemas/essay.schema';
 import {
   Question,
   QuestionDocument,
-} from '../../question/schemas/question.schema';
+} from '../../questions/schemas/question.schema';
 import { Dictionary, DictionaryDocument } from '../schemas/dictionary.schema';
 import {
   DictionaryAnnotationItem,

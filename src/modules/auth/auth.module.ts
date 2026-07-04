@@ -10,7 +10,7 @@ import { AuthController } from './auth.controller';
 import { ZaloService } from './services/zalo.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
-import { UserModule } from '../user/user.module'; // ← UserRepository từ đây
+import { UserModule } from '../users/user.module'; // ← UserRepository từ đây
 import { NotificationModule } from '../notifications/notification.module';
 import { Role, RoleSchema } from '../roles/schemas/role.schema';
 import {
@@ -28,6 +28,7 @@ import { AuthService } from './services/auth.service';
 import { SocialAuthService } from './services/social-auth.service';
 import { AuthTokenService } from './services/auth-token.service';
 import { AuthRoleService } from './services/auth-role.service';
+import { RankingModule } from '../ranking/ranking.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { AuthRoleService } from './services/auth-role.service';
     PermissionModule,
     RolesModule,
     UserRoleModule,
+    RankingModule,
   ],
   providers: [
     AuthService,

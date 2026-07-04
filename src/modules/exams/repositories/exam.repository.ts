@@ -150,7 +150,7 @@ export class ExamRepository {
     }
 
     const history = await this.examModel.db
-      .collection('examhistories')
+      .collection('exam_histories')
       .findOne(query);
     if (!history) return [];
 

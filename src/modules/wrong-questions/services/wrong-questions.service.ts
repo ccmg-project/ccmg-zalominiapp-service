@@ -7,7 +7,7 @@ import {
   QuestionSnapshot,
 } from 'src/modules/exams/schemas/exam-history.schema';
 import { WrongQuestion } from 'src/modules/wrong-questions/schemas/wrong-question.schema';
-import { Question } from 'src/modules/question/schemas/question.schema';
+import { Question } from 'src/modules/questions/schemas/question.schema';
 import {
   Injectable,
   BadRequestException,
@@ -15,7 +15,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
-import { QuestionService } from 'src/modules/question/services/question.service';
+import { QuestionService } from 'src/modules/questions/services/question.service';
 
 @Injectable()
 export class WrongQuestionsService {

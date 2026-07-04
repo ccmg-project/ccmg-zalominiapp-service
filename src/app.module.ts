@@ -1,58 +1,89 @@
-import { CoursesModule } from './modules/courses/courses.module';
-import { TopicsModule } from './modules/topics/topics.module';
-import { LessonsModule } from './modules/lessons/lessons.module';
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { MongooseModule } from '@nestjs/mongoose';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
 import { appConfigs } from './config';
-import { AuthModule } from './modules/auth/auth.module';
-import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
-import { ScheduleModule } from '@nestjs/schedule';
-import { NotificationModule } from './modules/notifications/notification.module';
-import { QuestionModule } from './modules/question/question.module';
-import { ExamsModule } from './modules/exams/exams.module';
-import { EssayModule } from './modules/essays/essay.module';
-import { AnnouncementModule } from './modules/announcements/announcement.module';
-import { DictionariesModule } from './modules/dictionaries/dictionaries.module';
-import { FlashcardModule } from './modules/flashcards/flashcard.module';
-import { RolesModule } from './modules/roles/roles.module';
-import { UserRoleModule } from './modules/user-roles/user-role.module';
-import { PermissionModule } from './modules/permissions/permission.module';
-import { UserModule } from './modules/user/user.module';
-import { WrongQuestionsModule } from './modules/wrong-questions/wrong-questions.module';
-import { BookmarksModule } from './modules/bookmarks/bookmarks.module';
-import { StorageModule } from './common/storage/storage.module';
-import { RegistrationModule } from './modules/registration/registration.module';
-import { BannersModule } from './modules/banners/banners.module';
-import { VideoAdsModule } from './modules/video-ads/video-ads.module';
-import { TtsAbbreviationsModule } from './modules/tts-abbreviations/tts-abbreviations.module';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { CommonJobsModule } from './common/jobs/common-jobs.module';
 import { LoggerModule } from './common/logger/logger.module';
-import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { MonitoringModule } from './common/monitoring/monitoring.module';
-import { CustomExamsModule } from './modules/custom-exams/custom-exams.module';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { CommonSecurityModule } from './common/security/common-security.module';
 import { SecurityThrottlerGuard } from './common/security/security-throttler.guard';
-import { CommonJobsModule } from './common/jobs/common-jobs.module';
+import { StorageModule } from './common/storage/storage.module';
+import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
+import { AnnouncementModule } from './modules/announcements/announcement.module';
 import { ApprovalModule } from './modules/approval/approval.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BannersModule } from './modules/banners/banners.module';
+import { BookmarksModule } from './modules/bookmarks/bookmarks.module';
+import { CoursesModule } from './modules/courses/courses.module';
+import { CustomExamsModule } from './modules/custom-exams/custom-exams.module';
+import { DictionariesModule } from './modules/dictionaries/dictionaries.module';
+import { EssayModule } from './modules/essays/essay.module';
+import { ExamsModule } from './modules/exams/exams.module';
+import { LessonsModule } from './modules/lessons/lessons.module';
+import { NotificationModule } from './modules/notifications/notification.module';
+import { PermissionModule } from './modules/permissions/permission.module';
+import { QuestionModule } from './modules/questions/question.module';
+import { RankingModule } from './modules/ranking/ranking.module';
+import { RegistrationModule } from './modules/registration/registration.module';
+import { RolesModule } from './modules/roles/roles.module';
+import { TopicsModule } from './modules/topics/topics.module';
+import { TtsAbbreviationsModule } from './modules/tts-abbreviations/tts-abbreviations.module';
+import { UserRoleModule } from './modules/user-roles/user-role.module';
+import { UserModule } from './modules/users/user.module';
+import { VideoAdsModule } from './modules/video-ads/video-ads.module';
+import { WrongQuestionsModule } from './modules/wrong-questions/wrong-questions.module';
 
 @Module({
   imports: [
+    AdminAuthModule,
+    AnnouncementModule,
+    ApprovalModule,
+    AuthModule,
+    BannersModule,
+    BookmarksModule,
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 60000,
+    }),
+    CommonJobsModule,
+    CommonSecurityModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
       cache: true,
       load: appConfigs,
     }),
-    CacheModule.register({
-      isGlobal: true,
-      ttl: 60000,
+    CoursesModule,
+    CustomExamsModule,
+    DictionariesModule,
+    EssayModule,
+    ExamsModule,
+    LessonsModule,
+    LoggerModule.forRoot(),
+    MonitoringModule,
+    MongooseModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        uri: configService.get<string>('database.runtime.uri'),
+      }),
+      inject: [ConfigService],
     }),
+    NotificationModule,
+    PermissionModule,
+    QuestionModule,
+    RankingModule,
+    RegistrationModule,
+    RolesModule,
+    ScheduleModule.forRoot(),
+    StorageModule,
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -63,44 +94,12 @@ import { ApprovalModule } from './modules/approval/approval.module';
         },
       ],
     }),
-
-    MongooseModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('database.runtime.uri'),
-      }),
-      inject: [ConfigService],
-    }),
-    LoggerModule.forRoot(),
-    CommonSecurityModule,
-    CommonJobsModule,
-    ApprovalModule,
-    MonitoringModule,
-    ScheduleModule.forRoot(),
-    CoursesModule,
     TopicsModule,
-    LessonsModule,
-    AuthModule,
-    AdminAuthModule,
-    UserModule,
-    NotificationModule,
-    QuestionModule,
-    ExamsModule,
-    EssayModule,
-    AnnouncementModule,
-    DictionariesModule,
-    FlashcardModule,
-    RolesModule,
-    UserRoleModule,
-    PermissionModule,
-    WrongQuestionsModule,
-    BookmarksModule,
-    StorageModule,
-    RegistrationModule,
-    BannersModule,
-    VideoAdsModule,
     TtsAbbreviationsModule,
-    CustomExamsModule,
+    UserModule,
+    UserRoleModule,
+    VideoAdsModule,
+    WrongQuestionsModule,
   ],
   controllers: [AppController],
   providers: [
