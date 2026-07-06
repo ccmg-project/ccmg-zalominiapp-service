@@ -1,5 +1,4 @@
 import { BadRequestException } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 
@@ -7,87 +6,59 @@ jest.mock('src/modules/questions/services/question.service', () => ({
   QuestionService: class QuestionService {},
 }));
 
-import { ExamHistory } from '../../exams/schemas/exam-history.schema';
 import { ExamCategory } from '../../exams/schemas/exam.schema';
 import { ExamScoringService } from '../../exams/services/exam-scoring.service';
-import { Question } from '../../questions/schemas/question.schema';
+import { QuestionLanguage } from '../../questions/schemas/question.schema';
 import { QuestionService } from '../../questions/services/question.service';
-import { RankingEventType } from '../../ranking/interfaces/ranking.interface';
 import { RankingService } from '../../ranking/services/ranking.service';
 import { WrongQuestionsService } from '../../wrong-questions/services/wrong-questions.service';
-import { CustomExam } from '../schemas/custom-exam.schema';
+import { CustomExamRepository } from '../repositories/custom-exam.repository';
 import { CustomExamService } from './custom-exam.service';
 
-type QuestionAggregateStage = {
-  $sample?: {
-    size?: number;
-  };
-};
-
-type QueryMock<T> = {
-  exec: jest.Mock<Promise<T>, []>;
-};
-
-type QuestionModelMock = {
-  aggregate: jest.Mock<
-    QueryMock<{ _id: Types.ObjectId }[]>,
-    [QuestionAggregateStage[]]
-  >;
-  find: jest.Mock<QueryMock<unknown[]>, []>;
-};
-
-type CustomExamModelMock = jest.Mock & {
-  exists: jest.Mock<QueryMock<unknown | null>, [Record<string, unknown>]>;
-  findOne: jest.Mock;
-  findOneAndDelete: jest.Mock;
-  deleteOne: jest.Mock<
-    QueryMock<{ deletedCount: number }>,
-    [Record<string, unknown>]
-  >;
+type CustomExamRepositoryMock = {
+  existsByUserId: jest.Mock;
+  createCustomExam: jest.Mock;
+  pickRandomActiveQuestionIdsByTopics: jest.Mock;
+  findQuestionsByIds: jest.Mock;
+  findByUserId: jest.Mock;
+  findActiveQuestionTopicsByIds: jest.Mock;
+  createExamHistory: jest.Mock;
+  deleteByIdAndUserId: jest.Mock;
+  deleteByUserId: jest.Mock;
 };
 
 describe('CustomExamService', () => {
   let service: CustomExamService;
-  let questionModel: QuestionModelMock;
-  let examHistoryModel: jest.Mock;
-  let customExamModel: CustomExamModelMock;
+  let customExamRepository: CustomExamRepositoryMock;
   let examScoringService: { scoreSubmission: jest.Mock };
   let wrongQuestionsService: { addWrongQuestions: jest.Mock };
   let rankingService: { awardPoints: jest.Mock };
 
-  function mockQuestionFind(ids: Types.ObjectId[]) {
-    questionModel.find.mockImplementation(() => ({
-      exec: jest.fn().mockResolvedValue(
+  function mockQuestionFind() {
+    customExamRepository.findQuestionsByIds.mockImplementation(
+      async (ids: Types.ObjectId[]) =>
         ids.map((id) => ({
           _id: id,
           toObject: () => ({ _id: id, id: id.toString(), options: [] }),
         })),
-      ),
-    }));
+    );
   }
 
   beforeEach(async () => {
-    questionModel = {
-      aggregate: jest.fn(),
-      find: jest.fn(),
-    };
-    examHistoryModel = jest.fn();
-    customExamModel = jest.fn().mockImplementation((payload) => ({
-      ...payload,
-      _id: new Types.ObjectId(),
-      save: jest.fn().mockResolvedValue({
+    customExamRepository = {
+      existsByUserId: jest.fn().mockResolvedValue(false),
+      createCustomExam: jest.fn().mockImplementation(async (payload) => ({
         ...payload,
         _id: new Types.ObjectId(),
-      }),
-    })) as CustomExamModelMock;
-    customExamModel.exists = jest.fn().mockReturnValue({
-      exec: jest.fn().mockResolvedValue(null),
-    });
-    customExamModel.findOne = jest.fn();
-    customExamModel.findOneAndDelete = jest.fn();
-    customExamModel.deleteOne = jest.fn().mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ deletedCount: 1 }),
-    });
+      })),
+      pickRandomActiveQuestionIdsByTopics: jest.fn(),
+      findQuestionsByIds: jest.fn(),
+      findByUserId: jest.fn(),
+      findActiveQuestionTopicsByIds: jest.fn(),
+      createExamHistory: jest.fn(),
+      deleteByIdAndUserId: jest.fn().mockResolvedValue(undefined),
+      deleteByUserId: jest.fn(),
+    };
     examScoringService = {
       scoreSubmission: jest.fn(),
     };
@@ -102,20 +73,12 @@ describe('CustomExamService', () => {
       providers: [
         CustomExamService,
         {
+          provide: CustomExamRepository,
+          useValue: customExamRepository,
+        },
+        {
           provide: ExamScoringService,
           useValue: examScoringService,
-        },
-        {
-          provide: getModelToken(Question.name),
-          useValue: questionModel,
-        },
-        {
-          provide: getModelToken(ExamHistory.name),
-          useValue: examHistoryModel,
-        },
-        {
-          provide: getModelToken(CustomExam.name),
-          useValue: customExamModel,
         },
         {
           provide: QuestionService,
@@ -151,25 +114,23 @@ describe('CustomExamService', () => {
     const selectedIds: Types.ObjectId[] = [];
     let callCount = 0;
 
-    questionModel.aggregate.mockImplementation((pipeline) => {
-      callCount++;
-      const sampleStage = pipeline.find((stage) => stage.$sample);
-      const size = sampleStage?.$sample?.size || 1;
-      const ids = Array.from({ length: size }, () => new Types.ObjectId());
-      selectedIds.push(...ids);
+    customExamRepository.pickRandomActiveQuestionIdsByTopics.mockImplementation(
+      (_category, _topicNumbers, count) => {
+        callCount++;
+        const ids = Array.from({ length: count }, () => new Types.ObjectId());
+        selectedIds.push(...ids);
 
-      return {
-        exec: jest.fn().mockResolvedValue(ids.map((_id) => ({ _id }))),
-      };
-    });
-    mockQuestionFind(selectedIds);
+        return Promise.resolve(ids);
+      },
+    );
+    mockQuestionFind();
 
     const result = await service.create(userId, dto);
 
-    expect(customExamModel.exists).toHaveBeenCalledWith({
-      userId: new Types.ObjectId(userId),
-    });
-    expect(customExamModel).toHaveBeenCalledWith(
+    expect(customExamRepository.existsByUserId).toHaveBeenCalledWith(
+      new Types.ObjectId(userId),
+    );
+    expect(customExamRepository.createCustomExam).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: new Types.ObjectId(userId),
         name: 'De thi Co So',
@@ -193,9 +154,9 @@ describe('CustomExamService', () => {
       category: ExamCategory.CO_SO,
     };
 
-    questionModel.aggregate.mockReturnValue({
-      exec: jest.fn().mockResolvedValue([]),
-    });
+    customExamRepository.pickRandomActiveQuestionIdsByTopics.mockResolvedValue(
+      [],
+    );
 
     await expect(service.create(userId, dto)).rejects.toThrow(
       BadRequestException,
@@ -204,9 +165,7 @@ describe('CustomExamService', () => {
 
   it('throws when user already has a custom exam', async () => {
     const userId = new Types.ObjectId().toHexString();
-    customExamModel.exists.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
-    });
+    customExamRepository.existsByUserId.mockResolvedValue(true);
 
     await expect(
       service.create(userId, {
@@ -224,22 +183,20 @@ describe('CustomExamService', () => {
     const selectedIds: Types.ObjectId[] = [];
     let callCount = 0;
 
-    questionModel.aggregate.mockImplementation((pipeline) => {
-      callCount++;
-      const sampleStage = pipeline.find((stage) => stage.$sample);
-      const size = sampleStage?.$sample?.size || 20;
-      const ids = Array.from({ length: size }, () => new Types.ObjectId());
-      selectedIds.push(...ids);
+    customExamRepository.pickRandomActiveQuestionIdsByTopics.mockImplementation(
+      (_category, _topicNumbers, count) => {
+        callCount++;
+        const ids = Array.from({ length: count }, () => new Types.ObjectId());
+        selectedIds.push(...ids);
 
-      return {
-        exec: jest.fn().mockResolvedValue(ids.map((_id) => ({ _id }))),
-      };
-    });
-    mockQuestionFind(selectedIds);
+        return Promise.resolve(ids);
+      },
+    );
+    mockQuestionFind();
 
     const result = await service.create(userId, dto);
 
-    expect(customExamModel).toHaveBeenCalledWith(
+    expect(customExamRepository.createCustomExam).toHaveBeenCalledWith(
       expect.objectContaining({
         name: expect.stringMatching(
           /^Bài thi tạo lúc \d{2}:\d{2} ngày \d{2}\/\d{2}\/\d{4}$/,
@@ -256,6 +213,31 @@ describe('CustomExamService', () => {
     expect(callCount).toBe(2);
   });
 
+  it('filters generated questions by requested language', async () => {
+    const userId = new Types.ObjectId().toHexString();
+    const dto = {
+      category: ExamCategory.CHUYEN_MON,
+    };
+    const selectedIds: Types.ObjectId[] = [];
+
+    customExamRepository.pickRandomActiveQuestionIdsByTopics.mockImplementation(
+      (_category, _topicNumbers, count) => {
+        const ids = Array.from({ length: count }, () => new Types.ObjectId());
+        selectedIds.push(...ids);
+
+        return Promise.resolve(ids);
+      },
+    );
+    mockQuestionFind();
+
+    await service.create(userId, dto, QuestionLanguage.EN);
+
+    for (const call of customExamRepository.pickRandomActiveQuestionIdsByTopics
+      .mock.calls) {
+      expect(call[4]).toBe(QuestionLanguage.EN);
+    }
+  });
+
   it('submits a custom exam directly into exam history', async () => {
     const userId = new Types.ObjectId().toHexString();
     const questionIds = Array.from({ length: 40 }, () =>
@@ -268,27 +250,19 @@ describe('CustomExamService', () => {
       examName: 'Custom session',
       save: jest.fn().mockResolvedValue(undefined),
     };
-    customExamModel.findOne.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({
-        _id: customExamId,
-        name: 'Custom session',
-        category: ExamCategory.CHUYEN_MON,
-        questionOrder: questionIds.map((id) => new Types.ObjectId(id)),
-      }),
+    customExamRepository.findByUserId.mockResolvedValue({
+      _id: customExamId,
+      name: 'Custom session',
+      category: ExamCategory.CHUYEN_MON,
+      questionOrder: questionIds.map((id) => new Types.ObjectId(id)),
     });
 
-    questionModel.find.mockReturnValue({
-      select: jest.fn().mockReturnValue({
-        lean: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(
-            questionIds.map((id, index) => ({
-              _id: new Types.ObjectId(id),
-              topicNumber: index < 20 ? 13 : 14,
-            })),
-          ),
-        }),
-      }),
-    });
+    customExamRepository.findActiveQuestionTopicsByIds.mockResolvedValue(
+      questionIds.map((id, index) => ({
+        _id: new Types.ObjectId(id),
+        topicNumber: index < 20 ? 13 : 14,
+      })),
+    );
     examScoringService.scoreSubmission.mockResolvedValue({
       score: 50,
       correctCount: 20,
@@ -308,7 +282,7 @@ describe('CustomExamService', () => {
       targetQuestionIds: questionIds.map((id) => new Types.ObjectId(id)),
       targetQuestionIdSet: new Set(questionIds),
     });
-    examHistoryModel.mockImplementation(() => savedHistory);
+    customExamRepository.createExamHistory.mockResolvedValue(savedHistory);
 
     const result = await service.submit(userId, {
       name: 'Custom session',
@@ -318,7 +292,7 @@ describe('CustomExamService', () => {
       timeTakenSeconds: 300,
     });
 
-    expect(examHistoryModel).toHaveBeenCalledWith(
+    expect(customExamRepository.createExamHistory).toHaveBeenCalledWith(
       expect.objectContaining({
         examId: customExamId,
         examName: 'Custom session',
@@ -327,12 +301,11 @@ describe('CustomExamService', () => {
         timeTakenSeconds: 300,
       }),
     );
-    expect(savedHistory.save).toHaveBeenCalled();
     expect(wrongQuestionsService.addWrongQuestions).toHaveBeenCalled();
-    expect(customExamModel.deleteOne).toHaveBeenCalledWith({
-      _id: customExamId,
-      userId: new Types.ObjectId(userId),
-    });
+    expect(customExamRepository.deleteByIdAndUserId).toHaveBeenCalledWith(
+      customExamId,
+      new Types.ObjectId(userId),
+    );
     expect(result).toEqual(
       expect.objectContaining({
         examId: customExamId.toString(),
