@@ -38,4 +38,4 @@ export class CustomExam {
 }
 
 export const CustomExamSchema = SchemaFactory.createForClass(CustomExam);
-CustomExamSchema.index({ userId: 1 }, { unique: true });
+CustomExamSchema.index({ userId: 1, category: 1 }, { unique: true });
