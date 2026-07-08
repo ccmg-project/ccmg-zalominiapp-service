@@ -208,7 +208,7 @@ export class CustomExamService {
       category,
     );
     if (!deleted) {
-      throw new NotFoundException('Khong tim thay de thi tuy chinh de xoa.');
+      throw new NotFoundException('Không tìm thấy đề thi tùy chỉnh để xóa.');
     }
 
     return { id: deleted._id.toString() };
