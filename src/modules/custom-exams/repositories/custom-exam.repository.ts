@@ -30,9 +30,12 @@ export class CustomExamRepository {
     private readonly examHistoryModel: Model<ExamHistoryDocument>,
   ) {}
 
-  async existsByUserId(userId: Types.ObjectId): Promise<boolean> {
+  async existsByUserIdAndCategory(
+    userId: Types.ObjectId,
+    category: ExamCategory,
+  ): Promise<boolean> {
     const existingCustomExam = await this.customExamModel
-      .exists({ userId })
+      .exists({ userId, category })
       .exec();
     return Boolean(existingCustomExam);
   }
@@ -48,16 +51,23 @@ export class CustomExamRepository {
     return new this.customExamModel(payload).save();
   }
 
-  async findByUserId(
+  async findByUserIdAndCategory(
     userId: Types.ObjectId,
+    category: ExamCategory,
   ): Promise<CustomExamDocument | null> {
-    return this.customExamModel.findOne({ userId }).exec();
+    return this.customExamModel.findOne({ userId, category }).exec();
   }
 
-  async deleteByUserId(
+  async deleteByUserIdAndCategory(
     userId: Types.ObjectId,
+    category: ExamCategory,
   ): Promise<CustomExamDocument | null> {
-    return this.customExamModel.findOneAndDelete({ userId }).exec();
+    return this.customExamModel.findOneAndDelete({ userId, category }).exec();
+  }
+
+  async deleteManyByUserId(userId: Types.ObjectId): Promise<number> {
+    const result = await this.customExamModel.deleteMany({ userId }).exec();
+    return result.deletedCount ?? 0;
   }
 
   async deleteByIdAndUserId(

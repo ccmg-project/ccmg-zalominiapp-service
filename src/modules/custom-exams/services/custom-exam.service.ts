@@ -53,10 +53,13 @@ export class CustomExamService {
 
     const userObjectId = new Types.ObjectId(userId);
     const existingCustomExam =
-      await this.customExamRepository.existsByUserId(userObjectId);
+      await this.customExamRepository.existsByUserIdAndCategory(
+        userObjectId,
+        dto.category,
+      );
     if (existingCustomExam) {
       throw new BadRequestException(
-        'Bạn đã có đề thi tùy chỉnh. Vui lòng xóa đề cũ trước khi tạo đề mới.',
+        'Bạn đã có đề thi tùy chỉnh cho danh mục này. Vui lòng xóa hoặc nộp đề cũ trước khi tạo đề mới.',
       );
     }
 
@@ -95,7 +98,7 @@ export class CustomExamService {
 
   async submit(userId: string, dto: SubmitCustomExamDto, lang?: string) {
     this.validateObjectId(userId, 'ID người dùng không hợp lệ.');
-    const customExam = await this.loadUserCustomExam(userId);
+    const customExam = await this.loadUserCustomExam(userId, dto.category);
     this.validateSubmittedCustomExam(customExam, dto);
     await this.validateCustomQuestionOrder(dto.category, dto.questionOrder);
 
@@ -183,11 +186,26 @@ export class CustomExamService {
     };
   }
 
-  async deleteMyCustomExam(userId: string) {
-    this.validateObjectId(userId, 'ID người dùng không hợp lệ.');
+  async deleteMyCustomExam(userId: string, category?: ExamCategory) {
+    if (category && !Object.values(ExamCategory).includes(category)) {
+      throw new BadRequestException('Danh muc de thi tuy chinh khong hop le.');
+    }
+    this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
 
-    const deleted = await this.customExamRepository.deleteByUserId(
-      new Types.ObjectId(userId),
+    const userObjectId = new Types.ObjectId(userId);
+    if (!category) {
+      const deletedCount =
+        await this.customExamRepository.deleteManyByUserId(userObjectId);
+      if (!deletedCount) {
+        throw new NotFoundException('Khong tim thay de thi tuy chinh de xoa.');
+      }
+
+      return { deletedCount };
+    }
+
+    const deleted = await this.customExamRepository.deleteByUserIdAndCategory(
+      userObjectId,
+      category,
     );
     if (!deleted) {
       throw new NotFoundException('Không tìm thấy đề thi tùy chỉnh để xóa.');
@@ -198,9 +216,11 @@ export class CustomExamService {
 
   private async loadUserCustomExam(
     userId: string,
+    category: ExamCategory,
   ): Promise<CustomExamDocument> {
-    const customExam = await this.customExamRepository.findByUserId(
+    const customExam = await this.customExamRepository.findByUserIdAndCategory(
       new Types.ObjectId(userId),
+      category,
     );
     if (!customExam) {
       throw new NotFoundException(
