@@ -44,18 +44,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
+      - name: Create monitoring tarball
+        if: github.ref_name == 'production'
+        run: tar -czf monitoring.tar.gz monitoring
+
       - name: Copy monitoring config to VPS
-        uses: appleboy/scp-action@master
+        if: github.ref_name == 'production'
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           password: ${{ secrets.PASSWORD }}
           port: ${{ secrets.PORT }}
-          source: 'monitoring'
+          source: 'monitoring.tar.gz'
           target: '~/app-ccmg-be'
 
       - name: Deploy to VPS
-        uses: appleboy/ssh-action@master
+        uses: appleboy/ssh-action@v0.1.10
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
@@ -71,7 +76,17 @@ jobs:
 
             docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
 
+            # Extract monitoring config
+            cd ~/app-ccmg-be
+            tar -xzf monitoring.tar.gz
+            rm monitoring.tar.gz
+
             if [ "${{ github.ref_name }}" = "production" ]; then
+              # Extract monitoring config
+              cd ~/app-ccmg-be
+              tar -xzf monitoring.tar.gz
+              rm monitoring.tar.gz
+
               # Start monitoring stack
               cd ~/app-ccmg-be/monitoring || true
               sed -i "s/__NODEJS_METRICS_TARGET__/${CONTAINER_NAME}:8001/g" prometheus.yml

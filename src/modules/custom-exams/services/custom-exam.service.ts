@@ -3,32 +3,29 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { QuestionService } from 'src/modules/questions/services/question.service';
 import { WrongQuestionsService } from 'src/modules/wrong-questions/services/wrong-questions.service';
 import { SubmitExamDto } from '../../exams/dto/submit-exam.dto';
 import { ExamScoringResult } from '../../exams/interfaces/exam-scoring.interface';
 import {
-  ExamHistory,
-  ExamHistoryDocument,
   ExamHistoryType,
   QuestionSnapshot,
 } from '../../exams/schemas/exam-history.schema';
 import { ExamCategory, ExamStatus } from '../../exams/schemas/exam.schema';
 import { ExamScoringService } from '../../exams/services/exam-scoring.service';
-import {
-  Question,
-  QuestionDocument,
-  QuestionStatus,
-} from '../../questions/schemas/question.schema';
+import { QuestionLanguage } from '../../questions/schemas/question.schema';
 import {
   CreateCustomExamDto,
   SubmitCustomExamDto,
 } from '../dto/create-custom-exam.dto';
-import { CustomExam, CustomExamDocument } from '../schemas/custom-exam.schema';
+import { CustomExamDocument } from '../schemas/custom-exam.schema';
 import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
 import { RankingService } from 'src/modules/ranking/services/ranking.service';
+import {
+  CustomExamRepository,
+  QuestionTopicProjection,
+} from '../repositories/custom-exam.repository';
 
 interface TopicRule {
   topicNumbers: number[];
@@ -36,19 +33,15 @@ interface TopicRule {
   mandatoryPerTopic?: boolean;
 }
 
-type QuestionTopic = { topicNumber?: number | null };
+type QuestionTopic = Pick<QuestionTopicProjection, 'topicNumber'>;
 
 const DEFAULT_TIME_MINUTES = 120;
+const SUPPORTED_QUESTION_LANGUAGES = Object.values(QuestionLanguage);
 
 @Injectable()
 export class CustomExamService {
   constructor(
-    @InjectModel(Question.name)
-    private readonly questionModel: Model<QuestionDocument>,
-    @InjectModel(ExamHistory.name)
-    private readonly examHistoryModel: Model<ExamHistoryDocument>,
-    @InjectModel(CustomExam.name)
-    private readonly customExamModel: Model<CustomExamDocument>,
+    private readonly customExamRepository: CustomExamRepository,
     private readonly examScoringService: ExamScoringService,
     private readonly questionService: QuestionService,
     private readonly wrongQuestionsService: WrongQuestionsService,
@@ -56,19 +49,22 @@ export class CustomExamService {
   ) {}
 
   async create(userId: string, dto: CreateCustomExamDto, lang?: string) {
-    this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
+    this.validateObjectId(userId, 'ID người dùng không hợp lệ.');
 
     const userObjectId = new Types.ObjectId(userId);
-    const existingCustomExam = await this.customExamModel
-      .exists({ userId: userObjectId })
-      .exec();
+    const existingCustomExam =
+      await this.customExamRepository.existsByUserIdAndCategory(
+        userObjectId,
+        dto.category,
+      );
     if (existingCustomExam) {
       throw new BadRequestException(
-        'Ban da co de thi tuy chinh. Vui long xoa de cu truoc khi tao de moi.',
+        'Bạn đã có đề thi tùy chỉnh cho danh mục này. Vui lòng xóa hoặc nộp đề cũ trước khi tạo đề mới.',
       );
     }
 
-    const questionIds = await this.generateQuestions(dto.category);
+    const language = this.normalizeLanguage(lang);
+    const questionIds = await this.generateQuestions(dto.category, language);
     const questions = await this.loadQuestionsInOrder(questionIds);
     const questionsWithAudio = await this.questionService.appendPresignedUrls(
       questions,
@@ -76,14 +72,14 @@ export class CustomExamService {
     );
     const name = dto.name?.trim() || this.getGeneratedName();
     const time = dto.time ?? DEFAULT_TIME_MINUTES;
-    const customExam = await new this.customExamModel({
+    const customExam = await this.customExamRepository.createCustomExam({
       userId: userObjectId,
       name,
       category: dto.category,
       time,
       status: ExamStatus.ACTIVE,
       questionOrder: questionIds,
-    }).save();
+    });
 
     return {
       id: customExam._id.toString(),
@@ -101,8 +97,8 @@ export class CustomExamService {
   }
 
   async submit(userId: string, dto: SubmitCustomExamDto, lang?: string) {
-    this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
-    const customExam = await this.loadUserCustomExam(userId);
+    this.validateObjectId(userId, 'ID người dùng không hợp lệ.');
+    const customExam = await this.loadUserCustomExam(userId, dto.category);
     this.validateSubmittedCustomExam(customExam, dto);
     await this.validateCustomQuestionOrder(dto.category, dto.questionOrder);
 
@@ -118,7 +114,7 @@ export class CustomExamService {
       lang,
     );
 
-    const history = new this.examHistoryModel({
+    const history = await this.customExamRepository.createExamHistory({
       userId: new Types.ObjectId(userId),
       examId: syntheticExamId,
       examName:
@@ -136,19 +132,16 @@ export class CustomExamService {
       questionOrder: scoringResult.targetQuestionIds,
       examStatus: ExamStatus.ACTIVE,
     });
-    await history.save();
 
     await this.saveWrongQuestions(
       userId,
       syntheticExamId.toString(),
       scoringResult,
     );
-    await this.customExamModel
-      .deleteOne({
-        _id: syntheticExamId,
-        userId: new Types.ObjectId(userId),
-      })
-      .exec();
+    await this.customExamRepository.deleteByIdAndUserId(
+      syntheticExamId,
+      new Types.ObjectId(userId),
+    );
 
     await this.rankingService.awardPoints({
       userId,
@@ -193,14 +186,29 @@ export class CustomExamService {
     };
   }
 
-  async deleteMyCustomExam(userId: string) {
+  async deleteMyCustomExam(userId: string, category?: ExamCategory) {
+    if (category && !Object.values(ExamCategory).includes(category)) {
+      throw new BadRequestException('Danh muc de thi tuy chinh khong hop le.');
+    }
     this.validateObjectId(userId, 'ID nguoi dung khong hop le.');
 
-    const deleted = await this.customExamModel
-      .findOneAndDelete({ userId: new Types.ObjectId(userId) })
-      .exec();
+    const userObjectId = new Types.ObjectId(userId);
+    if (!category) {
+      const deletedCount =
+        await this.customExamRepository.deleteManyByUserId(userObjectId);
+      if (!deletedCount) {
+        throw new NotFoundException('Khong tim thay de thi tuy chinh de xoa.');
+      }
+
+      return { deletedCount };
+    }
+
+    const deleted = await this.customExamRepository.deleteByUserIdAndCategory(
+      userObjectId,
+      category,
+    );
     if (!deleted) {
-      throw new NotFoundException('Khong tim thay de thi tuy chinh de xoa.');
+      throw new NotFoundException('Không tìm thấy đề thi tùy chỉnh để xóa.');
     }
 
     return { id: deleted._id.toString() };
@@ -208,13 +216,15 @@ export class CustomExamService {
 
   private async loadUserCustomExam(
     userId: string,
+    category: ExamCategory,
   ): Promise<CustomExamDocument> {
-    const customExam = await this.customExamModel
-      .findOne({ userId: new Types.ObjectId(userId) })
-      .exec();
+    const customExam = await this.customExamRepository.findByUserIdAndCategory(
+      new Types.ObjectId(userId),
+      category,
+    );
     if (!customExam) {
       throw new NotFoundException(
-        'Khong tim thay de thi tuy chinh. Vui long tao de truoc khi nop.',
+        'Không tìm thấy đề thi tùy chỉnh. Vui lòng tạo đề trước khi nộp.',
       );
     }
 
@@ -227,7 +237,7 @@ export class CustomExamService {
   ): void {
     if (customExam.category !== dto.category) {
       throw new BadRequestException(
-        'Danh muc nop bai khong khop voi de thi tuy chinh da tao.',
+        'Danh mục nộp bài không khớp với đề thi tùy chỉnh đã tạo.',
       );
     }
 
@@ -242,13 +252,14 @@ export class CustomExamService {
 
     if (!isSameQuestionOrder) {
       throw new BadRequestException(
-        'Danh sach cau hoi nop bai khong khop voi de thi tuy chinh da tao.',
+        'Danh sách câu hỏi nộp bài không khớp với đề thi tùy chỉnh đã tạo.',
       );
     }
   }
 
   private async generateQuestions(
     category: ExamCategory,
+    language?: QuestionLanguage,
   ): Promise<Types.ObjectId[]> {
     const rules =
       category === ExamCategory.CO_SO
@@ -258,12 +269,18 @@ export class CustomExamService {
 
     for (const rule of rules) {
       const questions = rule.mandatoryPerTopic
-        ? await this.pickMandatoryByTopic(category, rule.topicNumbers, selected)
+        ? await this.pickMandatoryByTopic(
+            category,
+            rule.topicNumbers,
+            selected,
+            language,
+          )
         : await this.pickRandomByTopics(
             category,
             rule.topicNumbers,
             rule.count,
             selected,
+            language,
           );
 
       selected.push(...questions);
@@ -295,6 +312,7 @@ export class CustomExamService {
     category: ExamCategory,
     topicNumbers: number[],
     excludeIds: Types.ObjectId[],
+    language?: QuestionLanguage,
   ): Promise<Types.ObjectId[]> {
     const selected: Types.ObjectId[] = [];
 
@@ -304,6 +322,7 @@ export class CustomExamService {
         [topicNumber],
         1,
         [...excludeIds, ...selected],
+        language,
       );
       selected.push(...questions);
     }
@@ -316,36 +335,30 @@ export class CustomExamService {
     topicNumbers: number[],
     count: number,
     excludeIds: Types.ObjectId[],
+    language?: QuestionLanguage,
   ): Promise<Types.ObjectId[]> {
     const excludedObjectIds = excludeIds.map((id) => new Types.ObjectId(id));
-    const questions = await this.questionModel
-      .aggregate<{ _id: Types.ObjectId }>([
-        {
-          $match: {
-            category,
-            status: QuestionStatus.ACTIVE,
-            topicNumber: { $in: topicNumbers },
-            _id: { $nin: excludedObjectIds },
-          },
-        },
-        { $sample: { size: count } },
-        { $project: { _id: 1 } },
-      ])
-      .exec();
+    const questionIds =
+      await this.customExamRepository.pickRandomActiveQuestionIdsByTopics(
+        category,
+        topicNumbers,
+        count,
+        excludedObjectIds,
+        language,
+      );
 
-    if (questions.length < count) {
+    if (questionIds.length < count) {
       throw new BadRequestException(
-        `Khong du cau hoi cho CD${topicNumbers.join(', CD')}. Can ${count}, hien co ${questions.length}.`,
+        `Không đủ câu hỏi cho CĐ${topicNumbers.join(', CĐ')}. Cần ${count}, hiện có ${questionIds.length}.`,
       );
     }
 
-    return questions.map((question) => question._id);
+    return questionIds;
   }
 
   private async loadQuestionsInOrder(questionIds: Types.ObjectId[]) {
-    const questions = await this.questionModel
-      .find({ _id: { $in: questionIds } })
-      .exec();
+    const questions =
+      await this.customExamRepository.findQuestionsByIds(questionIds);
     const questionById = new Map(
       questions.map((question) => [question._id.toString(), question]),
     );
@@ -354,7 +367,7 @@ export class CustomExamService {
       const question = questionById.get(questionId.toString());
       if (!question) {
         throw new BadRequestException(
-          'Khong tim thay cau hoi trong de tuy chinh.',
+          'Không tìm thấy câu hỏi trong đề tùy chỉnh.',
         );
       }
       return question;
@@ -366,34 +379,31 @@ export class CustomExamService {
     questionOrder: string[],
   ): Promise<void> {
     if (!questionOrder.length) {
-      throw new BadRequestException('Danh sach cau hoi khong duoc de trong.');
+      throw new BadRequestException('Danh sách câu hỏi không được để trống.');
     }
     if (
       questionOrder.some((questionId) => !Types.ObjectId.isValid(questionId))
     ) {
-      throw new BadRequestException('Danh sach cau hoi chua ID khong hop le.');
+      throw new BadRequestException('Danh sách câu hỏi chứa ID không hợp lệ.');
     }
 
     const uniqueIds = new Set(questionOrder);
     if (uniqueIds.size !== questionOrder.length) {
       throw new BadRequestException(
-        'De thi tuy chinh khong duoc chua cau hoi trung lap.',
+        'Đề thi tùy chỉnh không được chứa câu hỏi trùng lặp.',
       );
     }
 
-    const questions = await this.questionModel
-      .find({
-        _id: { $in: questionOrder.map((id) => new Types.ObjectId(id)) },
+    const questionObjectIds = questionOrder.map((id) => new Types.ObjectId(id));
+    const questions =
+      await this.customExamRepository.findActiveQuestionTopicsByIds(
         category,
-        status: QuestionStatus.ACTIVE,
-      })
-      .select('_id topicNumber')
-      .lean()
-      .exec();
+        questionObjectIds,
+      );
 
     if (questions.length !== questionOrder.length) {
       throw new BadRequestException(
-        'De thi tuy chinh chi duoc nop voi cau hoi active dung danh muc.',
+        'Đề thi tùy chỉnh chỉ được nộp với câu hỏi active đúng danh mục.',
       );
     }
 
@@ -407,14 +417,14 @@ export class CustomExamService {
 
   private validateCoSoComposition(questions: QuestionTopic[]) {
     if (questions.length !== 40) {
-      throw new BadRequestException('De Co So phai co 40 cau hoi.');
+      throw new BadRequestException('Đề Cơ Sở phải có 40 câu hỏi.');
     }
 
     const topicCounts = this.countTopics(questions);
     for (const topicNumber of this.range(1, 12)) {
       if (!topicCounts.get(topicNumber)) {
         throw new BadRequestException(
-          `De Co So phai co it nhat 1 cau o CD${topicNumber}.`,
+          `Đề Cơ Sở phải có ít nhất 1 câu ở CĐ${topicNumber}.`,
         );
       }
     }
@@ -426,19 +436,19 @@ export class CustomExamService {
         question.topicNumber > 12,
     );
     if (invalidTopic) {
-      throw new BadRequestException('De Co So chi duoc chua cau hoi CD1-CD12.');
+      throw new BadRequestException('Đề Cơ Sở chỉ được chứa câu hỏi CĐ1-CĐ12.');
     }
   }
 
   private validateChuyenMonComposition(questions: QuestionTopic[]) {
     if (questions.length !== 40) {
-      throw new BadRequestException('De Chuyen Mon phai co 40 cau hoi.');
+      throw new BadRequestException('Đề Chuyên Môn phải có 40 câu hỏi.');
     }
 
     const topicCounts = this.countTopics(questions);
     if (topicCounts.get(13) !== 20 || topicCounts.get(14) !== 20) {
       throw new BadRequestException(
-        'De Chuyen Mon phai co 20 cau CD13 va 20 cau CD14.',
+        'Đề Chuyên Môn phải có 20 câu CĐ13 và 20 câu CĐ14.',
       );
     }
   }
@@ -495,8 +505,8 @@ export class CustomExamService {
 
   private getDefaultName(category: ExamCategory): string {
     return category === ExamCategory.CO_SO
-      ? 'De thi tuy chinh Co So'
-      : 'De thi tuy chinh Chuyen Mon';
+      ? 'Đề thi tùy chỉnh Cơ Sở'
+      : 'Đề thi tùy chỉnh Chuyên Môn';
   }
 
   private getGeneratedName(date = new Date()): string {
@@ -512,6 +522,15 @@ export class CustomExamService {
 
   private range(start: number, end: number): number[] {
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }
+
+  private normalizeLanguage(language?: string): QuestionLanguage | undefined {
+    const normalized = String(language || '')
+      .trim()
+      .toLowerCase();
+    return SUPPORTED_QUESTION_LANGUAGES.includes(normalized as QuestionLanguage)
+      ? (normalized as QuestionLanguage)
+      : undefined;
   }
 
   private validateObjectId(id: string, message: string): void {

@@ -17,6 +17,7 @@ import {
   SubmitCustomExamDto,
 } from './dto/create-custom-exam.dto';
 import { CustomExamService } from './services/custom-exam.service';
+import { ExamCategory } from '../exams/schemas/exam.schema';
 
 @ApiTags('Custom Exams')
 @ApiBearerAuth()
@@ -28,7 +29,8 @@ export class CustomExamsController {
   @HttpCode(HttpStatus.CREATED)
   @Permissions('create:custom-exams')
   @ApiOperation({
-    summary: 'Tao de thi tuy chinh, moi user chi co 1 de dang ton tai',
+    summary:
+      'Tao de thi tuy chinh, moi user chi co 1 de co so va 1 de chuyen mon dang ton tai',
   })
   async create(
     @Req() req: Request,
@@ -54,8 +56,12 @@ export class CustomExamsController {
   async deleteMyCustomExam(
     @Req() req: Request,
     @CurrentUser('id') userId: string,
+    @Query('category') category?: ExamCategory,
   ) {
-    const result = await this.customExamService.deleteMyCustomExam(userId);
+    const result = await this.customExamService.deleteMyCustomExam(
+      userId,
+      category,
+    );
     return ApiResponse.success(
       result,
       'Xoa de thi tuy chinh thanh cong',
