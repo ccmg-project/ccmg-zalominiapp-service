@@ -32,6 +32,8 @@ export class EverAiTtsProviderService {
     text: string;
     voiceCode?: string;
     speedRate?: number;
+    model?: string;
+    language?: string;
     onProgress?: (progress: {
       stage: string;
       detail?: Record<string, unknown>;
@@ -48,6 +50,8 @@ export class EverAiTtsProviderService {
       text,
       voiceCode: input.voiceCode,
       speedRate: input.speedRate,
+      model: input.model,
+      language: input.language,
     });
     if (created.audioUrl) {
       return {
@@ -114,6 +118,8 @@ export class EverAiTtsProviderService {
     text: string;
     voiceCode?: string;
     speedRate?: number;
+    model?: string;
+    language?: string;
   }): Promise<EverAiCreateResult> {
     const config = this.getConfig();
     const voiceCode =
@@ -127,8 +133,12 @@ export class EverAiTtsProviderService {
       `${config.baseUrl}/tts`,
       {
         input_text: input.text,
-        ...(voiceCode ? { voice_code: voiceCode } : {}),
+        ...(voiceCode ? { voice_code: voiceCode, voice_id: voiceCode } : {}),
+        ...(input.model ? { model_version: input.model } : {}),
+        ...(input.language ? { language: input.language, lang: input.language } : {}),
         speed_rate: speedRate,
+        pitch_rate: 1.02,
+        volume: 93,
       },
       {
         headers: {

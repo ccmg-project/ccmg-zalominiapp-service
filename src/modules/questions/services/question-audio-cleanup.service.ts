@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Model } from 'mongoose';
+import * as fs from 'fs';
 import {
   STORAGE_SERVICE,
   type IStorageService,
@@ -34,6 +35,7 @@ export class QuestionAudioCleanupService {
     const beforeKeys = this.normalizer.collectAudioKeys(input.beforeQuestion);
     const afterKeys = this.normalizer.collectAudioKeys(input.afterQuestion);
     const obsoleteKeys = [...beforeKeys].filter((key) => !afterKeys.has(key));
+
     const orphanKeys = input.orphanPrefixQuestionId
       ? await this.findOrphanQuestionAudioKeys(
           input.orphanPrefixQuestionId,
@@ -41,7 +43,16 @@ export class QuestionAudioCleanupService {
         )
       : [];
     const candidateKeys = this.normalizeKeys([...obsoleteKeys, ...orphanKeys]);
+    
+    fs.appendFileSync('cleanup-debug.log', `[${new Date().toISOString()}] CLEANUP START\n`);
+    fs.appendFileSync('cleanup-debug.log', `beforeKeys: ${JSON.stringify([...beforeKeys])}\n`);
+    fs.appendFileSync('cleanup-debug.log', `afterKeys: ${JSON.stringify([...afterKeys])}\n`);
+    fs.appendFileSync('cleanup-debug.log', `orphanPrefixQuestionId: ${input.orphanPrefixQuestionId}\n`);
+    fs.appendFileSync('cleanup-debug.log', `orphanKeys: ${JSON.stringify(orphanKeys)}\n`);
+    fs.appendFileSync('cleanup-debug.log', `candidateKeys: ${JSON.stringify(candidateKeys)}\n`);
+
     if (!candidateKeys.length) {
+      fs.appendFileSync('cleanup-debug.log', `No candidates, exiting.\n`);
       return { candidateCount: 0, deletedCount: 0, skippedCount: 0 };
     }
 
@@ -55,14 +66,31 @@ export class QuestionAudioCleanupService {
       (key) => !referencedKeys.has(key),
     );
 
+    fs.appendFileSync('cleanup-debug.log', `referencedKeys: ${JSON.stringify([...referencedKeys])}\n`);
+    fs.appendFileSync('cleanup-debug.log', `keysToDelete: ${JSON.stringify(keysToDelete)}\n`);
+
     if (referencedKeys.size > 0) {
       console.info(
-        `Bỏ qua ${referencedKeys.size} audio key vì vẫn còn được hệ thống tham chiếu.`,
+        `[CLEANUP_DEBUG] Bỏ qua ${referencedKeys.size} audio key vì vẫn còn được hệ thống tham chiếu:`, 
+        Array.from(referencedKeys)
       );
     }
 
+    console.info(`[CLEANUP_DEBUG] Keys to delete:`, keysToDelete);
+
     const deleteResults = await Promise.allSettled(
-      keysToDelete.map((key) => this.storageService.deleteFileByKey(key)),
+      keysToDelete.map(async (key) => {
+        try {
+          await this.storageService.deleteFileByKey(key);
+          console.info(`[CLEANUP_SUCCESS] Deleted: ${key}`);
+          fs.appendFileSync('cleanup-debug.log', `SUCCESS delete: ${key}\n`);
+          return true;
+        } catch (error: any) {
+          console.error(`[CLEANUP_ERROR] Failed to delete: ${key}`, error);
+          fs.appendFileSync('cleanup-debug.log', `ERROR delete ${key}: ${error.message}\n`);
+          throw error;
+        }
+      }),
     );
 
     return {
@@ -167,10 +195,12 @@ export class QuestionAudioCleanupService {
     if (!normalizedQuestionId) return [];
 
     try {
-      const prefix = `voices-mutilang/questions/${normalizedQuestionId}`;
+      const prefix = `voice2/questions/${normalizedQuestionId}`;
       const keys = await this.storageService.listKeysByPrefix(prefix);
+      fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix(${prefix}) returned ${keys.length} keys\n`);
       return keys.filter((key) => !keepKeys.has(key));
-    } catch {
+    } catch (e: any) {
+      fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix ERROR: ${e.message}\n`);
       return [];
     }
   }

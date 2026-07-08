@@ -226,7 +226,14 @@ export class QuestionApprovalHandler
     const current = await this.findDocumentOrThrow(this.testModel, targetId);
     const before = this.buildSnapshot(current);
     const payload = this.normalizePayloadForUpdate(context, before);
-    await this.ensureNoExactDuplicate(this.testModel, payload, targetId);
+    if (
+      this.normalizer.hasDuplicateKeyChanged(
+        before as Partial<Question>,
+        payload,
+      )
+    ) {
+      await this.ensureNoExactDuplicate(this.testModel, payload, targetId);
+    }
     const updated = await this.updateDocument(
       this.testModel,
       targetId,
@@ -312,6 +319,7 @@ export class QuestionApprovalHandler
       currentRequestId: changeRequest.requestId,
       beforeQuestion: before,
       afterQuestion: after,
+      orphanPrefixQuestionId: String(updated._id),
     });
     return after;
   }
@@ -340,6 +348,7 @@ export class QuestionApprovalHandler
       currentRequestId: changeRequest.requestId,
       beforeQuestion: before,
       afterQuestion: null,
+      orphanPrefixQuestionId: String(deleted._id),
     });
     return before;
   }
@@ -651,6 +660,7 @@ export class QuestionApprovalHandler
           currentRequestId: changeRequest.requestId,
           beforeQuestion: this.buildSnapshot(question),
           afterQuestion: null,
+          orphanPrefixQuestionId: String(question._id),
         }),
       ),
     );
@@ -1584,14 +1594,9 @@ export class QuestionApprovalHandler
     currentRequestId?: string;
     beforeQuestion: any | null;
     afterQuestion: any | null;
+    orphanPrefixQuestionId?: string;
   }): Promise<void> {
-    const beforeKeys = this.normalizer.collectAudioKeys(input.beforeQuestion);
-    const afterKeys = this.normalizer.collectAudioKeys(input.afterQuestion);
-    const candidateKeys = [...beforeKeys].filter((key) => !afterKeys.has(key));
-    const protectedKeys = await this.findActiveChangeRequestReferencedAudioKeys(
-      candidateKeys,
-      input.currentRequestId,
-    );
+    const protectedKeys = await this.findActiveChangeRequestReferencedAudioKeys(input.currentRequestId);
 
     await this.questionAudioCleanupService.cleanupAfterQuestionChange({
       beforeQuestion: input.beforeQuestion,
@@ -1599,60 +1604,39 @@ export class QuestionApprovalHandler
       examHistoryModel: input.examHistoryModel,
       questionModels: input.questionModels,
       protectedKeys,
+      orphanPrefixQuestionId: input.orphanPrefixQuestionId,
     });
   }
 
-  /**
-   * Giữ audio key còn xuất hiện trong request active khác để rollback/apply không trỏ tới file đã mất.
-   */
   private async findActiveChangeRequestReferencedAudioKeys(
-    candidateKeys: string[],
-    currentRequestId?: string,
+    excludeRequestId?: string,
   ): Promise<Set<string>> {
-    const normalizedKeys = Array.from(
-      new Set(
-        candidateKeys
-          .map((key) => this.normalizer.normalizeAudioKey(key))
-          .filter(Boolean),
-      ),
-    );
-    const referencedKeys = new Set<string>();
-    if (!normalizedKeys.length) return referencedKeys;
-
     const filter: Record<string, unknown> = {
       module: ChangeModule.QUESTION,
       status: {
         $in: [ChangeStatus.PENDING, ChangeStatus.APPROVED, ChangeStatus.FAILED],
       },
-      $or: [
-        { 'payload.audioKey': { $in: normalizedKeys } },
-        { 'payload.options.audioKey': { $in: normalizedKeys } },
-        { 'preview.before.audioKey': { $in: normalizedKeys } },
-        { 'preview.before.options.audioKey': { $in: normalizedKeys } },
-        { 'preview.after.audioKey': { $in: normalizedKeys } },
-        { 'preview.after.options.audioKey': { $in: normalizedKeys } },
-      ],
     };
-    if (currentRequestId) {
-      filter.requestId = { $ne: currentRequestId };
+    if (excludeRequestId) {
+      filter.requestId = { $ne: excludeRequestId };
     }
 
-    const candidateKeySet = new Set(normalizedKeys);
     const requests = await this.changeRequestModel
       .find(filter)
       .select({ payload: 1, preview: 1 })
       .lean()
       .exec();
 
+    const referencedKeys = new Set<string>();
     for (const request of requests as any[]) {
       this.collectAudioKeysDeep(
         request?.payload,
-        candidateKeySet,
+        null,
         referencedKeys,
       );
       this.collectAudioKeysDeep(
         request?.preview,
-        candidateKeySet,
+        null,
         referencedKeys,
       );
     }
@@ -1665,7 +1649,7 @@ export class QuestionApprovalHandler
    */
   private collectAudioKeysDeep(
     value: unknown,
-    candidateKeySet: Set<string>,
+    candidateKeySet: Set<string> | null,
     result: Set<string>,
   ): void {
     if (!value) return;
@@ -1682,7 +1666,9 @@ export class QuestionApprovalHandler
     )) {
       if (key === 'audioKey') {
         const audioKey = this.normalizer.normalizeAudioKey(nestedValue);
-        if (candidateKeySet.has(audioKey)) result.add(audioKey);
+        if (audioKey && (!candidateKeySet || candidateKeySet.has(audioKey))) {
+          result.add(audioKey);
+        }
       }
       this.collectAudioKeysDeep(nestedValue, candidateKeySet, result);
     }
