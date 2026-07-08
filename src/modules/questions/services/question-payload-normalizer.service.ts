@@ -463,6 +463,24 @@ export class QuestionPayloadNormalizerService {
     return JSON.stringify(comparableBefore) !== JSON.stringify(comparableAfter);
   }
 
+  hasDuplicateKeyChanged(
+    before: Partial<Question>,
+    after: Partial<Question>,
+  ): boolean {
+    const buildKey = (q: Partial<Question>) => {
+      const t = this.objectFromTranslations(q.translations);
+      const vi = t[QuestionLanguage.VI] || t['vi'];
+      if (!vi) return '';
+      return [
+        q.category || '',
+        String(q.correctAnswerId || '').toUpperCase(),
+        this.normalizeDuplicateText(vi.content),
+        this.buildOptionCompareKey(vi.answers),
+      ].join('|');
+    };
+    return buildKey(before) !== buildKey(after);
+  }
+
   private buildComparableQuestion(question: Partial<Question>) {
     // So sánh toàn bộ các bản dịch
     const translations = this.objectFromTranslations(question.translations);

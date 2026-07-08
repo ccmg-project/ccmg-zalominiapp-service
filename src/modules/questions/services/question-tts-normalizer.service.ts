@@ -29,7 +29,11 @@ export class QuestionTtsNormalizerService {
   /**
    * Chuẩn hóa text trước khi gửi TTS: bỏ markup, thay viết tắt, xử lý số/ngày/khoảng trống.
    */
-  async normalizeForSpeech(text: string, targetType: TtsReplacementTargetType) {
+  async normalizeForSpeech(
+    text: string, 
+    targetType: TtsReplacementTargetType,
+    language: string = 'vi'
+  ) {
     const normalizedSource = this.stripHtmlLikeMarkup(
       normalizeQuestionContent(text),
     );
@@ -41,6 +45,7 @@ export class QuestionTtsNormalizerService {
 
     const expandedText = this.normalizeSpeechTokens(
       abbreviationResult.expandedText,
+      language
     );
 
     return {
@@ -50,20 +55,20 @@ export class QuestionTtsNormalizerService {
     };
   }
 
-  private normalizeSpeechTokens(text: string): string {
-    return this.normalizeWhitespace(
-      this.normalizePercent(
-        this.normalizeDecimalNumber(
-          this.normalizeGroupedInteger(
-            this.normalizeDateForSpeech(
-              this.normalizeLegalReference(
-                this.normalizeSlashAsOr(this.normalizeBlankPlaceholders(text)),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  private normalizeSpeechTokens(text: string, language: string): string {
+    let result = this.normalizeBlankPlaceholders(text);
+    
+    // Chỉ áp dụng các quy tắc đọc số/kí tự tiếng Việt nếu ngôn ngữ là tiếng Việt
+    if (language === 'vi') {
+      result = this.normalizeSlashAsOr(result);
+      result = this.normalizeLegalReference(result);
+      result = this.normalizeDateForSpeech(result);
+      result = this.normalizeGroupedInteger(result);
+      result = this.normalizeDecimalNumber(result);
+      result = this.normalizePercent(result);
+    }
+    
+    return this.normalizeWhitespace(result);
   }
 
   private normalizeBlankPlaceholders(text: string): string {

@@ -35,7 +35,10 @@
     "db:migrate-dictionary-multilingual:apply": "ts-node -r tsconfig-paths/register scripts/migrate-dictionary-multilingual.ts --apply",
     "db:migrate-dictionary-multilingual:cleanup": "ts-node -r tsconfig-paths/register scripts/migrate-dictionary-multilingual.ts --apply --cleanup-legacy",
     "db:migrate-collection-names": "ts-node -r tsconfig-paths/register scripts/migrate-collection-names-snake-case.ts",
-    "db:migrate-collection-names:apply": "ts-node -r tsconfig-paths/register scripts/migrate-collection-names-snake-case.ts --apply"
+    "db:migrate-collection-names:apply": "ts-node -r tsconfig-paths/register scripts/migrate-collection-names-snake-case.ts --apply",
+    "db:migrate-s3-audio-paths": "ts-node -r tsconfig-paths/register scripts/migrate-s3-audio-paths.ts",
+    "db:cleanup-orphan-s3-audio": "ts-node -r tsconfig-paths/register scripts/cleanup-orphan-s3-audio.ts",
+    "db:cleanup-orphan-s3-audio:apply": "ts-node -r tsconfig-paths/register scripts/cleanup-orphan-s3-audio.ts --apply"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1042.0",
@@ -73,6 +76,7 @@
     "puppeteer": "^24.42.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "slugify": "^1.6.9",
     "socket.io": "^4.8.3",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.19.0",

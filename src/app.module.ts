@@ -40,6 +40,7 @@ import { UserRoleModule } from './modules/user-roles/user-role.module';
 import { UserModule } from './modules/users/user.module';
 import { VideoAdsModule } from './modules/video-ads/video-ads.module';
 import { WrongQuestionsModule } from './modules/wrong-questions/wrong-questions.module';
+import { CourseBuilderModule } from './modules/course-builder/course-builder.module';
 
 @Module({
   imports: [

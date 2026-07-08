@@ -24,6 +24,10 @@ import { ApprovalActor } from '../../approval/contracts/approval-handler.interfa
 import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
 import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import {
+  ExamHistory,
+  ExamHistoryDocument,
+} from '../../exams/schemas/exam-history.schema';
+import {
   QuestionAnnotationField,
   QuestionDocument,
   QuestionLanguage,
@@ -34,7 +38,9 @@ import { CheckDuplicateQuestionRequestDto } from '../dto/request/check-duplicate
 import { UpdateQuestionDto } from '../dto/request/update-question.request.dto';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
+import { QuestionAudioCleanupService } from './question-audio-cleanup.service';
 import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';
+import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
 
 interface PaginationMeta {
   total: number;
@@ -66,8 +72,11 @@ export class QuestionService {
     private readonly approvalRequestService: ApprovalRequestService,
     @InjectModel(Exam.name)
     private readonly examModel: Model<ExamDocument>,
+    @InjectModel(ExamHistory.name)
+    private readonly examHistoryModel: Model<ExamHistoryDocument>,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
+    private readonly questionAudioCleanupService: QuestionAudioCleanupService,
   ) {}
 
   /**
@@ -297,34 +306,58 @@ export class QuestionService {
   ): Promise<QuestionResponse> {
     const existingQuestion = await this.getQuestionOrThrow(id);
     if (this.shouldQueueApproval()) {
-      return this.approvalRequestService.createRequest({
-        module: ChangeModule.QUESTION,
-        operation: ChangeOperation.UPDATE,
-        category: existingQuestion.category,
-        targetId: id,
-        payload: updateQuestionDto as unknown as Record<string, unknown>,
-        requester: this.requireApprovalActor(approvalActor),
-      }) as Promise<QuestionResponse>;
+      try {
+        return await this.approvalRequestService.createRequest({
+          module: ChangeModule.QUESTION,
+          operation: ChangeOperation.UPDATE,
+          category: existingQuestion.category,
+          targetId: id,
+          payload: updateQuestionDto as unknown as Record<string, unknown>,
+          requester: this.requireApprovalActor(approvalActor),
+        }) as Promise<QuestionResponse>;
+      } catch (error: any) {
+        if (error instanceof BadRequestException && error.message === 'Không phát hiện thay đổi nội dung câu hỏi. Vui lòng chỉnh sửa trước khi lưu.') {
+          return this.appendPresignedUrl(existingQuestion);
+        }
+        throw error;
+      }
     }
 
-    const normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
-      updateQuestionDto,
-      {
-        fallback: existingQuestion.toObject(),
-        requireBusinessChanges: true,
-        editorInfo,
-      },
-    );
+    let normalizedPayload: any;
+    try {
+      normalizedPayload = this.questionPayloadNormalizer.normalizeForSave(
+        updateQuestionDto,
+        {
+          fallback: existingQuestion.toObject(),
+          requireBusinessChanges: true,
+          editorInfo,
+        },
+      );
+    } catch (error: any) {
+      if (error instanceof BadRequestException && error.message === 'Không phát hiện thay đổi nội dung câu hỏi. Vui lòng chỉnh sửa trước khi lưu.') {
+        return this.appendPresignedUrl(existingQuestion);
+      }
+      throw error;
+    }
 
-    const duplicate = await this.findDuplicateCandidate(
-      normalizedPayload.category as ExamCategory,
-      normalizedPayload.translations as any,
-      id,
-      normalizedPayload.correctAnswerId
-    );
+    if (
+      this.questionPayloadNormalizer.hasDuplicateKeyChanged(
+        existingQuestion.toObject(),
+        normalizedPayload,
+      )
+    ) {
+      const duplicate = await this.findDuplicateCandidate(
+        normalizedPayload.category as ExamCategory,
+        normalizedPayload.translations as any,
+        id,
+        normalizedPayload.correctAnswerId,
+      );
 
-    if (duplicate) {
-      throw new BadRequestException('Câu hỏi này đã tồn tại trong danh mục hiện tại.');
+      if (duplicate) {
+        throw new BadRequestException(
+          'Câu hỏi này đã tồn tại trong danh mục hiện tại.',
+        );
+      }
     }
 
     const updatedQuestion = await this.questionRepository.update(
@@ -334,6 +367,15 @@ export class QuestionService {
     if (!updatedQuestion) {
       throw new NotFoundException('Không tìm thấy câu hỏi.');
     }
+
+    // Cleanup audio files not used in exam history anymore
+    await this.questionAudioCleanupService.cleanupAfterQuestionChange({
+      beforeQuestion: existingQuestion.toObject(),
+      afterQuestion: updatedQuestion.toObject(),
+      examHistoryModel: this.examHistoryModel,
+      questionModels: [this.questionRepository.getModel()],
+      orphanPrefixQuestionId: sanitizeId(updatedQuestion._id),
+    });
 
     return this.appendPresignedUrl(updatedQuestion);
   }
@@ -346,6 +388,7 @@ export class QuestionService {
     approvalActor?: ApprovalActor,
   ): Promise<QuestionDocument | QuestionResponse> {
     this.assertValidObjectId(id);
+    const existingQuestion = await this.getQuestionOrThrow(id);
 
     const usedInExams = await this.examModel.exists({
       'questions.questionId': id,
@@ -357,7 +400,6 @@ export class QuestionService {
     }
 
     if (this.shouldQueueApproval()) {
-      const existingQuestion = await this.getQuestionOrThrow(id);
       return this.approvalRequestService.createRequest({
         module: ChangeModule.QUESTION,
         operation: ChangeOperation.DELETE,
@@ -372,6 +414,16 @@ export class QuestionService {
     if (!deletedQuestion) {
       throw new NotFoundException('Không tìm thấy câu hỏi.');
     }
+
+    // Cleanup audio files entirely when question is removed
+    await this.questionAudioCleanupService.cleanupAfterQuestionChange({
+      beforeQuestion: existingQuestion.toObject(),
+      afterQuestion: null,
+      examHistoryModel: this.examHistoryModel,
+      questionModels: [this.questionRepository.getModel()],
+      orphanPrefixQuestionId: sanitizeId(existingQuestion._id),
+    });
+
     return deletedQuestion;
   }
 
