@@ -2,7 +2,7 @@ name: Deploy app-ccmg-be
 
 on:
   push:
-    branches: [production, main]
+    branches: [dev, main]
   workflow_dispatch:
 
 env:
@@ -38,18 +38,18 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'production' && 'production-v2' || 'production' }}
+    environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
 
       - name: Create monitoring tarball
-        if: github.ref_name == 'production'
+        if: github.ref_name == 'main'
         run: tar -czf monitoring.tar.gz monitoring
 
       - name: Copy monitoring config to VPS
-        if: github.ref_name == 'production'
+        if: github.ref_name == 'main'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.HOST }}
@@ -81,7 +81,7 @@ jobs:
             tar -xzf monitoring.tar.gz
             rm monitoring.tar.gz
 
-            if [ "${{ github.ref_name }}" = "production" ]; then
+            if [ "${{ github.ref_name }}" = "main" ]; then
               # Extract monitoring config
               cd ~/app-ccmg-be
               tar -xzf monitoring.tar.gz
