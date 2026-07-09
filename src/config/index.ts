@@ -4,8 +4,10 @@ import authConfig from './auth.config';
 import corsConfig from './cors.config';
 import databaseConfig from './database.config';
 import dictionaryConfig from './dictionary.config';
+import idempotencyConfig from './idempotency.config';
 import jobsConfig from './jobs.config';
 import loggerConfig from './logger.config';
+import outboxConfig from './outbox.config';
 import securityConfig from './security.config';
 import storageConfig from './storage.config';
 import ttsConfig from './tts.config';
@@ -19,8 +21,10 @@ export const appConfigs = [
   corsConfig,
   databaseConfig,
   dictionaryConfig,
+  idempotencyConfig,
   jobsConfig,
   loggerConfig,
+  outboxConfig,
   securityConfig,
   storageConfig,
   ttsConfig,
@@ -35,8 +39,10 @@ export {
   corsConfig,
   databaseConfig,
   dictionaryConfig,
+  idempotencyConfig,
   jobsConfig,
   loggerConfig,
+  outboxConfig,
   securityConfig,
   storageConfig,
   ttsConfig,

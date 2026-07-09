@@ -1,0 +1,5056 @@
+[
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/admin-auth.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "src/modules/auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/admin-auth.controller.ts",
+    "to": "src/modules/auth/decorators/is-public.decorator.ts",
+    "unresolvedTo": "src/modules/auth/decorators/is-public.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/admin-auth.module.ts",
+    "to": "src/modules/auth/auth.module.ts",
+    "unresolvedTo": "src/modules/auth/auth.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/admin-auth.module.ts",
+    "to": "src/modules/users/user.module.ts",
+    "unresolvedTo": "src/modules/users/user.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/services/admin-auth.service.ts",
+    "to": "src/modules/auth/services/auth-token.service.ts",
+    "unresolvedTo": "src/modules/auth/services/auth-token.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/services/admin-auth.service.ts",
+    "to": "src/modules/users/repositories/user.repository.ts",
+    "unresolvedTo": "src/modules/users/repositories/user.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/services/admin-auth.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "src/modules/users/schemas/user.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/announcement.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/announcement.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/announcement.controller.ts",
+    "to": "src/modules/auth/decorators/is-public.decorator.ts",
+    "unresolvedTo": "../auth/decorators/is-public.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/announcement.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/announcement.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/services/announcement.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/services/announcement.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/announcements/services/announcement.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-announcements"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/announcements/schemas/announcement.schema.ts",
+    "unresolvedTo": "../announcements/schemas/announcement.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/banners/schemas/banner.schema.ts",
+    "unresolvedTo": "../banners/schemas/banner.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/dictionaries/schemas/dictionary.schema.ts",
+    "unresolvedTo": "../dictionaries/schemas/dictionary.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/dictionaries/services/dictionary-annotation-processor.service.ts",
+    "unresolvedTo": "../dictionaries/services/dictionary-annotation-processor.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "unresolvedTo": "../dictionaries/services/dictionary-annotation.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/essays/schemas/essay.schema.ts",
+    "unresolvedTo": "../essays/schemas/essay.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/exams/services/exam-composition-rule.service.ts",
+    "unresolvedTo": "../exams/services/exam-composition-rule.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/questions/services/question-audio-cleanup.service.ts",
+    "unresolvedTo": "../questions/services/question-audio-cleanup.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/questions/services/question-payload-normalizer.service.ts",
+    "unresolvedTo": "../questions/services/question-payload-normalizer.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/topics/schemas/topic.schema.ts",
+    "unresolvedTo": "../topics/schemas/topic.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/video-ads/schemas/video-ad.schema.ts",
+    "unresolvedTo": "../video-ads/schemas/video-ad.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/announcement-approval.handler.ts",
+    "to": "src/modules/announcements/schemas/announcement.schema.ts",
+    "unresolvedTo": "../../announcements/schemas/announcement.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/banner-approval.handler.ts",
+    "to": "src/modules/banners/schemas/banner.schema.ts",
+    "unresolvedTo": "../../banners/schemas/banner.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/dictionary-approval.handler.ts",
+    "to": "src/modules/dictionaries/constants/dictionary-approval-actions.constant.ts",
+    "unresolvedTo": "../../dictionaries/constants/dictionary-approval-actions.constant",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/dictionary-approval.handler.ts",
+    "to": "src/modules/dictionaries/schemas/dictionary.schema.ts",
+    "unresolvedTo": "../../dictionaries/schemas/dictionary.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/dictionary-approval.handler.ts",
+    "to": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "unresolvedTo": "../../dictionaries/services/dictionary-annotation.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/exam-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/exam-approval.handler.ts",
+    "to": "src/modules/exams/services/exam-composition-rule.service.ts",
+    "unresolvedTo": "../../exams/services/exam-composition-rule.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/exam-approval.handler.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/exam-approval.handler.ts",
+    "to": "src/modules/questions/services/question-payload-normalizer.service.ts",
+    "unresolvedTo": "../../questions/services/question-payload-normalizer.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/lesson-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/lesson-approval.handler.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/lesson-approval.handler.ts",
+    "to": "src/modules/topics/schemas/topic.schema.ts",
+    "unresolvedTo": "../../topics/schemas/topic.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/questions/constants/question-approval-actions.constant.ts",
+    "unresolvedTo": "../../questions/constants/question-approval-actions.constant",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/questions/services/question-audio-cleanup.service.ts",
+    "unresolvedTo": "../../questions/services/question-audio-cleanup.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/questions/services/question-payload-normalizer.service.ts",
+    "unresolvedTo": "../../questions/services/question-payload-normalizer.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/topic-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/topic-approval.handler.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/topic-approval.handler.ts",
+    "to": "src/modules/topics/schemas/topic.schema.ts",
+    "unresolvedTo": "../../topics/schemas/topic.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/video-ad-approval.handler.ts",
+    "to": "src/modules/video-ads/schemas/video-ad.schema.ts",
+    "unresolvedTo": "../../video-ads/schemas/video-ad.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.controller.ts",
+    "to": "src/modules/users/user.service.ts",
+    "unresolvedTo": "../users/user.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/notifications/notification.module.ts",
+    "unresolvedTo": "../notifications/notification.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/permissions/permission.module.ts",
+    "unresolvedTo": "src/modules/permissions/permission.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/permissions/schemas/permission.schema.ts",
+    "unresolvedTo": "../permissions/schemas/permission.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/ranking/ranking.module.ts",
+    "unresolvedTo": "../ranking/ranking.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/roles/roles.module.ts",
+    "unresolvedTo": "src/modules/roles/roles.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/roles/schemas/role.schema.ts",
+    "unresolvedTo": "../roles/schemas/role.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/user-roles/schemas/user-role.schema.ts",
+    "unresolvedTo": "../user-roles/schemas/user-role.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/user-roles/user-role.module.ts",
+    "unresolvedTo": "src/modules/user-roles/user-role.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/users/user.module.ts",
+    "unresolvedTo": "../users/user.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/dto/request/register.request.dto.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/dto/request/update-profile.request.dto.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/guards/jwt-auth.guard.ts",
+    "to": "src/modules/users/repositories/user.repository.ts",
+    "unresolvedTo": "../../users/repositories/user.repository",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/guards/jwt-auth.guard.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth-role.service.ts",
+    "to": "src/modules/roles/repositories/role.repository.ts",
+    "unresolvedTo": "src/modules/roles/repositories/role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth-role.service.ts",
+    "to": "src/modules/user-roles/repositories/user-role.repository.ts",
+    "unresolvedTo": "src/modules/user-roles/repositories/user-role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth-token.service.ts",
+    "to": "src/modules/users/repositories/user.repository.ts",
+    "unresolvedTo": "src/modules/users/repositories/user.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth-token.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "src/modules/users/schemas/user.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth.service.ts",
+    "to": "src/modules/ranking/interfaces/ranking.interface.ts",
+    "unresolvedTo": "src/modules/ranking/interfaces/ranking.interface",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth.service.ts",
+    "to": "src/modules/ranking/services/learning-streak.service.ts",
+    "unresolvedTo": "src/modules/ranking/services/learning-streak.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth.service.ts",
+    "to": "src/modules/ranking/services/ranking.service.ts",
+    "unresolvedTo": "src/modules/ranking/services/ranking.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth.service.ts",
+    "to": "src/modules/users/mappers/user.mapper.ts",
+    "unresolvedTo": "src/modules/users/mappers/user.mapper",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth.service.ts",
+    "to": "src/modules/users/repositories/user.repository.ts",
+    "unresolvedTo": "src/modules/users/repositories/user.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/ranking/interfaces/ranking.interface.ts",
+    "unresolvedTo": "src/modules/ranking/interfaces/ranking.interface",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/ranking/services/learning-streak.service.ts",
+    "unresolvedTo": "src/modules/ranking/services/learning-streak.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/ranking/services/ranking.service.ts",
+    "unresolvedTo": "src/modules/ranking/services/ranking.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/users/mappers/user.mapper.ts",
+    "unresolvedTo": "../../users/mappers/user.mapper",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/users/repositories/user.repository.ts",
+    "unresolvedTo": "../../users/repositories/user.repository",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/zalo.service.ts",
+    "to": "src/modules/notifications/notification.gateway.ts",
+    "unresolvedTo": "../../notifications/notification.gateway",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/banners.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/banners.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/banners.controller.ts",
+    "to": "src/modules/auth/decorators/is-public.decorator.ts",
+    "unresolvedTo": "../auth/decorators/is-public.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/banners.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/banners.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/services/banner.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/services/banner.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/banners/services/banner.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-banners"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/bookmarks/bookmarks.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "src/modules/auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-bookmarks"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/bookmarks/bookmarks.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-bookmarks"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/bookmarks/bookmarks.module.ts",
+    "to": "src/modules/auth/auth.module.ts",
+    "unresolvedTo": "../auth/auth.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-bookmarks"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/bookmarks/bookmarks.module.ts",
+    "to": "src/modules/questions/question.module.ts",
+    "unresolvedTo": "../questions/question.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-bookmarks"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/bookmarks/services/bookmarks.service.ts",
+    "to": "src/modules/questions/services/question.service.ts",
+    "unresolvedTo": "../../questions/services/question.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-bookmarks"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/course-builder/course-builder.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-course-builder"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/course-builder/course-builder.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-course-builder"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/courses.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/courses.module.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/courses.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/repositories/course.repository.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/repositories/course.repository.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.controller.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/exams/services/exam-scoring.service.ts",
+    "unresolvedTo": "../exams/services/exam-scoring.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/questions/question.module.ts",
+    "unresolvedTo": "../questions/question.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/ranking/ranking.module.ts",
+    "unresolvedTo": "../ranking/ranking.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/wrong-questions/wrong-questions.module.ts",
+    "unresolvedTo": "../wrong-questions/wrong-questions.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/dto/create-custom-exam.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/repositories/custom-exam.repository.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/repositories/custom-exam.repository.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/schemas/custom-exam.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/exams/services/exam-scoring.service.ts",
+    "unresolvedTo": "../../exams/services/exam-scoring.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/questions/services/question.service.ts",
+    "unresolvedTo": "../../questions/services/question.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/ranking/services/ranking.service.ts",
+    "unresolvedTo": "../../ranking/services/ranking.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/wrong-questions/services/wrong-questions.service.ts",
+    "unresolvedTo": "../../wrong-questions/services/wrong-questions.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/exams/services/exam-scoring.service.ts",
+    "unresolvedTo": "../../exams/services/exam-scoring.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/questions/services/question.service.ts",
+    "unresolvedTo": "src/modules/questions/services/question.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/ranking/interfaces/ranking.interface.ts",
+    "unresolvedTo": "src/modules/ranking/interfaces/ranking.interface",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/ranking/services/ranking.service.ts",
+    "unresolvedTo": "src/modules/ranking/services/ranking.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/wrong-questions/services/wrong-questions.service.ts",
+    "unresolvedTo": "src/modules/wrong-questions/services/wrong-questions.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionaries.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionaries.module.ts",
+    "to": "src/modules/essays/schemas/essay.schema.ts",
+    "unresolvedTo": "../essays/schemas/essay.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionaries.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionary.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionary.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionary.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "to": "src/modules/essays/schemas/essay.schema.ts",
+    "unresolvedTo": "../../essays/schemas/essay.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary.service.ts",
+    "to": "src/modules/approval/core/approval-batch.service.ts",
+    "unresolvedTo": "../../approval/core/approval-batch.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/request/create-essay.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/request/query-essay.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/request/update-essay.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/response/essay.response.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/essay.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/essay.controller.ts",
+    "to": "src/modules/auth/decorators/is-public.decorator.ts",
+    "unresolvedTo": "src/modules/auth/decorators/is-public.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/essay.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/schemas/essay.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exam.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exam.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exam.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exams.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exams.module.ts",
+    "to": "src/modules/questions/question.module.ts",
+    "unresolvedTo": "../questions/question.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exams.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exams.module.ts",
+    "to": "src/modules/wrong-questions/wrong-questions.module.ts",
+    "unresolvedTo": "../wrong-questions/wrong-questions.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-admin.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-admin.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-admin.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-admin.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-scoring.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam.service.ts",
+    "to": "src/modules/questions/services/question.service.ts",
+    "unresolvedTo": "src/modules/questions/services/question.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam.service.ts",
+    "to": "src/modules/wrong-questions/services/wrong-questions.service.ts",
+    "unresolvedTo": "src/modules/wrong-questions/services/wrong-questions.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/lessons.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/lessons.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/lessons.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/lessons.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/lessons.module.ts",
+    "to": "src/modules/topics/topics.module.ts",
+    "unresolvedTo": "../topics/topics.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/schemas/lesson.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/services/lesson.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/services/lesson.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/services/lesson.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/services/lesson.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/services/lesson.service.ts",
+    "to": "src/modules/topics/repositories/topic.repository.ts",
+    "unresolvedTo": "../../topics/repositories/topic.repository",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/notifications/notification.module.ts",
+    "to": "src/modules/auth/auth.module.ts",
+    "unresolvedTo": "../auth/auth.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-notifications"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/guards/permissions.guard.ts",
+    "to": "src/modules/auth/decorators/is-public.decorator.ts",
+    "unresolvedTo": "src/modules/auth/decorators/is-public.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/roles/roles.module.ts",
+    "unresolvedTo": "src/modules/roles/roles.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/user-roles/repositories/user-role.repository.ts",
+    "unresolvedTo": "src/modules/user-roles/repositories/user-role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/user-roles/schemas/user-role.schema.ts",
+    "unresolvedTo": "src/modules/user-roles/schemas/user-role.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/user-roles/user-role.module.ts",
+    "unresolvedTo": "src/modules/user-roles/user-role.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/access-cache.service.ts",
+    "to": "src/modules/user-roles/repositories/user-role.repository.ts",
+    "unresolvedTo": "src/modules/user-roles/repositories/user-role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/access-control.service.ts",
+    "to": "src/modules/roles/repositories/role.repository.ts",
+    "unresolvedTo": "src/modules/roles/repositories/role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/access-control.service.ts",
+    "to": "src/modules/user-roles/repositories/user-role.repository.ts",
+    "unresolvedTo": "src/modules/user-roles/repositories/user-role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/admin-access.service.ts",
+    "to": "src/modules/roles/repositories/role.repository.ts",
+    "unresolvedTo": "src/modules/roles/repositories/role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/admin-access.service.ts",
+    "to": "src/modules/user-roles/repositories/user-role.repository.ts",
+    "unresolvedTo": "src/modules/user-roles/repositories/user-role.repository",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/admin-access.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "src/modules/users/schemas/user.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/controller/question-admin.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/controller/question-admin.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/controller/question-admin.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/controller/question.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/controller/question.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/controller/question.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/dto/request/check-duplicate-question.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/dto/request/create-question.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/dto/request/get-questions-query.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/dictionaries/dictionaries.module.ts",
+    "unresolvedTo": "../dictionaries/dictionaries.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/tts-abbreviations/tts-abbreviations.module.ts",
+    "unresolvedTo": "../tts-abbreviations/tts-abbreviations.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/repositories/question.repository.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/schemas/question.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-import-export.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-import-export.service.ts",
+    "to": "src/modules/approval/core/approval-batch.service.ts",
+    "unresolvedTo": "../../approval/core/approval-batch.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-import-export.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-import-export.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-import-export.service.ts",
+    "to": "src/modules/approval/repositories/change-request.repository.ts",
+    "unresolvedTo": "../../approval/repositories/change-request.repository",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-import-export.service.ts",
+    "to": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "unresolvedTo": "../../dictionaries/services/dictionary-annotation.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-payload-normalizer.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-tts-normalizer.service.ts",
+    "to": "src/modules/tts-abbreviations/services/tts-abbreviation.service.ts",
+    "unresolvedTo": "../../tts-abbreviations/services/tts-abbreviation.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/ranking/controller/ranking-admin.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-ranking"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/ranking/controller/ranking.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "src/modules/auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-ranking"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/ranking/controller/ranking.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-ranking"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/registration/registration.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/registration/registration.module.ts",
+    "to": "src/modules/auth/auth.module.ts",
+    "unresolvedTo": "../auth/auth.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/repositories/topic.repository.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/schemas/topic.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/services/topic.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/services/topic.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/services/topic.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/services/topic.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/topics.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/topics.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/topics.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/topics.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/topics.module.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-tts-abbreviations"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/permissions/schemas/permission.schema.ts",
+    "unresolvedTo": "src/modules/permissions/schemas/permission.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/permissions/schemas/role-permission.schema.ts",
+    "unresolvedTo": "src/modules/permissions/schemas/role-permission.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/roles/schemas/role.schema.ts",
+    "unresolvedTo": "src/modules/roles/schemas/role.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/user-roles/schemas/user-role.schema.ts",
+    "unresolvedTo": "src/modules/user-roles/schemas/user-role.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/user.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/user.module.ts",
+    "to": "src/modules/permissions/permission.module.ts",
+    "unresolvedTo": "src/modules/permissions/permission.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/user.module.ts",
+    "to": "src/modules/roles/roles.module.ts",
+    "unresolvedTo": "src/modules/roles/roles.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/user.module.ts",
+    "to": "src/modules/user-roles/user-role.module.ts",
+    "unresolvedTo": "src/modules/user-roles/user-role.module",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/services/video-ads.service.ts",
+    "to": "src/modules/approval/constants/approval.constants.ts",
+    "unresolvedTo": "../../approval/constants/approval.constants",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/services/video-ads.service.ts",
+    "to": "src/modules/approval/core/approval-module-toggle.service.ts",
+    "unresolvedTo": "../../approval/core/approval-module-toggle.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/services/video-ads.service.ts",
+    "to": "src/modules/approval/core/approval-request.service.ts",
+    "unresolvedTo": "../../approval/core/approval-request.service",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/video-ads.controller.ts",
+    "to": "src/modules/approval/utils/approval-actor.util.ts",
+    "unresolvedTo": "../approval/utils/approval-actor.util",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/video-ads.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/video-ads.controller.ts",
+    "to": "src/modules/auth/decorators/is-public.decorator.ts",
+    "unresolvedTo": "../auth/decorators/is-public.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/video-ads.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "../permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/video-ads/video-ads.module.ts",
+    "to": "src/modules/approval/approval.module.ts",
+    "unresolvedTo": "../approval/approval.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-video-ads"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/schemas/wrong-question.schema.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/services/wrong-questions.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/services/wrong-questions.service.ts",
+    "to": "src/modules/questions/services/question.service.ts",
+    "unresolvedTo": "src/modules/questions/services/question.service",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/wrong-questions.controller.ts",
+    "to": "src/modules/auth/decorators/current-user.decorator.ts",
+    "unresolvedTo": "../auth/decorators/current-user.decorator",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/wrong-questions.controller.ts",
+    "to": "src/modules/permissions/decorators/permission.decorator.ts",
+    "unresolvedTo": "src/modules/permissions/decorators/permission.decorator",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/wrong-questions.module.ts",
+    "to": "src/modules/auth/auth.module.ts",
+    "unresolvedTo": "../auth/auth.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/wrong-questions.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/wrong-questions.module.ts",
+    "to": "src/modules/questions/question.module.ts",
+    "unresolvedTo": "../questions/question.module",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-cross-module-internals-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/admin-auth/services/admin-auth.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "src/modules/users/schemas/user.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-admin-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/announcements/schemas/announcement.schema.ts",
+    "unresolvedTo": "../announcements/schemas/announcement.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/banners/schemas/banner.schema.ts",
+    "unresolvedTo": "../banners/schemas/banner.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/dictionaries/schemas/dictionary.schema.ts",
+    "unresolvedTo": "../dictionaries/schemas/dictionary.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/essays/schemas/essay.schema.ts",
+    "unresolvedTo": "../essays/schemas/essay.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/topics/schemas/topic.schema.ts",
+    "unresolvedTo": "../topics/schemas/topic.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/approval.module.ts",
+    "to": "src/modules/video-ads/schemas/video-ad.schema.ts",
+    "unresolvedTo": "../video-ads/schemas/video-ad.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/announcement-approval.handler.ts",
+    "to": "src/modules/announcements/schemas/announcement.schema.ts",
+    "unresolvedTo": "../../announcements/schemas/announcement.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/banner-approval.handler.ts",
+    "to": "src/modules/banners/schemas/banner.schema.ts",
+    "unresolvedTo": "../../banners/schemas/banner.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/dictionary-approval.handler.ts",
+    "to": "src/modules/dictionaries/schemas/dictionary.schema.ts",
+    "unresolvedTo": "../../dictionaries/schemas/dictionary.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/exam-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/exam-approval.handler.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/lesson-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/lesson-approval.handler.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/lesson-approval.handler.ts",
+    "to": "src/modules/topics/schemas/topic.schema.ts",
+    "unresolvedTo": "../../topics/schemas/topic.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/question-approval.handler.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/topic-approval.handler.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/topic-approval.handler.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/topic-approval.handler.ts",
+    "to": "src/modules/topics/schemas/topic.schema.ts",
+    "unresolvedTo": "../../topics/schemas/topic.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/approval/handlers/video-ad-approval.handler.ts",
+    "to": "src/modules/video-ads/schemas/video-ad.schema.ts",
+    "unresolvedTo": "../../video-ads/schemas/video-ad.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-approval"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/permissions/schemas/permission.schema.ts",
+    "unresolvedTo": "../permissions/schemas/permission.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/roles/schemas/role.schema.ts",
+    "unresolvedTo": "../roles/schemas/role.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/auth.module.ts",
+    "to": "src/modules/user-roles/schemas/user-role.schema.ts",
+    "unresolvedTo": "../user-roles/schemas/user-role.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/dto/request/register.request.dto.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/dto/request/update-profile.request.dto.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/guards/jwt-auth.guard.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/auth-token.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "src/modules/users/schemas/user.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/auth/services/social-auth.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-auth"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/courses.module.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/courses.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/repositories/course.repository.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/courses/repositories/course.repository.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-courses"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.controller.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/custom-exams.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/dto/create-custom-exam.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/repositories/custom-exam.repository.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/repositories/custom-exam.repository.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/schemas/custom-exam.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.spec.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/custom-exams/services/custom-exam.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-custom-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionaries.module.ts",
+    "to": "src/modules/essays/schemas/essay.schema.ts",
+    "unresolvedTo": "../essays/schemas/essay.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/dictionaries.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "to": "src/modules/essays/schemas/essay.schema.ts",
+    "unresolvedTo": "../../essays/schemas/essay.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/dictionaries/services/dictionary-annotation.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-dictionaries"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/request/create-essay.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/request/query-essay.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/request/update-essay.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/dto/response/essay.response.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/essays/schemas/essay.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-essays"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/exams.module.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-admin.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/exams/services/exam-scoring.service.ts",
+    "to": "src/modules/questions/schemas/question.schema.ts",
+    "unresolvedTo": "../../questions/schemas/question.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-exams"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/schemas/lesson.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/lessons/services/lesson.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-lessons"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/user-roles/schemas/user-role.schema.ts",
+    "unresolvedTo": "src/modules/user-roles/schemas/user-role.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/permission.module.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "../users/schemas/user.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/permissions/services/admin-access.service.ts",
+    "to": "src/modules/users/schemas/user.schema.ts",
+    "unresolvedTo": "src/modules/users/schemas/user.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-permissions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/dto/request/check-duplicate-question.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/dto/request/create-question.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/dto/request/get-questions-query.request.dto.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/question.module.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/schemas/question.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-admin.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-payload-normalizer.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question-usage.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/questions/services/question.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/repositories/topic.repository.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/schemas/topic.schema.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/services/topic.service.ts",
+    "to": "src/modules/exams/schemas/exam.schema.ts",
+    "unresolvedTo": "../../exams/schemas/exam.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/topics/topics.module.ts",
+    "to": "src/modules/lessons/schemas/lesson.schema.ts",
+    "unresolvedTo": "../lessons/schemas/lesson.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-topics"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/permissions/schemas/permission.schema.ts",
+    "unresolvedTo": "src/modules/permissions/schemas/permission.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/permissions/schemas/role-permission.schema.ts",
+    "unresolvedTo": "src/modules/permissions/schemas/role-permission.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/roles/schemas/role.schema.ts",
+    "unresolvedTo": "src/modules/roles/schemas/role.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/users/repositories/user.repository.ts",
+    "to": "src/modules/user-roles/schemas/user-role.schema.ts",
+    "unresolvedTo": "src/modules/user-roles/schemas/user-role.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-users"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/schemas/wrong-question.schema.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/services/wrong-questions.service.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "src/modules/exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "undetermined",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-wrong-questions"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/modules/wrong-questions/wrong-questions.module.ts",
+    "to": "src/modules/exams/schemas/exam-history.schema.ts",
+    "unresolvedTo": "../exams/schemas/exam-history.schema",
+    "dependencyTypes": [
+      "local",
+      "require"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-foreign-schema-imports-from-wrong-questions"
+    }
+  }
+]

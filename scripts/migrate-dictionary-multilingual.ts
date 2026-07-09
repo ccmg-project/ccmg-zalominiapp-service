@@ -26,10 +26,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 const DEFAULT_BATCH_SIZE = 500;
-const LEGACY_FIELDS = [
-  'term',
-  'definition',
-] as const;
+const LEGACY_FIELDS = ['term', 'definition'] as const;
 
 interface MigrationStats {
   scanned: number;

@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { WinstonModule } from 'nest-winston';
 import * as winston from 'winston';
 import LokiTransport from 'winston-loki';
+import { getCorrelationId } from '../cls/correlation';
 
 @Module({})
 export class LoggerModule {
@@ -26,6 +27,14 @@ export class LoggerModule {
               'app.nodeEnv',
               'development',
             );
+            const withCorrelationId = winston.format((info) => {
+              const correlationId = getCorrelationId();
+              if (correlationId && !info.correlationId) {
+                info.correlationId = correlationId;
+              }
+
+              return info;
+            });
 
             // Console transport luôn được bật để log ra terminal local hoặc stdout của container.
             const transports: winston.transport[] = [
@@ -34,11 +43,13 @@ export class LoggerModule {
                 format: isProduction
                   ? // Production dùng JSON để log aggregator có thể parse theo field.
                     winston.format.combine(
+                      withCorrelationId(),
                       winston.format.timestamp(),
                       winston.format.json(),
                     )
                   : // Development dùng format dễ đọc: có màu, context và metadata.
                     winston.format.combine(
+                      withCorrelationId(),
                       winston.format.timestamp({ format: 'HH:mm:ss' }),
                       winston.format.colorize({ all: true }),
                       winston.format.printf(

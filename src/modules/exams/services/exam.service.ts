@@ -4,8 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectConnection } from '@nestjs/mongoose';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Connection, Model, Types } from 'mongoose';
+import { randomUUID } from 'crypto';
+import { OutboxWriter } from 'src/common/events';
 import { QuestionService } from 'src/modules/questions/services/question.service';
 import { WrongQuestionsService } from 'src/modules/wrong-questions/services/wrong-questions.service';
 import { CreateExamDto } from '../dto/create-exam.dto';
@@ -21,9 +24,11 @@ import {
   ExamHistoryType,
   QuestionSnapshot,
 } from '../schemas/exam-history.schema';
+import {
+  EXAM_COMPLETED_EVENT,
+  ExamCompletedEvent,
+} from '../events/exam-completed.event';
 import { ExamScoringService } from './exam-scoring.service';
-import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
-import { RankingService } from 'src/modules/ranking/services/ranking.service';
 
 interface PopulatedExam {
   _id: Types.ObjectId;
@@ -39,7 +44,8 @@ export class ExamService {
     private readonly wrongQuestionsService: WrongQuestionsService,
     private readonly questionService: QuestionService,
     private readonly examScoringService: ExamScoringService,
-    private readonly rankingService: RankingService,
+    private readonly outboxWriter: OutboxWriter,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   async createExam(createExamDto: CreateExamDto): Promise<Exam> {
@@ -149,7 +155,36 @@ export class ExamService {
       questionOrder: scoringResult.targetQuestionIds,
       examStatus: exam.status,
     });
-    await history.save();
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        await history.save({ session });
+
+        // Publish the ranking-affecting fact through the outbox instead of calling RankingService directly.
+        await this.outboxWriter.append(
+          {
+            eventId: randomUUID(),
+            type: EXAM_COMPLETED_EVENT,
+            occurredAt: history.submittedAt,
+            aggregateType: 'ExamAttempt',
+            aggregateId: history._id.toString(),
+            version: 1,
+            payload: {
+              userId,
+              examId: targetExamId,
+              historyId: history._id.toString(),
+              score: scoringResult.score,
+              correctQuestions: scoringResult.correctCount,
+              totalQuestions: scoringResult.totalQuestions,
+              isPassed: scoringResult.isPassed,
+            },
+          } satisfies ExamCompletedEvent,
+          { session },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
 
     await this.saveWrongQuestions(
       userId,
@@ -157,20 +192,6 @@ export class ExamService {
       scoringResult.evaluatedAnswers,
       scoringResult.targetQuestionIdSet,
     );
-
-    await this.rankingService.awardPoints({
-      userId,
-      eventType: RankingEventType.MOCK_EXAM_SUBMIT,
-      sourceId: history._id.toString(),
-      idempotencyKey: `exam_submit:${history._id.toString()}`,
-      metadata: {
-        examId: targetExamId,
-        score: scoringResult.score,
-        correctQuestions: scoringResult.correctCount,
-        totalQuestions: scoringResult.totalQuestions,
-        isPassed: scoringResult.isPassed,
-      },
-    });
 
     return {
       examId: targetExamId,

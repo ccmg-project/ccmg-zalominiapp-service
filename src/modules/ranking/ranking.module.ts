@@ -26,6 +26,7 @@ import { LeaderboardService } from './services/leaderboard.service';
 import { LearningStreakService } from './services/learning-streak.service';
 import { RankingConfigService } from './services/ranking-config.service';
 import { RankingService } from './services/ranking.service';
+import { OnExamCompletedHandler } from './events/on-exam-completed.handler';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { RankingService } from './services/ranking.service';
     UserRankingProfileRepository,
     PointTransactionRepository,
     UserLearningStreakRepository,
+    OnExamCompletedHandler,
   ],
   exports: [
     RankingService,

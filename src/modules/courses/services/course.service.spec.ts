@@ -63,8 +63,9 @@ describe('CourseService', () => {
 
   describe('getCourseById', () => {
     it('should throw NotFoundException if course is not found', async () => {
+      const missingId = new Types.ObjectId().toHexString();
       repository.findById.mockResolvedValue(null);
-      await expect(service.getCourseById('invalid_id')).rejects.toThrow(
+      await expect(service.getCourseById(missingId)).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -78,9 +79,10 @@ describe('CourseService', () => {
 
   describe('updateCourse', () => {
     it('should throw NotFoundException if course to update is not found', async () => {
+      const missingId = new Types.ObjectId().toHexString();
       repository.update.mockResolvedValue(null);
       await expect(
-        service.updateCourse('invalid_id', { name: 'New Name' }),
+        service.updateCourse(missingId, { name: 'New Name' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -98,8 +100,9 @@ describe('CourseService', () => {
 
   describe('deleteCourse', () => {
     it('should throw NotFoundException if course to delete is not found', async () => {
+      const missingId = new Types.ObjectId().toHexString();
       repository.delete.mockResolvedValue(null);
-      await expect(service.deleteCourse('invalid_id')).rejects.toThrow(
+      await expect(service.deleteCourse(missingId)).rejects.toThrow(
         NotFoundException,
       );
     });

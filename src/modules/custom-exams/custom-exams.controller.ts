@@ -8,7 +8,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponse } from '../../common/response/api-response';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../permissions/decorators/permission.decorator';
@@ -49,7 +49,7 @@ export class CustomExamsController {
 
   @Delete()
   @HttpCode(HttpStatus.OK)
-  @Permissions('create:custom-exams')
+  @Permissions('delete:custom-exams')
   @ApiOperation({
     summary: 'Xoa de thi tuy chinh hien tai cua user',
   })
@@ -73,6 +73,13 @@ export class CustomExamsController {
   @Post('submit')
   @HttpCode(HttpStatus.OK)
   @Permissions('create:custom-exams')
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description:
+      'Unique key for this submit attempt. Reuse the same key only when retrying the exact same request.',
+    example: 'custom-exam-submit-550e8400-e29b-41d4-a716-446655440000',
+  })
   @ApiOperation({
     summary: 'Nop de thi tuy chinh va luu truc tiep vao lich su thi',
   })
