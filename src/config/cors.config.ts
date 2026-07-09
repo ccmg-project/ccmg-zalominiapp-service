@@ -12,6 +12,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://*.ngrok.io',
   'https://h5.zdn.vn',
   'https://app-ccmg-zalo.netlify.app',
+  'https://ccmg-admin.automationland.vn',
   'http://localhost:8001',
 ];
 
