@@ -564,7 +564,7 @@ export class QuestionImportExportService {
           rowNumber: item.rowNumber,
           stt: item.stt,
           operation: item.operation,
-          status: 'failed',
+          status: 'error',
           message:
             error instanceof Error ? error.message : 'Không thể lưu câu hỏi.',
         });
@@ -588,7 +588,7 @@ export class QuestionImportExportService {
         (item) => item.operation === 'update' && item.status === 'success',
       ).length,
       skipped: results.filter((item) => item.status === 'skipped').length,
-      failed: results.filter((item) => item.status === 'failed').length,
+      errors: results.filter((item) => item.status === 'error').length,
     };
     return { summary, results };
   }
@@ -690,7 +690,7 @@ export class QuestionImportExportService {
           rowNumber: item.rowNumber,
           stt: item.stt,
           operation: item.operation,
-          status: 'failed',
+          status: 'error',
           message:
             error instanceof Error
               ? error.message
@@ -716,7 +716,7 @@ export class QuestionImportExportService {
         (item) => item.operation === 'update' && item.status === 'queued',
       ).length,
       skipped: results.filter((item) => item.status === 'skipped').length,
-      failed: results.filter((item) => item.status === 'failed').length,
+      errors: results.filter((item) => item.status === 'error').length,
       queued: results.filter((item) => item.status === 'queued').length,
     };
 
@@ -727,7 +727,7 @@ export class QuestionImportExportService {
         createCount: summary.created,
         updateCount: summary.updated,
         skippedCount: summary.skipped,
-        errorCount: summary.failed,
+        errorCount: summary.errors,
       },
     );
 

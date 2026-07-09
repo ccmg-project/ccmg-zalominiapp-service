@@ -33,6 +33,10 @@ export class QuestionRepository {
     private readonly productionQuestionModel?: Model<QuestionDocument>,
   ) {}
 
+  public getModel(): Model<QuestionDocument> {
+    return this.questionModel;
+  }
+
   /**
    * Tạo mới document câu hỏi bằng schema hiện tại của BE chủ.
    */

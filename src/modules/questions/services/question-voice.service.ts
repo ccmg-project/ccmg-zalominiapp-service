@@ -8,7 +8,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { randomUUID } from 'crypto';
-import { Types } from 'mongoose';
+import { Types, Model } from 'mongoose';
+import { QuestionTtsNormalizerService } from './question-tts-normalizer.service';
+
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { STORAGE_SERVICE } from '../../../common/storage/storage.interface';
 import type { IStorageService } from '../../../common/storage/storage.interface';
@@ -16,7 +18,6 @@ import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionDocument, QuestionLanguage } from '../schemas/question.schema';
 import { EverAiTtsProviderService } from './ever-ai-tts-provider.service';
-import { QuestionTtsNormalizerService } from './question-tts-normalizer.service';
 
 export const QUESTION_VOICE_JOB_MODULE = 'question_voice';
 export const QUESTION_VOICE_JOB_ACTION = 'generate_tts_voice';
@@ -91,7 +92,7 @@ export class QuestionVoiceService {
         });
 
         const normalizedText =
-          await this.questionTtsNormalizer.normalizeForSpeech(text, targetType);
+          await this.questionTtsNormalizer.normalizeForSpeech(text, targetType, language);
         this.bulkActionJobStore.updateProgress(job.jobId, {
           stage: 'text_normalized',
           processed: 1,
@@ -102,6 +103,8 @@ export class QuestionVoiceService {
           text: normalizedText.expandedText,
           voiceCode: resolvedVoiceCode,
           speedRate: input.speedRate,
+          model: 'everai-v1.6',
+          language,
           onProgress: (progress) =>
             this.bulkActionJobStore.updateProgress(job.jobId, {
               stage: progress.stage,
@@ -225,14 +228,9 @@ export class QuestionVoiceService {
       );
     }
 
-    // 3. Logic mới: Lưu trực tiếp thông tin audioKey vào QuestionDocument trong CSDL
-    await this.updateAudioKeyInDatabase(
-      question,
-      jobLanguage,
-      targetType,
-      input.optionId,
-      key,
-    );
+    // Logic mới (Theo cách 2): Không tự động cập nhật vào Database ở đây nữa.
+    // Audio URL chỉ được upload lên S3 và trả về Frontend. Frontend sẽ gửi lại trong payload khi bấm Lưu (Submit Form).
+    // Tại thời điểm Submit Form, hệ thống sẽ update DB và thực hiện cleanup các file S3 mồ côi.
 
     const response = {
       questionId: sanitizeId(question._id),
@@ -302,14 +300,8 @@ export class QuestionVoiceService {
       );
     }
 
-    // Cập nhật audioKey vào Database tương tự như quy trình TTS commit
-    await this.updateAudioKeyInDatabase(
-      question,
-      language,
-      targetType,
-      input.optionId,
-      key,
-    );
+    // (Tương tự như TTS commit) Không cập nhật audioKey trực tiếp vào CSDL ở đây.
+    // Trả về kết quả cho Frontend hiển thị nháp, chờ khi Submit Form mới chính thức lưu.
 
     return {
       questionId: sanitizeId(question._id),
@@ -321,44 +313,6 @@ export class QuestionVoiceService {
       language,
       requestedBy: sanitizeId(input.requestedBy),
     };
-  }
-
-  /**
-   * Cập nhật audioKey trực tiếp vào Database thông qua repository (Logic mới).
-   * @param question Document câu hỏi được lấy từ DB
-   * @param language Ngôn ngữ của tab hiện tại
-   * @param targetType Phân loại (câu hỏi hay đáp án)
-   * @param optionId ID của đáp án nếu target là option
-   * @param audioKey Khóa truy cập S3
-   */
-  private async updateAudioKeyInDatabase(
-    question: QuestionDocument,
-    language: string,
-    targetType: VoiceTargetType,
-    optionId: string | undefined,
-    audioKey: string,
-  ): Promise<void> {
-    const updateData: Record<string, any> = {};
-    const trans = question.translations?.get(language as any);
-    
-    if (trans) {
-      if (targetType === 'question') {
-        updateData[`translations.${language}.audioKey`] = audioKey;
-      } else if (targetType === 'option' && optionId) {
-        const safeOptionId = sanitizeId(optionId);
-        const updatedAnswers = (trans.answers || []).map((opt: any) => {
-          if ([sanitizeId(opt._id), sanitizeId(opt.id)].includes(safeOptionId)) {
-            return { ...opt, audioKey };
-          }
-          return opt;
-        });
-        updateData[`translations.${language}.answers`] = updatedAnswers;
-      }
-      
-      if (Object.keys(updateData).length > 0) {
-        await this.questionRepository.update(sanitizeId(question._id), { $set: updateData });
-      }
-    }
   }
 
   private async validateTargetIfProvided(input: {
@@ -505,11 +459,11 @@ export class QuestionVoiceService {
     if (input.targetType === 'option') {
       const safeOptionId = this.normalizeFileSegment(input.optionId);
       const optionFileName = `${safeOptionId}-${randomUUID()}.${input.extension}`;
-      return `voices-mutilang/questions/${safeQuestionId}/${safeLanguage}/options/${optionFileName}`;
+      return `voice2/questions/${safeQuestionId}/${safeLanguage}/options/${optionFileName}`;
     }
 
     const fileName = `${safeQuestionId}-${randomUUID()}.${input.extension}`;
-    return `voices-mutilang/questions/${safeQuestionId}/${safeLanguage}/${fileName}`;
+    return `voice2/questions/${safeQuestionId}/${safeLanguage}/${fileName}`;
   }
 
   private normalizeTargetType(value: unknown): VoiceTargetType {
