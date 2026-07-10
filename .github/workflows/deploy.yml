@@ -76,11 +76,6 @@ jobs:
 
             docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
 
-            # Extract monitoring config
-            cd ~/app-ccmg-be
-            tar -xzf monitoring.tar.gz
-            rm monitoring.tar.gz
-
             if [ "${{ github.ref_name }}" = "main" ]; then
               # Extract monitoring config
               cd ~/app-ccmg-be
