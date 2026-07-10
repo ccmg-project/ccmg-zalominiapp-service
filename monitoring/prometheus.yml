@@ -6,7 +6,7 @@ scrape_configs:
   - job_name: 'nodejs'
     metrics_path: '/metrics'
     static_configs:
-      - targets: ['ccmg-zalominiapp-be:8001']
+      - targets: ['__NODEJS_METRICS_TARGET__']
 
   - job_name: 'node-exporter'
     static_configs:
