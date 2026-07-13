@@ -4,7 +4,7 @@
  * Seed access data for roles, permissions, role_permissions and user_roles.
  * This script does not create default user accounts.
  *
- * Run: npx ts-node -r tsconfig-paths/register scripts/migrate-access.ts
+ *  npx ts-node -r tsconfig-paths/register scripts/migrate-access.ts
  */
 import mongoose, { Schema, model, Types } from 'mongoose';
 import * as dotenv from 'dotenv';

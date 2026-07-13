@@ -514,13 +514,25 @@ export class QuestionImportExportService {
       : [];
     const autoAnnotationDictionaries =
       await this.dictionaryAnnotationService.getAutoAnnotationDictionaries();
+    
+    // FETCH 1 LẦN DUY NHẤT ĐỂ TRÁNH N+1 QUERY
+    const existingQuestions =
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(category);
+    const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
+    const existingQuestionsById = new Map(
+      existingQuestions.map((q) => [String(q._id), q])
+    );
+
     const results: any[] = [];
-    for (let index = 0; index < importQueue.length; index += 1) {
-      const item = importQueue[index];
+    const CONCURRENCY_LIMIT = 5;
+    
+    const processItem = async (item: any, index: number) => {
       try {
         const checkedItem = await this.resolveQueueItemBeforePersist(
           category,
           item,
+          existingIndex,
+          existingQuestionsById,
           autoAnnotationDictionaries,
         );
         if (checkedItem.operation === 'skip') {
@@ -531,7 +543,7 @@ export class QuestionImportExportService {
             status: 'skipped',
             message: checkedItem.message,
           });
-          continue;
+          return;
         }
 
         // Tùy theo operation được xác định ở bước preview, gọi hàm tương ứng trong QuestionService.
@@ -573,10 +585,15 @@ export class QuestionImportExportService {
       if (jobId) {
         this.bulkActionJobStore.updateProgress(jobId, {
           stage: 'persisting',
-          processed: index + 1,
+          processed: results.length,
           total: importQueue.length,
         });
       }
+    };
+
+    for (let i = 0; i < importQueue.length; i += CONCURRENCY_LIMIT) {
+      const chunk = importQueue.slice(i, i + CONCURRENCY_LIMIT);
+      await Promise.all(chunk.map((item, idx) => processItem(item, i + idx)));
     }
 
     const summary = {
@@ -631,13 +648,24 @@ export class QuestionImportExportService {
     const autoAnnotationDictionaries =
       await this.dictionaryAnnotationService.getAutoAnnotationDictionaries();
 
+    // FETCH 1 LẦN DUY NHẤT ĐỂ TRÁNH N+1 QUERY
+    const existingQuestions =
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(input.category);
+    const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
+    const existingQuestionsById = new Map(
+      existingQuestions.map((q) => [String(q._id), q])
+    );
+
     const results: any[] = [];
-    for (let index = 0; index < importQueue.length; index += 1) {
-      const item = importQueue[index];
+    const CONCURRENCY_LIMIT = 5;
+
+    const processItem = async (item: any, index: number) => {
       try {
         const checkedItem = await this.resolveQueueItemBeforePersist(
           input.category,
           item,
+          existingIndex,
+          existingQuestionsById,
           autoAnnotationDictionaries,
         );
         if (checkedItem.operation === 'skip') {
@@ -648,7 +676,7 @@ export class QuestionImportExportService {
             status: 'skipped',
             message: checkedItem.message,
           });
-          continue;
+          return;
         }
 
         // Stage từng dòng import qua approval để dữ liệu test và request luôn đồng bộ.
@@ -701,10 +729,15 @@ export class QuestionImportExportService {
       if (input.jobId) {
         this.bulkActionJobStore.updateProgress(input.jobId, {
           stage: 'queueing_approval',
-          processed: index + 1,
+          processed: results.length,
           total: importQueue.length,
         });
       }
+    };
+
+    for (let i = 0; i < importQueue.length; i += CONCURRENCY_LIMIT) {
+      const chunk = importQueue.slice(i, i + CONCURRENCY_LIMIT);
+      await Promise.all(chunk.map((item, idx) => processItem(item, i + idx)));
     }
 
     const summary = {
@@ -742,6 +775,8 @@ export class QuestionImportExportService {
   private async resolveQueueItemBeforePersist(
     category: ExamCategory,
     item: any,
+    existingIndex: ExistingQuestionIndex,
+    existingQuestionsById: Map<string, any>,
     autoAnnotationDictionaries?: AutoAnnotationDictionaryItem[],
   ) {
     const payload = await this.buildNormalizedImportPayload({
@@ -750,9 +785,6 @@ export class QuestionImportExportService {
       autoAnnotationDictionaries,
     });
     const duplicateKey = this.buildDuplicateKey(payload);
-    const existingQuestions =
-      await this.questionRepository.findLeanDuplicateCandidatesByCategory(category);
-    const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
     const exactExisting = existingIndex.byExactKey.get(duplicateKey);
 
     // Bước confirm kiểm tra lại DB vì dữ liệu có thể đã thay đổi sau preview.
@@ -770,10 +802,7 @@ export class QuestionImportExportService {
 
     if (item.operation === 'update') {
       const targetId = sanitizeId(item.targetId);
-      const target = await this.questionRepository.findByCategoryAndId(
-        category,
-        targetId,
-      );
+      const target = existingQuestionsById.get(targetId);
       if (!target) {
         throw new NotFoundException('Không tìm thấy câu hỏi cần cập nhật.');
       }
