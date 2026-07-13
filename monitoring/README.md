@@ -56,6 +56,27 @@ mongodb://host.docker.internal:27017/admin
 
 For MongoDB Atlas, use the Atlas connection string and include the auth database/options required by your cluster.
 
+## Outbox alerts
+
+The application exposes outbox health gauges on `/metrics`:
+
+```text
+outbox_pending_total
+outbox_failed_total
+outbox_aged_pending_total
+```
+
+Prometheus loads alert rules from:
+
+```text
+monitoring/alerts/outbox-alerts.yml
+```
+
+The current alert rules fire when:
+
+- `outbox_failed_total > 0` for 5 minutes.
+- `outbox_aged_pending_total > 0` for 5 minutes.
+
 After changing exporter config, restart monitoring:
 
 ```bash

@@ -1,0 +1,20 @@
+groups:
+  - name: outbox
+    rules:
+      - alert: OutboxFailedEvents
+        expr: outbox_failed_total > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Outbox has failed events
+          description: 'There are {{ $value }} failed outbox event(s). Inspect the outbox collection and application logs.'
+
+      - alert: OutboxAgedPendingEvents
+        expr: outbox_aged_pending_total > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Outbox has aged pending events
+          description: 'There are {{ $value }} pending outbox event(s) older than the configured alert threshold.'

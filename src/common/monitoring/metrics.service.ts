@@ -15,6 +15,9 @@ export class MetricsService {
   readonly cacheOperationsTotal: Counter<string>;
   readonly cacheOperationDurationSeconds: Histogram<string>;
   readonly cacheOperationsActive: Gauge<string>;
+  readonly outboxPendingTotal: Gauge<string>;
+  readonly outboxFailedTotal: Gauge<string>;
+  readonly outboxAgedPendingTotal: Gauge<string>;
 
   constructor() {
     this.httpRequestsTotal = getOrCreateMetric(
@@ -97,6 +100,33 @@ export class MetricsService {
           name: 'cache_operations_active',
           help: 'Number of active cache operations.',
           labelNames: ['operation'] as const,
+        }),
+    );
+
+    this.outboxPendingTotal = getOrCreateMetric(
+      'outbox_pending_total',
+      () =>
+        new Gauge({
+          name: 'outbox_pending_total',
+          help: 'Number of pending outbox events.',
+        }),
+    );
+
+    this.outboxFailedTotal = getOrCreateMetric(
+      'outbox_failed_total',
+      () =>
+        new Gauge({
+          name: 'outbox_failed_total',
+          help: 'Number of failed outbox events.',
+        }),
+    );
+
+    this.outboxAgedPendingTotal = getOrCreateMetric(
+      'outbox_aged_pending_total',
+      () =>
+        new Gauge({
+          name: 'outbox_aged_pending_total',
+          help: 'Number of pending outbox events older than the alert threshold.',
         }),
     );
   }

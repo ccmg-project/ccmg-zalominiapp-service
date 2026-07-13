@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
+import { MonitoringModule } from '../monitoring/monitoring.module';
 import { EVENT_RELAY } from './event-relay.port';
 import { EventHandlerRegistry } from './event-handler.registry';
 import { InProcessRelay } from './in-process-relay';
@@ -16,6 +17,7 @@ import {
 @Global()
 @Module({
   imports: [
+    MonitoringModule,
     MongooseModule.forFeature([
       { name: Outbox.name, schema: OutboxSchema },
       { name: ProcessedEvent.name, schema: ProcessedEventSchema },
