@@ -166,12 +166,12 @@ export class CourseBuilderController {
     )
     file: Express.Multer.File,
   ) {
-    const fileName = `course-builder/${Date.now()}-${file.originalname}`;
+    const fileName = `editor-images/course-builder-${Date.now()}-${file.originalname}`;
     const url = await this.storageService.uploadFile(
       file.buffer,
       fileName,
       file.mimetype,
     );
-    return { success: true, data: { url } };
+    return { statusCode: 201, success: true, data: { url } };
   }
 }

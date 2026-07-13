@@ -107,6 +107,7 @@ import { CourseBuilderModule } from './modules/course-builder/course-builder.mod
     UserRoleModule,
     VideoAdsModule,
     WrongQuestionsModule,
+    CourseBuilderModule,
   ],
   controllers: [AppController],
   providers: [

@@ -236,43 +236,71 @@ export class ApprovalBatchService {
       this.isApproveAction(input.action);
     const results: Array<Record<string, unknown>> = [];
 
+    // TỐI ƯU HÓA: Phân nhóm các request độc lập để chạy song song (Parallel Processing)
+    // Các request sửa cùng 1 targetId sẽ vào cùng 1 nhóm và chạy tuần tự.
+    // Các nhóm khác nhau sẽ chạy song song với concurrency limit = 5.
+    const chains = new Map<string, typeof actionableRequests>();
     for (const request of actionableRequests) {
-      const requestId = request.requestId;
-      try {
-        const response = await this.executeActionOnRequest({
-          action: input.action,
-          requestId,
-          reviewer: input.reviewer,
-          reviewNote: input.reviewNote || '',
-          currentStatus: request.status,
-        });
-        results.push({
-          requestId,
-          status:
-            response.status === ChangeStatus.APPLIED ||
-            response.status === ChangeStatus.REJECTED
-              ? 'success'
-              : 'failed',
-          nextStatus: response.status,
-          message:
-            response.status === ChangeStatus.APPLIED
-              ? 'Đã áp dụng thay đổi thành công.'
-              : 'Đã xử lý request thành công.',
-        });
-      } catch (error) {
-        results.push({
-          requestId,
-          status: 'failed',
-          message: this.getErrorMessage(error, 'Xử lý request thất bại.'),
-        });
-        if (shouldHaltOnError) break;
+      const key = request.targetId || request.staging?.testTargetId || request.requestId;
+      if (!chains.has(key)) {
+        chains.set(key, []);
       }
+      chains.get(key)!.push(request);
+    }
 
-      this.jobStore.updateProgress(jobId, {
-        stage: 'processing',
-        processed: results.length,
-        total: actionableRequests.length,
-      });
+    const chainValues = Array.from(chains.values());
+    const CONCURRENCY_LIMIT = 5;
+
+    const processChain = async (chain: typeof actionableRequests) => {
+      for (const request of chain) {
+        if (shouldHaltOnError && results.some((r) => r.status === 'failed')) {
+          break; // Dừng nhánh hiện tại nếu ở STRICT mode và đã có lỗi
+        }
+
+        const requestId = request.requestId;
+        try {
+          const response = await this.executeActionOnRequest({
+            action: input.action,
+            requestId,
+            reviewer: input.reviewer,
+            reviewNote: input.reviewNote || '',
+            currentStatus: request.status,
+          });
+          results.push({
+            requestId,
+            status:
+              response.status === ChangeStatus.APPLIED ||
+              response.status === ChangeStatus.REJECTED
+                ? 'success'
+                : 'failed',
+            nextStatus: response.status,
+            message:
+              response.status === ChangeStatus.APPLIED
+                ? 'Đã áp dụng thay đổi thành công.'
+                : 'Đã xử lý request thành công.',
+          });
+        } catch (error) {
+          results.push({
+            requestId,
+            status: 'failed',
+            message: this.getErrorMessage(error, 'Xử lý request thất bại.'),
+          });
+        }
+
+        this.jobStore.updateProgress(jobId, {
+          stage: 'processing',
+          processed: results.length,
+          total: actionableRequests.length,
+        });
+      }
+    };
+
+    for (let i = 0; i < chainValues.length; i += CONCURRENCY_LIMIT) {
+      if (shouldHaltOnError && results.some((r) => r.status === 'failed')) {
+        break;
+      }
+      const chunk = chainValues.slice(i, i + CONCURRENCY_LIMIT);
+      await Promise.all(chunk.map((chain) => processChain(chain)));
     }
 
     const processedSet = new Set(results.map((item) => item.requestId));
