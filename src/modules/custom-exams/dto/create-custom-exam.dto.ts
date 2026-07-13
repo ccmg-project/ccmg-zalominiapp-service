@@ -11,7 +11,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 export class CreateCustomExamDto {
   @ApiPropertyOptional({

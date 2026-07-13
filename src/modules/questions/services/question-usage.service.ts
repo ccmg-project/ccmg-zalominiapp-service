@@ -4,25 +4,20 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import {
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
+} from 'src/modules/approval/public-api';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
+import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import {
-  Exam,
   ExamCategory,
-  ExamDocument,
-} from '../../exams/schemas/exam.schema';
-import {
-  ExamHistory,
-  ExamHistoryDocument,
-} from '../../exams/schemas/exam-history.schema';
+  ExamHistoryRepository,
+  ExamRepository,
+} from 'src/modules/exams/public-api';
 import { QuestionRepository } from '../repositories/question.repository';
 import { QuestionDocument } from '../schemas/question.schema';
 import {
@@ -39,10 +34,8 @@ export class QuestionUsageService {
     private readonly bulkActionJobStore: BulkActionJobStoreService,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
-    @InjectModel(Exam.name)
-    private readonly examModel: Model<ExamDocument>,
-    @InjectModel(ExamHistory.name)
-    private readonly examHistoryModel: Model<ExamHistoryDocument>,
+    private readonly examRepository: ExamRepository,
+    private readonly examHistoryRepository: ExamHistoryRepository,
   ) {}
 
   /**
@@ -53,27 +46,14 @@ export class QuestionUsageService {
       category,
       questionId,
     );
-    const objectId = new Types.ObjectId(questionId);
-    const [usageCount, exams] = await Promise.all([
-      this.examModel.countDocuments({ 'questions.questionId': objectId }),
-      this.examModel
-        .find({ 'questions.questionId': objectId })
-        .select('_id name category status')
-        .lean()
-        .exec(),
-    ]);
+    const usage = await this.examRepository.findQuestionUsage(questionId);
 
     return {
       questionId: String(question._id),
       category: question.category,
-      used: usageCount > 0,
-      usageCount,
-      exams: exams.map((exam: any) => ({
-        id: String(exam._id),
-        name: exam.name,
-        category: exam.category,
-        status: exam.status,
-      })),
+      used: usage.usageCount > 0,
+      usageCount: usage.usageCount,
+      exams: usage.exams,
     };
   }
 
@@ -90,13 +70,10 @@ export class QuestionUsageService {
     const questionIdSet = new Set(
       questionIdCandidates.map((candidate) => String(candidate)),
     );
-    const histories = await this.examHistoryModel
-      .find({ 'answers.questionId': { $in: questionIdCandidates } })
-      .select(
-        '_id answers.questionId answers.questionSnapshot answers.questionStatus',
-      )
-      .lean()
-      .exec();
+    const histories =
+      await this.examHistoryRepository.findQuestionAnswerSnapshots(
+        questionIdCandidates,
+      );
 
     let answerUsageCount = 0;
     let outdatedAnswerCount = 0;
@@ -259,11 +236,10 @@ export class QuestionUsageService {
     );
     const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
     const snapshots = this.buildQuestionSnapshots(question);
-    const histories = await this.examHistoryModel
-      .find({ 'answers.questionId': { $in: questionIdCandidates } })
-      .select('_id answers.questionId answers.questionSnapshot answers.questionStatus')
-      .lean()
-      .exec();
+    const histories =
+      await this.examHistoryRepository.findQuestionAnswerSnapshots(
+        questionIdCandidates,
+      );
 
     const bulkOps: any[] = [];
     let matchedCount = 0;
@@ -308,10 +284,10 @@ export class QuestionUsageService {
     }
 
     let modifiedCount = 0;
-    if (bulkOps.length > 0) {
-       const bulkResult = await this.examHistoryModel.bulkWrite(bulkOps);
-       modifiedCount = bulkResult.modifiedCount ?? 0;
-    }
+    modifiedCount =
+      await this.examHistoryRepository.bulkWriteQuestionSnapshotUpdates(
+        bulkOps,
+      );
 
     if (jobId) {
       this.bulkActionJobStore.updateProgress(jobId, {

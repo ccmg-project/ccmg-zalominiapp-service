@@ -26,10 +26,10 @@ import {
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
-import { buildApprovalActor } from '../approval/utils/approval-actor.util';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { Permissions } from '../permissions/decorators/permission.decorator';
+import { buildApprovalActor } from 'src/modules/approval/public-api';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { CreateExamDto } from './dto/create-exam.dto';
 import {
   BulkUpdateExamStatusRequestDto,

@@ -1,4 +1,4 @@
-import { ExamCategory } from '../schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 const buildTopicRange = (start: number, end: number): number[] => {
   const result: number[] = [];

@@ -17,7 +17,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { ExamCategory } from '../../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import {
   QuestionAnnotationField,
   QuestionStatus,

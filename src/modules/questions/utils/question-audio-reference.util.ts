@@ -1,31 +1,43 @@
 import { Model } from 'mongoose';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
-import { ExamHistoryDocument } from '../../exams/schemas/exam-history.schema';
 
 const QUESTION_AUDIO_SNAPSHOT_FIELDS = [
   'answers.questionSnapshot.audioKey',
   'answers.questionSnapshot.options.audioKey',
 ];
 
-const normalizeAudioKeys = (audioKeys: string[]): string[] => (
+type AudioSnapshotOption = {
+  audioKey?: string | null;
+};
+
+type ExamHistoryAnswerAudioSnapshot = {
+  questionSnapshot?: {
+    audioKey?: string | null;
+    options?: AudioSnapshotOption[] | null;
+  } | null;
+};
+
+export type ExamHistoryAudioProjection = {
+  answers?: ExamHistoryAnswerAudioSnapshot[] | null;
+};
+
+const normalizeAudioKeys = (audioKeys: string[]): string[] =>
   Array.from(
     new Set(
       audioKeys
         .map((key) => sanitizeId(key).replace(/^\/+/, ''))
         .filter(Boolean),
     ),
-  )
-);
+  );
 
 const collectMatchedAudioKeysFromAnswer = (
-  answer: any,
+  answer: ExamHistoryAnswerAudioSnapshot,
   candidateKeySet: Set<string>,
   result: Set<string>,
 ) => {
-  const questionAudioKey = sanitizeId(answer?.questionSnapshot?.audioKey).replace(
-    /^\/+/,
-    '',
-  );
+  const questionAudioKey = sanitizeId(
+    answer?.questionSnapshot?.audioKey,
+  ).replace(/^\/+/, '');
   if (candidateKeySet.has(questionAudioKey)) {
     result.add(questionAudioKey);
   }
@@ -43,7 +55,7 @@ const collectMatchedAudioKeysFromAnswer = (
  * Query luôn chạy theo danh sách key cần kiểm tra để không quét toàn bộ examHistory.
  */
 export const findExamHistoryReferencedAudioKeys = async (
-  examHistoryModel: Model<ExamHistoryDocument>,
+  examHistoryModel: Model<ExamHistoryAudioProjection>,
   candidateKeys: string[],
 ): Promise<Set<string>> => {
   const normalizedKeys = normalizeAudioKeys(candidateKeys);
@@ -61,12 +73,16 @@ export const findExamHistoryReferencedAudioKeys = async (
       'answers.questionSnapshot.audioKey': 1,
       'answers.questionSnapshot.options.audioKey': 1,
     })
-    .lean()
+    .lean<ExamHistoryAudioProjection[]>()
     .exec();
 
-  for (const history of histories as any[]) {
+  for (const history of histories) {
     for (const answer of history?.answers || []) {
-      collectMatchedAudioKeysFromAnswer(answer, candidateKeySet, referencedKeys);
+      collectMatchedAudioKeysFromAnswer(
+        answer,
+        candidateKeySet,
+        referencedKeys,
+      );
     }
   }
 

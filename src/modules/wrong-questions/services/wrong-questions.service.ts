@@ -1,11 +1,6 @@
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { WrongQuestionRepository } from 'src/modules/wrong-questions/repositories/wrong-question.repository';
-import {
-  ExamHistory,
-  ExamHistoryDocument,
-  QuestionSnapshot,
-} from 'src/modules/exams/schemas/exam-history.schema';
+import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
 import { WrongQuestion } from 'src/modules/wrong-questions/schemas/wrong-question.schema';
 import { Question } from 'src/modules/questions/schemas/question.schema';
 import {
@@ -15,14 +10,12 @@ import {
   Inject,
 } from '@nestjs/common';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
-import { QuestionService } from 'src/modules/questions/services/question.service';
+import { QuestionService } from 'src/modules/questions/public-api';
 
 @Injectable()
 export class WrongQuestionsService {
   constructor(
     private readonly repository: WrongQuestionRepository,
-    @InjectModel(ExamHistory.name)
-    private examHistoryModel: Model<ExamHistoryDocument>,
     private readonly questionService: QuestionService,
   ) {}
 
@@ -235,3 +228,4 @@ export class WrongQuestionsService {
     );
   }
 }
+

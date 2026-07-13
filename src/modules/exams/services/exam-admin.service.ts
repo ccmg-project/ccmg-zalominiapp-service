@@ -4,8 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import {
@@ -14,23 +13,23 @@ import {
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
 import {
+  ApprovalActor,
+  ApprovalModuleToggleService,
+  ApprovalRequestService,
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+} from 'src/modules/approval/public-api';
 import {
-  Question,
-  QuestionDocument,
+  QuestionRepository,
   QuestionStatus,
-} from '../../questions/schemas/question.schema';
+} from 'src/modules/questions/public-api';
 import {
   BulkUpdateExamStatusRequestDto,
   CreateAdminExamRequestDto,
 } from '../dto/exam-admin.request.dto';
 import { ExamRepository } from '../repositories/exam.repository';
-import { Exam, ExamCategory, ExamStatus } from '../schemas/exam.schema';
+import { Exam } from '../schemas/exam.schema';
+import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
 import { ExamCompositionRuleService } from './exam-composition-rule.service';
 
 export const EXAM_BULK_JOB_MODULE = 'exams';
@@ -62,8 +61,7 @@ export class ExamAdminService {
     private readonly bulkActionJobStore: BulkActionJobStoreService,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
-    @InjectModel(Question.name)
-    private readonly questionModel: Model<QuestionDocument>,
+    private readonly questionRepository: QuestionRepository,
   ) {}
 
   /**
@@ -225,15 +223,11 @@ export class ExamAdminService {
   async randomMultipleChoiceQuestions(category: string) {
     const normalizedCategory = this.normalizeCategory(category);
     const rule = this.compositionRuleService.getRule(normalizedCategory);
-    const activeQuestions = await this.questionModel
-      .find({
-        category: normalizedCategory,
-        status: QuestionStatus.ACTIVE,
-        topicNumber: { $in: rule.allowedTopics },
-      })
-      .select('_id content topicNumber')
-      .lean()
-      .exec();
+    const activeQuestions =
+      await this.questionRepository.findActiveByCategoryAndTopics(
+        normalizedCategory,
+        [...rule.allowedTopics],
+      );
 
     const topicMap = this.buildTopicCandidateMap(activeQuestions);
     const selectedIds = new Set<string>();
@@ -358,15 +352,10 @@ export class ExamAdminService {
     const questionIds = normalizedQuestions.map(
       (question) => question.questionId,
     );
-    const docs = await this.questionModel
-      .find({
-        _id: {
-          $in: questionIds.map((questionId) => new Types.ObjectId(questionId)),
-        },
-        category,
-      })
-      .lean()
-      .exec();
+    const docs = await this.questionRepository.findByIdsInCategory(
+      questionIds,
+      category,
+    );
 
     if (docs.length !== questionIds.length) {
       throw new BadRequestException(

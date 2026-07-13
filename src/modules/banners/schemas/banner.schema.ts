@@ -1,19 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import {
+  BannerPosition,
+  BannerStatus,
+} from '../interfaces/banner.enums';
 
 export type BannerDocument = Banner & Document;
-
-export enum BannerStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-}
-
-export enum BannerPosition {
-  HOME = 'HOME',
-  COURSE_HUB = 'COURSE_HUB',
-  EXAM_HUB = 'EXAM_HUB',
-  POPUP = 'POPUP',
-}
+export { BannerPosition, BannerStatus } from '../interfaces/banner.enums';
 
 @Schema({ timestamps: true, collection: 'banners' })
 export class Banner {
@@ -29,13 +22,21 @@ export class Banner {
   @Prop({ required: true })
   imageUrl: string;
 
-  @Prop({ default: BannerStatus.ACTIVE, enum: Object.values(BannerStatus) })
+  @Prop({
+    type: String,
+    default: BannerStatus.ACTIVE,
+    enum: Object.values(BannerStatus),
+  })
   status: BannerStatus;
 
   @Prop({ default: 0, min: 0 })
   order: number;
 
-  @Prop({ default: BannerPosition.HOME, enum: Object.values(BannerPosition) })
+  @Prop({
+    type: String,
+    default: BannerPosition.HOME,
+    enum: Object.values(BannerPosition),
+  })
   position: BannerPosition;
 
   @Prop({ type: Date, default: Date.now })

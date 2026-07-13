@@ -3,39 +3,23 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-import {
-  User,
-  UserDocument,
-  AuthProvider,
-  UserStatus,
-} from '../schemas/user.schema';
+import { User, UserDocument } from '../schemas/user.schema';
+import { AuthProvider, UserStatus } from '../interfaces/user.enums';
 import { UpdateProfileRequestDto } from 'src/modules/auth/dto/request/update-profile.request.dto';
 import { UserPaginationRequestDto } from '../dto/request/user-pagination.request.dto';
-import {
-  UserRole,
-  UserRoleDocument,
-} from 'src/modules/user-roles/schemas/user-role.schema';
-import { Role, RoleDocument } from 'src/modules/roles/schemas/role.schema';
-import {
-  Permission,
-  PermissionDocument,
-} from 'src/modules/permissions/schemas/permission.schema';
-import {
-  RolePermission,
-  RolePermissionDocument,
-} from 'src/modules/permissions/schemas/role-permission.schema';
+import { PermissionRepository } from 'src/modules/permissions/public-api';
+import { RolePermissionRepository } from 'src/modules/permissions/public-api';
+import { RoleRepository } from 'src/modules/roles/public-api';
+import { UserRoleRepository } from 'src/modules/user-roles/public-api';
 
 @Injectable()
 export class UserRepository {
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
-    @InjectModel(UserRole.name)
-    private readonly userRoleModel: Model<UserRoleDocument>,
-    @InjectModel(Role.name) private readonly roleModel: Model<RoleDocument>,
-    @InjectModel(Permission.name)
-    private readonly permissionModel: Model<PermissionDocument>,
-    @InjectModel(RolePermission.name)
-    private readonly rolePermissionModel: Model<RolePermissionDocument>,
+    private readonly userRoleRepository: UserRoleRepository,
+    private readonly roleRepository: RoleRepository,
+    private readonly permissionRepository: PermissionRepository,
+    private readonly rolePermissionRepository: RolePermissionRepository,
   ) {}
 
   async findById(id: string): Promise<UserDocument | null> {
@@ -160,37 +144,27 @@ export class UserRepository {
     roles: string[];
     permissions: string[];
   }> {
-    const userRoles = await this.userRoleModel
-      .find({ userId: new Types.ObjectId(userId) })
-      .lean<{ roleId: Types.ObjectId }[]>();
-    if (!userRoles.length) return { roles: [], permissions: [] };
-
-    const roleIds = userRoles.map((userRole) => userRole.roleId);
-    const roles = await this.roleModel
-      .find({ _id: { $in: roleIds }, isActive: { $ne: false } })
-      .lean<{ name: string }[]>();
-    const roleNames = roles.map((role) => role.name);
-
-    const rolePermissions = await this.rolePermissionModel
-      .find({ roleId: { $in: roleIds } })
-      .select('permissionId')
-      .lean<{ permissionId: Types.ObjectId }[]>();
-
-    const permissions = rolePermissions.length
-      ? await this.permissionModel
-          .find({
-            _id: { $in: rolePermissions.map((item) => item.permissionId) },
-            isActive: { $ne: false },
-          })
-          .lean<{ key?: string; action: string; resource: string }[]>()
-      : await this.permissionModel
-          .find({ roleId: { $in: roleIds }, allowed: true })
-          .lean<{ key?: string; action: string; resource: string }[]>();
-
-    const permissionStrings = permissions.map(
-      (permission) =>
-        permission.key || `${permission.action}:${permission.resource}`,
+    const roleIds = await this.userRoleRepository.findRoleIdsByUserId(
+      new Types.ObjectId(userId),
     );
+    if (!roleIds.length) return { roles: [], permissions: [] };
+
+    const roles = await this.roleRepository.findByIds(roleIds);
+    const roleNames = roles.map((role) => role.name);
+    const activeRoleIds = roles.map((role) => role._id);
+
+    const permissionIds =
+      await this.rolePermissionRepository.findPermissionIdsByRoleIds(
+        activeRoleIds,
+      );
+    const permissions = permissionIds.length
+      ? await this.permissionRepository.findActiveByIds(permissionIds)
+      : await this.permissionRepository.findPermissionsByRoleIds(activeRoleIds);
+
+    const permissionStrings = permissions.map((permission): string => {
+      if ('key' in permission && permission.key) return permission.key;
+      return `${permission.action}:${permission.resource}`;
+    });
 
     return {
       roles: [...new Set(roleNames)],
@@ -210,7 +184,10 @@ export class UserRepository {
     });
   }
 
-  async removeRefreshToken(userId: string, refreshToken: string): Promise<void> {
+  async removeRefreshToken(
+    userId: string,
+    refreshToken: string,
+  ): Promise<void> {
     // Refresh token được hash bằng bcrypt nên cần tìm hash khớp trước khi $pull.
     const user = await this.userModel
       .findById(userId)
@@ -233,7 +210,10 @@ export class UserRepository {
     });
   }
 
-  async hasRefreshToken(userId: string, refreshToken: string): Promise<boolean> {
+  async hasRefreshToken(
+    userId: string,
+    refreshToken: string,
+  ): Promise<boolean> {
     // bcrypt tạo salt mới mỗi lần hash, vì vậy không thể so sánh bằng equality.
     const user = await this.userModel
       .findById(userId)

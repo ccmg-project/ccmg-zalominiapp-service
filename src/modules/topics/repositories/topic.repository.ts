@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { escapeRegex } from '../../../common/utils/text-sanitizer.util';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
-import { Lesson, LessonDocument } from '../../lessons/schemas/lesson.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
+import { LessonRepository } from 'src/modules/lessons/public-api';
 import {
   TOPIC_SORT_FIELDS,
   TopicQueryRequestDto,
@@ -22,8 +22,7 @@ export class TopicRepository {
   constructor(
     @InjectModel(Topic.name)
     private readonly topicModel: Model<TopicDocument>,
-    @InjectModel(Lesson.name)
-    private readonly lessonModel: Model<LessonDocument>,
+    private readonly lessonRepository: LessonRepository,
   ) {}
 
   /**
@@ -146,9 +145,7 @@ export class TopicRepository {
     deletedLessonCount: number;
   }> {
     const topicObjectId = new Types.ObjectId(id);
-    const lessonResult = await this.lessonModel
-      .deleteMany({ topicId: topicObjectId })
-      .exec();
+    const deletedLessonCount = await this.lessonRepository.deleteByTopicId(id);
     const deletedTopic = await this.topicModel
       .findByIdAndDelete(topicObjectId)
       .lean<TopicResponse>()
@@ -156,7 +153,7 @@ export class TopicRepository {
 
     return {
       deletedTopic,
-      deletedLessonCount: Number(lessonResult.deletedCount || 0),
+      deletedLessonCount,
     };
   }
 }

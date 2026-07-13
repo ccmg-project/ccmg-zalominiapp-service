@@ -1,0 +1,950 @@
+{
+  "generatedFrom": "static-controller-inventory",
+  "routes": [
+    {
+      "method": "DELETE",
+      "path": "/v1/admin/access/roles/:id",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/admin/users/:id",
+      "source": "src/modules/users/user.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/announcements/:id",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/banners/:id",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/bookmarks",
+      "source": "src/modules/bookmarks/bookmarks.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/bookmarks/clear/all",
+      "source": "src/modules/bookmarks/bookmarks.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/categories/:category/exams/:examId",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/categories/:category/topics/:topicId",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/categories/:category/topics/:topicId/lessons/:lessonId",
+      "source": "src/modules/lessons/lessons.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/course-builder/projects/:id",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/courses/:id",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/custom-exams",
+      "source": "src/modules/custom-exams/custom-exams.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/dictionaries/:id",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/essays/:id",
+      "source": "src/modules/essays/essay.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/exams/:id",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/questions/:id",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tts-abbreviations/:id",
+      "source": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/video-ads/:id",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/wrong-questions",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/wrong-questions/clear/all",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/access/permissions",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/access/roles",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/access/roles/:id/permissions",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/access/users/:userId/effective-permissions",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/access/users/:userId/roles",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/auth/me",
+      "source": "src/modules/admin-auth/admin-auth.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/exams/history/:id",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/ranking/config",
+      "source": "src/modules/ranking/controller/ranking-admin.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/ranking/users/:userId/learning-streak",
+      "source": "src/modules/ranking/controller/ranking-admin.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/users",
+      "source": "src/modules/users/user.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/users/:id",
+      "source": "src/modules/users/user.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/announcements",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/announcements/:id",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/announcements/active",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/announcements/check-duplicate",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/approval/import-batches",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/approval/import-batches/:batchId",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/approval/import-batches/:batchId/action-jobs/:jobId",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/approval/requests",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/approval/requests/:requestId",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/approval/requests/action-jobs/:jobId",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/auth/me",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/banners",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/banners/:id",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/banners/active",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/banners/check-duplicate",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/bookmarks",
+      "source": "src/modules/bookmarks/bookmarks.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/exams",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/exams/:examId",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/exams/random-questions",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/questions/:questionId/exam-histories/sync/jobs/:jobId",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/questions/:questionId/exam-histories/usage",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/questions/:questionId/usage",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/questions/import/confirm/jobs/:jobId",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/topics",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/topics/:topicId",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/topics/:topicId/lessons",
+      "source": "src/modules/lessons/lessons.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/topics/:topicId/lessons/:lessonId",
+      "source": "src/modules/lessons/lessons.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/categories/:category/topics/check-duplicate",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/course-builder/projects",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/course-builder/projects/:id",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/course-builder/projects/all",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/course-builder/public/:id",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/courses",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/courses/:id",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/courses/:id/exams",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/courses/:id/exams/:examId",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/courses/:id/exams/exists",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/courses/:id/questions",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dictionaries",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dictionaries/:id",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dictionaries/auto-annotate/bulk/jobs/:jobId",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dictionaries/check-duplicate",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dictionaries/import/confirm/jobs/:jobId",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/dictionaries/import/template",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/essays",
+      "source": "src/modules/essays/essay.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/essays/:essayId",
+      "source": "src/modules/essays/essay.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/essays/category",
+      "source": "src/modules/essays/essay.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams/:examId/history",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams/:id",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams/bulk-actions/jobs/:jobId",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams/check-duplicate",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams/history/:id",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/exams/statistics",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions/:id",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions/bulk-actions/jobs/:jobId",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions/export",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions/import/template",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions/practice/topic/:topicNumber",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/questions/voice/tts/jobs/:jobId",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ranking/leaderboard",
+      "source": "src/modules/ranking/controller/ranking.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ranking/me",
+      "source": "src/modules/ranking/controller/ranking.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ranking/me/learning-streak",
+      "source": "src/modules/ranking/controller/ranking.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ranking/transactions",
+      "source": "src/modules/ranking/controller/ranking.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tts-abbreviations",
+      "source": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tts-abbreviations/:id",
+      "source": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/me/exam-history",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/video-ads",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/video-ads/:id",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/video-ads/active",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/video-ads/check-duplicate",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/wrong-questions",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/wrong-questions/statistics",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/admin/access/roles/:id",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/admin/ranking/config",
+      "source": "src/modules/ranking/controller/ranking-admin.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/announcements/:id",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/banners/:id",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/categories/:category/topics/:topicId",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/categories/:category/topics/:topicId/lessons/:lessonId",
+      "source": "src/modules/lessons/lessons.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/courses/:id",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/dictionaries/:id",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/essays/:id",
+      "source": "src/modules/essays/essay.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/tts-abbreviations/:id",
+      "source": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/users/me",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/video-ads/:id",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/access/roles",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/auth/login",
+      "source": "src/modules/admin-auth/admin-auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/auth/logout",
+      "source": "src/modules/admin-auth/admin-auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/auth/logout-all",
+      "source": "src/modules/admin-auth/admin-auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/auth/refresh",
+      "source": "src/modules/admin-auth/admin-auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/announcements",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/import-batches/:batchId/approve-all",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/import-batches/:batchId/approve-selected",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/import-batches/:batchId/reject-all",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/import-batches/:batchId/reject-selected",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/requests/:requestId/approve",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/requests/:requestId/reject",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/requests/:requestId/retry",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/approval/requests/approve-all",
+      "source": "src/modules/approval/approval.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/login",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/refresh-token",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/register",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/social-login",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/auth/zalo-login",
+      "source": "src/modules/auth/auth.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/banners",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/bookmarks/bulk",
+      "source": "src/modules/bookmarks/bookmarks.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/exams",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/questions/:questionId/exam-histories/sync",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/questions/check-existence",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/questions/import",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/questions/import/confirm",
+      "source": "src/modules/questions/controller/question-admin.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/topics",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/categories/:category/topics/:topicId/lessons",
+      "source": "src/modules/lessons/lessons.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/course-builder/projects",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/course-builder/projects/:id/clone",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/course-builder/projects/:id/publish",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/course-builder/upload",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/courses",
+      "source": "src/modules/courses/courses.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/custom-exams",
+      "source": "src/modules/custom-exams/custom-exams.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/custom-exams/submit",
+      "source": "src/modules/custom-exams/custom-exams.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/dictionaries",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/dictionaries/auto-annotate/bulk",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/dictionaries/import",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/dictionaries/import/confirm",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/essays",
+      "source": "src/modules/essays/essay.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/exams",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/exams/:examId/submit",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/exams/status/bulk-update",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/bulk-delete",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/check-duplicate",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/status/bulk-update",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/topic-number/bulk-update",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/voice/tts/jobs",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/voice/tts/jobs/:jobId/commit",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/questions/voice/upload",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/registration/generate-pdf",
+      "source": "src/modules/registration/registration.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tts-abbreviations",
+      "source": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/video-ads",
+      "source": "src/modules/video-ads/video-ads.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/wrong-questions/:id/submit",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/wrong-questions/bulk",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/access/roles/:id/permissions",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/access/users/:userId/roles",
+      "source": "src/modules/permissions/admin-access.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/users/:id",
+      "source": "src/modules/users/user.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/announcements/:id",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/announcements/reorder",
+      "source": "src/modules/announcements/announcement.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/banners/:id",
+      "source": "src/modules/banners/banners.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/categories/:category/exams/:examId",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/categories/:category/topics/:topicId",
+      "source": "src/modules/topics/topics.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/categories/:category/topics/:topicId/lessons/:lessonId",
+      "source": "src/modules/lessons/lessons.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/course-builder/projects/:id",
+      "source": "src/modules/course-builder/course-builder.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/dictionaries/:id",
+      "source": "src/modules/dictionaries/dictionary.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/exams/:id",
+      "source": "src/modules/exams/exam.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/questions/:id",
+      "source": "src/modules/questions/controller/question.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/tts-abbreviations/:id",
+      "source": "src/modules/tts-abbreviations/tts-abbreviations.controller.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/wrong-questions/solve",
+      "source": "src/modules/wrong-questions/wrong-questions.controller.ts"
+    }
+  ]
+}

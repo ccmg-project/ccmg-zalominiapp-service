@@ -14,19 +14,19 @@ import { ApprovalProductionTargetResolverService } from '../core/approval-produc
 import { ApprovalTargetResolverService } from '../core/approval-target-resolver.service';
 import { ChangeTargetMapRepository } from '../repositories/change-target-map.repository';
 import {
-  VideoAd,
+  VIDEO_AD_MODEL_NAME,
   VideoAdPosition,
   VideoAdStatus,
-} from '../../video-ads/schemas/video-ad.schema';
+} from 'src/modules/video-ads/public-api';
 import { ScheduledContentApprovalHandler } from './scheduled-content-approval.handler';
 
 @Injectable()
 export class VideoAdApprovalHandler extends ScheduledContentApprovalHandler {
   constructor(
-    @InjectModel(VideoAd.name)
-    testModel: Model<VideoAd>,
-    @InjectModel(VideoAd.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    productionModel: Model<VideoAd>,
+    @InjectModel(VIDEO_AD_MODEL_NAME)
+    testModel: Model<any>,
+    @InjectModel(VIDEO_AD_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    productionModel: Model<any>,
     targetMapRepository: ChangeTargetMapRepository,
     targetResolver: ApprovalTargetResolverService,
     productionTargetResolver: ApprovalProductionTargetResolverService,

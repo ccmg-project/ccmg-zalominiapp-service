@@ -6,20 +6,20 @@ import { OAuth2Client } from 'google-auth-library';
 import appleSignin from 'apple-signin-auth';
 import { firstValueFrom } from 'rxjs';
 
-import { UserRepository } from '../../users/repositories/user.repository';
+import { UserRepository } from 'src/modules/users/public-api';
 import {
   SocialLoginRequestDto,
   SocialProvider,
 } from '../dto/request/social-login.request.dto';
-import { AuthProvider } from '../../users/schemas/user.schema';
-import { mapToUserDto } from '../../users/mappers/user.mapper';
+import { AuthProvider } from 'src/modules/users/public-api';
+import { mapToUserDto } from 'src/modules/users/public-api';
 import { AuthResponse } from '../interfaces/auth.interface';
 import { AuthTokenService } from './auth-token.service';
 import { AuthRoleService } from './auth-role.service';
 import { getUserTokenOptions } from '../constants/auth-token.constants';
-import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
-import { LearningStreakService } from 'src/modules/ranking/services/learning-streak.service';
-import { RankingService } from 'src/modules/ranking/services/ranking.service';
+import { RankingEventType } from 'src/modules/ranking/public-api';
+import { LearningStreakService } from 'src/modules/ranking/public-api';
+import { RankingService } from 'src/modules/ranking/public-api';
 
 interface SocialProfile {
   providerId: string;

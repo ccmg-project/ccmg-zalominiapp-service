@@ -1,6 +1,6 @@
 // src/users/mappers/user.mapper.ts
 import { UserDocument } from '../schemas/user.schema';
-import { UserDto } from '../../auth/interfaces/auth.interface';
+import { UserDto } from 'src/modules/auth/public-api';
 
 export function mapToUserDto(
   user: UserDocument,

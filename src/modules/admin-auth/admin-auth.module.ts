@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { AuthModule } from 'src/modules/auth/auth.module';
-import { UserModule } from 'src/modules/users/user.module';
+import { AuthModule } from 'src/modules/auth/public-api';
+import { UserModule } from 'src/modules/users/public-api';
 import { AdminAuthController } from './admin-auth.controller';
 import { AdminAuthService } from './services/admin-auth.service';
 

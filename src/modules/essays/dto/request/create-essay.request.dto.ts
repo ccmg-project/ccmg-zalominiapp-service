@@ -16,7 +16,7 @@ import {
   ArrayMaxSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ExamCategory } from 'src/modules/exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 export class EssayAnnotationRequestDto {
   @ApiProperty({

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
+import { RoleRepository } from 'src/modules/roles/public-api';
+import { UserRoleRepository } from 'src/modules/user-roles/public-api';
 
 @Injectable()
 export class AuthRoleService {

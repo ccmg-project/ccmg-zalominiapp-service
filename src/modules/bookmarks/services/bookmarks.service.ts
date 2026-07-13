@@ -8,7 +8,7 @@ import {
   PaginatedBookmarks,
 } from '../repositories/bookmark.repository';
 import { Types } from 'mongoose';
-import { QuestionService } from '../../questions/services/question.service';
+import { QuestionService } from 'src/modules/questions/public-api';
 
 @Injectable()
 export class BookmarksService {

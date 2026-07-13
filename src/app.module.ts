@@ -8,6 +8,9 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { appConfigs } from './config';
+import { AppClsModule } from './common/cls';
+import { EventsModule } from './common/events';
+import { IdempotencyModule } from './common/idempotency';
 import { CommonJobsModule } from './common/jobs/common-jobs.module';
 import { LoggerModule } from './common/logger/logger.module';
 import { MonitoringModule } from './common/monitoring/monitoring.module';
@@ -54,6 +57,7 @@ import { CourseBuilderModule } from './modules/course-builder/course-builder.mod
       isGlobal: true,
       ttl: 60000,
     }),
+    AppClsModule,
     CommonJobsModule,
     CommonSecurityModule,
     ConfigModule.forRoot({
@@ -67,6 +71,8 @@ import { CourseBuilderModule } from './modules/course-builder/course-builder.mod
     DictionariesModule,
     EssayModule,
     ExamsModule,
+    EventsModule,
+    IdempotencyModule,
     LessonsModule,
     LoggerModule.forRoot(),
     MonitoringModule,

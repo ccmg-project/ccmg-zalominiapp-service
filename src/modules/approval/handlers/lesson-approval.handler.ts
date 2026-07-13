@@ -13,9 +13,9 @@ import {
   normalizeQuestionContent,
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
-import { Lesson } from '../../lessons/schemas/lesson.schema';
-import { Topic } from '../../topics/schemas/topic.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
+import { LESSON_MODEL_NAME } from 'src/modules/lessons/public-api';
+import { TOPIC_MODEL_NAME } from 'src/modules/topics/public-api';
 import {
   APPROVAL_PRODUCTION_CONNECTION_NAME,
   ChangeModule,
@@ -38,13 +38,13 @@ export class LessonApprovalHandler
   implements OnApplicationBootstrap
 {
   constructor(
-    @InjectModel(Lesson.name)
+    @InjectModel(LESSON_MODEL_NAME)
     testLessonModel: Model<AnyDocument>,
-    @InjectModel(Topic.name)
+    @InjectModel(TOPIC_MODEL_NAME)
     testTopicModel: Model<AnyDocument>,
-    @InjectModel(Lesson.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    @InjectModel(LESSON_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
     productionLessonModel: Model<AnyDocument>,
-    @InjectModel(Topic.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    @InjectModel(TOPIC_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
     productionTopicModel: Model<AnyDocument>,
     private readonly targetMapRepository: ChangeTargetMapRepository,
     private readonly targetResolver: ApprovalTargetResolverService,

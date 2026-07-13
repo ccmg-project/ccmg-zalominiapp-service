@@ -4,27 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
 import {
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
+} from 'src/modules/approval/public-api';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
-import {
-  Exam,
-  ExamCategory,
-  ExamDocument,
-} from '../../exams/schemas/exam.schema';
-import {
-  ExamHistory,
-  ExamHistoryDocument,
-} from '../../exams/schemas/exam-history.schema';
+import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
+import { ApprovalRequestService } from 'src/modules/approval/public-api';
+import { ExamCategory, ExamRepository } from 'src/modules/exams/public-api';
 import {
   QUESTION_BULK_ACTIONS,
   QUESTION_BULK_JOB_MODULE,
@@ -64,12 +55,7 @@ export class QuestionAdminService {
     private readonly bulkActionJobStore: BulkActionJobStoreService,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
-    @InjectModel(Question.name)
-    private readonly questionModel: Model<QuestionDocument>,
-    @InjectModel(Exam.name)
-    private readonly examModel: Model<ExamDocument>,
-    @InjectModel(ExamHistory.name)
-    private readonly examHistoryModel: Model<ExamHistoryDocument>,
+    private readonly examRepository: ExamRepository,
   ) {}
 
   /**
@@ -459,12 +445,7 @@ export class QuestionAdminService {
   private async ensureQuestionsAreNotUsed(
     questionIds: string[],
   ): Promise<void> {
-    const objectIds = questionIds.map(
-      (questionId) => new Types.ObjectId(questionId),
-    );
-    const usedCount = await this.examModel.countDocuments({
-      'questions.questionId': { $in: objectIds },
-    });
+    const usedCount = await this.examRepository.countByQuestionIds(questionIds);
     if (usedCount > 0) {
       throw new ConflictException(
         'Có câu hỏi đang được sử dụng trong bộ đề, không thể xóa.',
@@ -480,8 +461,6 @@ export class QuestionAdminService {
     await this.questionAudioCleanupService.cleanupAfterQuestionChange({
       beforeQuestion: input.beforeQuestion,
       afterQuestion: input.afterQuestion,
-      examHistoryModel: this.examHistoryModel,
-      questionModels: [this.questionModel],
       orphanPrefixQuestionId: input.questionId,
     });
   }

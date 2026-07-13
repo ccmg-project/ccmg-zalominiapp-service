@@ -4,9 +4,9 @@ import { User, UserSchema } from './schemas/user.schema';
 import { UserRepository } from './repositories/user.repository';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
-import { UserRoleModule } from 'src/modules/user-roles/user-role.module';
-import { PermissionModule } from 'src/modules/permissions/permission.module';
-import { RolesModule } from 'src/modules/roles/roles.module';
+import { UserRoleModule } from 'src/modules/user-roles/public-api';
+import { PermissionModule } from 'src/modules/permissions/public-api';
+import { RolesModule } from 'src/modules/roles/public-api';
 
 @Module({
   imports: [

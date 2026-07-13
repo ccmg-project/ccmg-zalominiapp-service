@@ -14,8 +14,8 @@ import { ApiResponse } from 'src/common/response/api-response';
 import { AuthRateLimit } from 'src/common/security/auth-rate-limit.decorator';
 import { extractAccessTokenFromRequest } from 'src/common/security/auth-token-extractor.util';
 import { SecurityLoggerService } from 'src/common/security/security-logger.service';
-import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
-import { IsPublic } from 'src/modules/auth/decorators/is-public.decorator';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import { IsPublic } from 'src/modules/auth/public-api';
 import { AdminLoginRequestDto } from './dto/admin-login.request.dto';
 import { AdminAuthService } from './services/admin-auth.service';
 import {

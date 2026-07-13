@@ -3,29 +3,33 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Types } from 'mongoose';
-import { QuestionService } from 'src/modules/questions/services/question.service';
-import { WrongQuestionsService } from 'src/modules/wrong-questions/services/wrong-questions.service';
+import { InjectConnection } from '@nestjs/mongoose';
+import { randomUUID } from 'crypto';
+import { Connection, Types } from 'mongoose';
+import { OutboxWriter } from 'src/common/events';
+import { QuestionService } from 'src/modules/questions/public-api';
+import { WrongQuestionsService } from 'src/modules/wrong-questions/public-api';
 import { SubmitExamDto } from '../../exams/dto/submit-exam.dto';
-import { ExamScoringResult } from '../../exams/interfaces/exam-scoring.interface';
 import {
+  EXAM_COMPLETED_EVENT,
+  ExamCompletedEvent,
+  ExamCategory,
   ExamHistoryType,
-  QuestionSnapshot,
-} from '../../exams/schemas/exam-history.schema';
-import { ExamCategory, ExamStatus } from '../../exams/schemas/exam.schema';
-import { ExamScoringService } from '../../exams/services/exam-scoring.service';
-import { QuestionLanguage } from '../../questions/schemas/question.schema';
+  ExamScoringResult,
+  ExamScoringService,
+  ExamStatus,
+} from 'src/modules/exams/public-api';
+import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
+import {
+  QuestionLanguage,
+  QuestionTopicProjection,
+} from 'src/modules/questions/public-api';
 import {
   CreateCustomExamDto,
   SubmitCustomExamDto,
 } from '../dto/create-custom-exam.dto';
 import { CustomExamDocument } from '../schemas/custom-exam.schema';
-import { RankingEventType } from 'src/modules/ranking/interfaces/ranking.interface';
-import { RankingService } from 'src/modules/ranking/services/ranking.service';
-import {
-  CustomExamRepository,
-  QuestionTopicProjection,
-} from '../repositories/custom-exam.repository';
+import { CustomExamRepository } from '../repositories/custom-exam.repository';
 
 interface TopicRule {
   topicNumbers: number[];
@@ -45,7 +49,8 @@ export class CustomExamService {
     private readonly examScoringService: ExamScoringService,
     private readonly questionService: QuestionService,
     private readonly wrongQuestionsService: WrongQuestionsService,
-    private readonly rankingService: RankingService,
+    private readonly outboxWriter: OutboxWriter,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   async create(userId: string, dto: CreateCustomExamDto, lang?: string) {
@@ -102,7 +107,7 @@ export class CustomExamService {
     this.validateSubmittedCustomExam(customExam, dto);
     await this.validateCustomQuestionOrder(dto.category, dto.questionOrder);
 
-    const syntheticExamId = customExam._id as Types.ObjectId;
+    const syntheticExamId = customExam._id;
     const scoringResult = await this.examScoringService.scoreSubmission(
       {
         questions: dto.questionOrder.map((questionId, index) => ({
@@ -114,7 +119,7 @@ export class CustomExamService {
       lang,
     );
 
-    const history = await this.customExamRepository.createExamHistory({
+    const historyPayload = {
       userId: new Types.ObjectId(userId),
       examId: syntheticExamId,
       examName:
@@ -131,47 +136,55 @@ export class CustomExamService {
       submittedAt: new Date(),
       questionOrder: scoringResult.targetQuestionIds,
       examStatus: ExamStatus.ACTIVE,
-    });
+    };
+
+    let history!: Awaited<
+      ReturnType<CustomExamRepository['createExamHistory']>
+    >;
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        history = await this.customExamRepository.createExamHistory(
+          historyPayload,
+          { session },
+        );
+        await this.customExamRepository.deleteByIdAndUserId(
+          syntheticExamId,
+          new Types.ObjectId(userId),
+          { session },
+        );
+
+        await this.outboxWriter.append(
+          {
+            eventId: randomUUID(),
+            type: EXAM_COMPLETED_EVENT,
+            occurredAt: history.submittedAt,
+            aggregateType: 'ExamAttempt',
+            aggregateId: history._id.toString(),
+            version: 1,
+            payload: {
+              userId,
+              examId: syntheticExamId.toString(),
+              historyId: history._id.toString(),
+              examType: ExamHistoryType.CUSTOM,
+              score: scoringResult.score,
+              correctQuestions: scoringResult.correctCount,
+              totalQuestions: scoringResult.totalQuestions,
+              isPassed: scoringResult.isPassed,
+            },
+          } satisfies ExamCompletedEvent,
+          { session },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
 
     await this.saveWrongQuestions(
       userId,
       syntheticExamId.toString(),
       scoringResult,
     );
-    await this.customExamRepository.deleteByIdAndUserId(
-      syntheticExamId,
-      new Types.ObjectId(userId),
-    );
-
-    await this.rankingService.awardPoints({
-      userId,
-      eventType: RankingEventType.MOCK_EXAM_SUBMIT,
-      sourceId: history._id.toString(),
-      idempotencyKey: `custom_exam_submit:${history._id.toString()}`,
-      metadata: {
-        examId: syntheticExamId.toString(),
-        score: scoringResult.score,
-        correctQuestions: scoringResult.correctCount,
-        totalQuestions: scoringResult.totalQuestions,
-        isPassed: scoringResult.isPassed,
-      },
-    });
-
-    if (scoringResult.correctCount > 0) {
-      await this.rankingService.awardPoints({
-        userId,
-        eventType: RankingEventType.CORRECT_QUESTION,
-        sourceId: history._id.toString(),
-        idempotencyKey: `custom_exam_correct_questions:${history._id.toString()}`,
-        metadata: {
-          examId: syntheticExamId.toString(),
-          historyId: history._id.toString(),
-          type: ExamHistoryType.CUSTOM,
-          correctCount: scoringResult.correctCount,
-          totalQuestions: scoringResult.totalQuestions,
-        },
-      });
-    }
 
     return {
       examId: syntheticExamId.toString(),
@@ -539,3 +552,4 @@ export class CustomExamService {
     }
   }
 }
+

@@ -1,28 +1,18 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
+import {
+  QuestionAnnotationField,
+  QuestionLanguage,
+  QuestionStatus,
+} from '../interfaces/question.enums';
 
 export type QuestionDocument = Question & Document;
-
-export enum QuestionStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-  OUTDATE = 'outDate',
-}
-
-export enum   QuestionLanguage {
-  EN = 'en',
-  TH = 'th',
-  KO = 'ko',
-  ZH = 'zh',
-  VI = 'vi',
-}
-
-export enum QuestionAnnotationField {
-  CONTENT = 'content',
-  OPTION = 'option',
-  EXPLANATION = 'explanation',
-}
+export {
+  QuestionAnnotationField,
+  QuestionLanguage,
+  QuestionStatus,
+} from '../interfaces/question.enums';
 
 // Đã chuyển Option sang QuestionTranslationAnswer
 
@@ -57,6 +47,7 @@ export class QuestionAnnotation {
   endIndex: number;
 
   @Prop({
+    type: String,
     enum: Object.values(QuestionAnnotationField),
     default: QuestionAnnotationField.CONTENT,
     index: true,

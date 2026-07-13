@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { escapeRegex } from '../../../common/utils/text-sanitizer.util';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import {
   LESSON_SORT_FIELDS,
   LessonQueryRequestDto,
@@ -182,5 +182,13 @@ export class LessonRepository {
       .findByIdAndDelete(id)
       .lean<LessonResponse>()
       .exec();
+  }
+
+  async deleteByTopicId(topicId: string): Promise<number> {
+    const result = await this.lessonModel
+      .deleteMany({ topicId: new Types.ObjectId(topicId) })
+      .exec();
+
+    return Number(result.deletedCount || 0);
   }
 }

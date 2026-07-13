@@ -10,18 +10,18 @@ import { ApprovalProductionTargetResolverService } from '../core/approval-produc
 import { ApprovalTargetResolverService } from '../core/approval-target-resolver.service';
 import { ChangeTargetMapRepository } from '../repositories/change-target-map.repository';
 import {
-  Announcement,
+  ANNOUNCEMENT_MODEL_NAME,
   AnnouncementStatus,
-} from '../../announcements/schemas/announcement.schema';
+} from 'src/modules/announcements/public-api';
 import { ScheduledContentApprovalHandler } from './scheduled-content-approval.handler';
 
 @Injectable()
 export class AnnouncementApprovalHandler extends ScheduledContentApprovalHandler {
   constructor(
-    @InjectModel(Announcement.name)
-    testModel: Model<Announcement>,
-    @InjectModel(Announcement.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    productionModel: Model<Announcement>,
+    @InjectModel(ANNOUNCEMENT_MODEL_NAME)
+    testModel: Model<any>,
+    @InjectModel(ANNOUNCEMENT_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    productionModel: Model<any>,
     targetMapRepository: ChangeTargetMapRepository,
     targetResolver: ApprovalTargetResolverService,
     productionTargetResolver: ApprovalProductionTargetResolverService,

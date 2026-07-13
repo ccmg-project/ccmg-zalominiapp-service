@@ -1,25 +1,12 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
-import { Course, CourseSchema } from './schemas/course.schema';
-import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
-import { Question, QuestionSchema } from '../questions/schemas/question.schema';
-import { CourseRepository } from './repositories/course.repository';
+import { CourseRepositoryModule } from './course-repository.module';
 import { CourseService } from './services/course.service';
 import { CourseController } from './courses.controller';
 
-// import { AuthModule } from '../auth/auth.module';
-
 @Module({
-  imports: [
-    //AuthModule,
-    MongooseModule.forFeature([
-      { name: Course.name, schema: CourseSchema },
-      { name: Exam.name, schema: ExamSchema },
-      { name: Question.name, schema: QuestionSchema },
-    ]),
-  ],
+  imports: [CourseRepositoryModule],
   controllers: [CourseController],
-  providers: [CourseService, CourseRepository],
-  exports: [CourseService, CourseRepository],
+  providers: [CourseService],
+  exports: [CourseService, CourseRepositoryModule],
 })
 export class CoursesModule {}

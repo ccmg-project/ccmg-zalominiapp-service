@@ -3,10 +3,27 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
   Exam,
-  ExamCategory,
   ExamDocument,
-  ExamStatus,
 } from '../schemas/exam.schema';
+import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
+
+export type CourseExamProjection = {
+  _id: Types.ObjectId;
+  name: string;
+  category: ExamCategory;
+  courseId?: Types.ObjectId;
+  time: number;
+  status: ExamStatus;
+  createdAt?: Date;
+  updatedAt?: Date;
+};
+
+export type CourseExamDetailProjection = CourseExamProjection & {
+  questions?: Array<{
+    order: number;
+    questionId: unknown;
+  }>;
+};
 
 @Injectable()
 export class ExamRepository {
@@ -127,6 +144,129 @@ export class ExamRepository {
       .exec();
   }
 
+  async findDistinctCourseIds(): Promise<Array<string | Types.ObjectId>> {
+    return this.examModel.distinct('courseId').exec();
+  }
+
+  async existsByCourseId(courseId: string): Promise<boolean> {
+    const exam = await this.examModel
+      .findOne({ courseId: new Types.ObjectId(courseId) })
+      .select({ _id: 1 })
+      .lean()
+      .exec();
+    return Boolean(exam);
+  }
+
+  async findByCourseId(courseId: string): Promise<CourseExamProjection[]> {
+    return this.examModel
+      .find({ courseId: new Types.ObjectId(courseId) })
+      .lean<CourseExamProjection[]>()
+      .exec();
+  }
+
+  async findByCourseIdAndExamId(
+    courseId: string,
+    examId: string,
+  ): Promise<CourseExamDetailProjection | null> {
+    return this.examModel
+      .findOne({
+        _id: new Types.ObjectId(examId),
+        courseId: new Types.ObjectId(courseId),
+      })
+      .populate('questions.questionId')
+      .lean<CourseExamDetailProjection | null>()
+      .exec();
+  }
+
+  async existsByQuestionId(questionId: string | Types.ObjectId): Promise<boolean> {
+    const objectId = this.toObjectId(questionId);
+    const exam = await this.examModel
+      .findOne({ 'questions.questionId': objectId })
+      .select({ _id: 1 })
+      .lean()
+      .exec();
+
+    return Boolean(exam);
+  }
+
+  async countByQuestionIds(questionIds: Array<string | Types.ObjectId>): Promise<number> {
+    const objectIds = questionIds.map((questionId) => this.toObjectId(questionId));
+    return this.examModel
+      .countDocuments({ 'questions.questionId': { $in: objectIds } })
+      .exec();
+  }
+
+  async findQuestionUsage(questionId: string | Types.ObjectId): Promise<{
+    usageCount: number;
+    exams: Array<{
+      id: string;
+      name: string;
+      category: string;
+      status: string;
+    }>;
+  }> {
+    const objectId = this.toObjectId(questionId);
+    const [usageCount, exams] = await Promise.all([
+      this.examModel.countDocuments({ 'questions.questionId': objectId }).exec(),
+      this.examModel
+        .find({ 'questions.questionId': objectId })
+        .select('_id name category status')
+        .lean()
+        .exec(),
+    ]);
+
+    return {
+      usageCount,
+      exams: exams.map((exam: any) => ({
+        id: String(exam._id),
+        name: exam.name,
+        category: exam.category,
+        status: exam.status,
+      })),
+    };
+  }
+
+  async findUsageByQuestionIds(questionIds: string[]): Promise<Map<string, Array<{
+    id: string;
+    name: string;
+    category: string;
+    status: string;
+  }>>> {
+    const objectIds = questionIds.map((questionId) => this.toObjectId(questionId));
+    const usageRows = await this.examModel
+      .aggregate([
+        { $match: { 'questions.questionId': { $in: objectIds } } },
+        { $unwind: '$questions' },
+        { $match: { 'questions.questionId': { $in: objectIds } } },
+        {
+          $group: {
+            _id: '$questions.questionId',
+            exams: {
+              $push: {
+                id: '$_id',
+                name: '$name',
+                category: '$category',
+                status: '$status',
+              },
+            },
+          },
+        },
+      ])
+      .exec();
+
+    return new Map(
+      usageRows.map((row: any) => [
+        String(row._id),
+        (Array.isArray(row.exams) ? row.exams : []).map((exam: any) => ({
+          id: String(exam.id || ''),
+          name: exam.name || '',
+          category: exam.category || '',
+          status: exam.status || '',
+        })),
+      ]),
+    );
+  }
+
   async updateStatusById(
     examId: string,
     status: ExamStatus,
@@ -190,5 +330,9 @@ export class ExamRepository {
         examStatus: history.examStatus || ExamStatus.ACTIVE,
       },
     ];
+  }
+
+  private toObjectId(value: string | Types.ObjectId): Types.ObjectId {
+    return value instanceof Types.ObjectId ? value : new Types.ObjectId(value);
   }
 }

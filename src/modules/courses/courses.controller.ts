@@ -19,7 +19,7 @@ import { UpdateCourseRequestDto } from './dto/update-course.request.dto';
 import { QueryCourseRequestDto } from './dto/query-course.request.dto';
 import { CourseService } from './services/course.service';
 import { ApiResponse } from '../../common/response/api-response';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 
 @ApiTags('Courses')
 @ApiBearerAuth()

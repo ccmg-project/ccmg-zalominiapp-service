@@ -1,19 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { VideoAdPosition, VideoAdStatus } from '../interfaces/video-ad.enums';
 
 export type VideoAdDocument = VideoAd & Document;
-
-export enum VideoAdStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-}
-
-export enum VideoAdPosition {
-  HOME = 'HOME',
-  COURSE_HUB = 'COURSE_HUB',
-  EXAM_HUB = 'EXAM_HUB',
-  POPUP = 'POPUP',
-}
+export { VideoAdPosition, VideoAdStatus } from '../interfaces/video-ad.enums';
 
 @Schema({ timestamps: true, collection: 'video_ads' })
 export class VideoAd {
@@ -29,13 +19,21 @@ export class VideoAd {
   @Prop()
   linkUrl: string;
 
-  @Prop({ default: VideoAdStatus.INACTIVE, enum: Object.values(VideoAdStatus) })
+  @Prop({
+    type: String,
+    default: VideoAdStatus.INACTIVE,
+    enum: Object.values(VideoAdStatus),
+  })
   status: VideoAdStatus;
 
   @Prop({ default: 0 })
   order: number;
 
-  @Prop({ default: VideoAdPosition.HOME, enum: Object.values(VideoAdPosition) })
+  @Prop({
+    type: String,
+    default: VideoAdPosition.HOME,
+    enum: Object.values(VideoAdPosition),
+  })
   position: VideoAdPosition;
 
   @Prop({ type: Date, default: Date.now })

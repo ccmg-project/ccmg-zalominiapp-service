@@ -4,29 +4,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import {
   type IStorageService,
   STORAGE_SERVICE,
 } from '../../../common/storage/storage.interface';
-import {
-  Exam,
-  ExamCategory,
-  ExamDocument,
-} from '../../exams/schemas/exam.schema';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from '../../approval/constants/approval.constants';
+import { ExamCategory, ExamRepository } from 'src/modules/exams/public-api';
+import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
-import {
-  ExamHistory,
-  ExamHistoryDocument,
-} from '../../exams/schemas/exam-history.schema';
+import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
+import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import {
   QuestionAnnotationField,
   QuestionDocument,
@@ -70,10 +58,7 @@ export class QuestionService {
     private readonly questionPayloadNormalizer: QuestionPayloadNormalizerService,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,
-    @InjectModel(Exam.name)
-    private readonly examModel: Model<ExamDocument>,
-    @InjectModel(ExamHistory.name)
-    private readonly examHistoryModel: Model<ExamHistoryDocument>,
+    private readonly examRepository: ExamRepository,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
     private readonly questionAudioCleanupService: QuestionAudioCleanupService,
@@ -109,11 +94,13 @@ export class QuestionService {
       normalizedPayload.category as ExamCategory,
       normalizedPayload.translations as any,
       undefined,
-      normalizedPayload.correctAnswerId
+      normalizedPayload.correctAnswerId,
     );
 
     if (duplicate) {
-      throw new BadRequestException('Câu hỏi này đã tồn tại trong danh mục hiện tại.');
+      throw new BadRequestException(
+        'Câu hỏi này đã tồn tại trong danh mục hiện tại.',
+      );
     }
     const question = await this.questionRepository.create(normalizedPayload);
     return this.appendPresignedUrl(question);
@@ -132,7 +119,9 @@ export class QuestionService {
       { translations, category, correctAnswerId },
       { requireFullPayload: false },
     );
-    const translationsMap = this.objectFromTranslations(normalizedPayload.translations);
+    const translationsMap = this.objectFromTranslations(
+      normalizedPayload.translations,
+    );
     const viTranslation = translationsMap[QuestionLanguage.VI];
     if (!viTranslation) return null;
 
@@ -307,16 +296,20 @@ export class QuestionService {
     const existingQuestion = await this.getQuestionOrThrow(id);
     if (this.shouldQueueApproval()) {
       try {
-        return await this.approvalRequestService.createRequest({
+        return (await this.approvalRequestService.createRequest({
           module: ChangeModule.QUESTION,
           operation: ChangeOperation.UPDATE,
           category: existingQuestion.category,
           targetId: id,
           payload: updateQuestionDto as unknown as Record<string, unknown>,
           requester: this.requireApprovalActor(approvalActor),
-        }) as Promise<QuestionResponse>;
+        })) as Promise<QuestionResponse>;
       } catch (error: any) {
-        if (error instanceof BadRequestException && error.message === 'Không phát hiện thay đổi nội dung câu hỏi. Vui lòng chỉnh sửa trước khi lưu.') {
+        if (
+          error instanceof BadRequestException &&
+          error.message ===
+            'Không phát hiện thay đổi nội dung câu hỏi. Vui lòng chỉnh sửa trước khi lưu.'
+        ) {
           return this.appendPresignedUrl(existingQuestion);
         }
         throw error;
@@ -334,7 +327,11 @@ export class QuestionService {
         },
       );
     } catch (error: any) {
-      if (error instanceof BadRequestException && error.message === 'Không phát hiện thay đổi nội dung câu hỏi. Vui lòng chỉnh sửa trước khi lưu.') {
+      if (
+        error instanceof BadRequestException &&
+        error.message ===
+          'Không phát hiện thay đổi nội dung câu hỏi. Vui lòng chỉnh sửa trước khi lưu.'
+      ) {
         return this.appendPresignedUrl(existingQuestion);
       }
       throw error;
@@ -348,7 +345,7 @@ export class QuestionService {
     ) {
       const duplicate = await this.findDuplicateCandidate(
         normalizedPayload.category as ExamCategory,
-        normalizedPayload.translations as any,
+        normalizedPayload.translations,
         id,
         normalizedPayload.correctAnswerId,
       );
@@ -372,8 +369,6 @@ export class QuestionService {
     await this.questionAudioCleanupService.cleanupAfterQuestionChange({
       beforeQuestion: existingQuestion.toObject(),
       afterQuestion: updatedQuestion.toObject(),
-      examHistoryModel: this.examHistoryModel,
-      questionModels: [this.questionRepository.getModel()],
       orphanPrefixQuestionId: sanitizeId(updatedQuestion._id),
     });
 
@@ -390,9 +385,7 @@ export class QuestionService {
     this.assertValidObjectId(id);
     const existingQuestion = await this.getQuestionOrThrow(id);
 
-    const usedInExams = await this.examModel.exists({
-      'questions.questionId': id,
-    });
+    const usedInExams = await this.examRepository.existsByQuestionId(id);
     if (usedInExams) {
       throw new BadRequestException(
         'Không thể xóa câu hỏi đang được sử dụng trong bộ đề. Vui lòng gỡ câu hỏi khỏi bộ đề trước.',
@@ -419,8 +412,6 @@ export class QuestionService {
     await this.questionAudioCleanupService.cleanupAfterQuestionChange({
       beforeQuestion: existingQuestion.toObject(),
       afterQuestion: null,
-      examHistoryModel: this.examHistoryModel,
-      questionModels: [this.questionRepository.getModel()],
       orphanPrefixQuestionId: sanitizeId(existingQuestion._id),
     });
 
@@ -445,9 +436,10 @@ export class QuestionService {
       for (const lang of Object.keys(result.translations)) {
         const translation = result.translations[lang];
         if (translation.audioKey) {
-          translation.audioPresignedUrl = await this.storageService.generatePresignedUrl(
-            translation.audioKey,
-          );
+          translation.audioPresignedUrl =
+            await this.storageService.generatePresignedUrl(
+              translation.audioKey,
+            );
         }
 
         if (Array.isArray(translation.answers)) {
@@ -456,9 +448,10 @@ export class QuestionService {
               if (!option.audioKey) return option;
               return {
                 ...option,
-                audioPresignedUrl: await this.storageService.generatePresignedUrl(
-                  option.audioKey,
-                ),
+                audioPresignedUrl:
+                  await this.storageService.generatePresignedUrl(
+                    option.audioKey,
+                  ),
               };
             }),
           );
@@ -496,41 +489,8 @@ export class QuestionService {
       return questions.map((question) => ({ ...question, usedInExams: [] }));
     }
 
-    const objectIds = questionIds.map(
-      (questionId) => new Types.ObjectId(questionId),
-    );
-    const usageRows = await this.examModel
-      .aggregate([
-        { $match: { 'questions.questionId': { $in: objectIds } } },
-        { $unwind: '$questions' },
-        { $match: { 'questions.questionId': { $in: objectIds } } },
-        {
-          $group: {
-            _id: '$questions.questionId',
-            exams: {
-              $push: {
-                id: '$_id',
-                name: '$name',
-                category: '$category',
-                status: '$status',
-              },
-            },
-          },
-        },
-      ])
-      .exec();
-
-    const usageByQuestionId = new Map(
-      usageRows.map((row: any) => [
-        String(row._id),
-        (Array.isArray(row.exams) ? row.exams : []).map((exam: any) => ({
-          id: String(exam.id || ''),
-          name: exam.name || '',
-          category: exam.category || '',
-          status: exam.status || '',
-        })),
-      ]),
-    );
+    const usageByQuestionId =
+      await this.examRepository.findUsageByQuestionIds(questionIds);
 
     return questions.map((question) => {
       const questionId = String(question.id || question._id || '').trim();
@@ -590,14 +550,15 @@ export class QuestionService {
     };
   }
 
-
   private resolveTranslation(data: any, language: QuestionLanguage) {
     const translations = this.objectFromTranslations(data?.translations);
     const fallbackLanguage = this.resolveAvailableFallbackLanguage(
       translations,
       language,
     );
-    const translation = fallbackLanguage ? translations[fallbackLanguage] : null;
+    const translation = fallbackLanguage
+      ? translations[fallbackLanguage]
+      : null;
     if (!translation) return null;
 
     return {
@@ -621,7 +582,6 @@ export class QuestionService {
     }
     return null;
   }
-
 
   private toComparableOptions(data: any, translation: any): any[] {
     if (Array.isArray(data?.options) && data.options.length) {
@@ -657,5 +617,4 @@ export class QuestionService {
     }
     return {};
   }
-
 }

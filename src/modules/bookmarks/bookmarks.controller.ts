@@ -18,9 +18,9 @@ import {
 } from '@nestjs/swagger';
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { BookmarksService } from './services/bookmarks.service';
-import { CurrentUser } from 'src/modules/auth/decorators/current-user.decorator';
+import { CurrentUser } from 'src/modules/auth/public-api';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { BulkBookmarkDto } from './dto/bulk-bookmark.dto';
 import { ApiResponse } from '../../common/response/api-response';
 

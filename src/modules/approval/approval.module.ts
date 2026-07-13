@@ -1,42 +1,38 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
 import { StorageModule } from '../../common/storage/storage.module';
+import { ANNOUNCEMENT_APPROVAL_MODELS } from 'src/modules/announcements/public-api';
+import { BANNER_APPROVAL_MODELS } from 'src/modules/banners/public-api';
 import {
-  Announcement,
-  AnnouncementSchema,
-} from '../announcements/schemas/announcement.schema';
-import { Banner, BannerSchema } from '../banners/schemas/banner.schema';
+  DICTIONARY_APPROVAL_MODELS,
+  DICTIONARY_MODEL_NAME,
+  DictionaryAnnotationProcessorService,
+  DictionaryAnnotationService,
+} from 'src/modules/dictionaries/public-api';
 import {
-  Dictionary,
-  DictionaryDocument,
-  DictionarySchema,
-} from '../dictionaries/schemas/dictionary.schema';
-import { DictionaryAnnotationProcessorService } from '../dictionaries/services/dictionary-annotation-processor.service';
-import { DictionaryAnnotationService } from '../dictionaries/services/dictionary-annotation.service';
+  ESSAY_APPROVAL_MODELS,
+  ESSAY_MODEL_NAME,
+  EssayRepository,
+  EssayRepositoryModule,
+} from 'src/modules/essays/public-api';
 import {
-  Essay,
-  EssayDocument,
-  EssaySchema,
-} from '../essays/schemas/essay.schema';
-import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
+  EXAM_APPROVAL_MODELS,
+  ExamCompositionRuleService,
+  ExamHistoryRepositoryModule,
+} from 'src/modules/exams/public-api';
+import { LESSON_APPROVAL_MODELS } from 'src/modules/lessons/public-api';
 import {
-  ExamHistory,
-  ExamHistorySchema,
-} from '../exams/schemas/exam-history.schema';
-import { ExamCompositionRuleService } from '../exams/services/exam-composition-rule.service';
-import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema';
-import {
-  Question,
-  QuestionDocument,
-  QuestionSchema,
-} from '../questions/schemas/question.schema';
-import { QuestionPayloadNormalizerService } from '../questions/services/question-payload-normalizer.service';
-import { QuestionAudioCleanupService } from '../questions/services/question-audio-cleanup.service';
-import { Topic, TopicSchema } from '../topics/schemas/topic.schema';
-import { VideoAd, VideoAdSchema } from '../video-ads/schemas/video-ad.schema';
+  QUESTION_APPROVAL_MODELS,
+  QUESTION_MODEL_NAME,
+  QuestionModule,
+  QuestionRepository,
+  QuestionRepositoryModule,
+} from 'src/modules/questions/public-api';
+import { TOPIC_APPROVAL_MODELS } from 'src/modules/topics/public-api';
+import { VIDEO_AD_APPROVAL_MODELS } from 'src/modules/video-ads/public-api';
 import { ApprovalController } from './approval.controller';
 import {
   APPROVAL_CONNECTION_NAME,
@@ -72,16 +68,15 @@ import {
 import { ImportBatch, ImportBatchSchema } from './schemas/import-batch.schema';
 
 const CONTENT_MODELS = [
-  { name: Announcement.name, schema: AnnouncementSchema },
-  { name: Banner.name, schema: BannerSchema },
-  { name: Dictionary.name, schema: DictionarySchema },
-  { name: Essay.name, schema: EssaySchema },
-  { name: Exam.name, schema: ExamSchema },
-  { name: ExamHistory.name, schema: ExamHistorySchema },
-  { name: Lesson.name, schema: LessonSchema },
-  { name: Question.name, schema: QuestionSchema },
-  { name: Topic.name, schema: TopicSchema },
-  { name: VideoAd.name, schema: VideoAdSchema },
+  ...ANNOUNCEMENT_APPROVAL_MODELS,
+  ...BANNER_APPROVAL_MODELS,
+  ...DICTIONARY_APPROVAL_MODELS,
+  ...ESSAY_APPROVAL_MODELS,
+  ...EXAM_APPROVAL_MODELS,
+  ...LESSON_APPROVAL_MODELS,
+  ...QUESTION_APPROVAL_MODELS,
+  ...TOPIC_APPROVAL_MODELS,
+  ...VIDEO_AD_APPROVAL_MODELS,
 ];
 
 const buildApprovalConnectionOptions = (configService: ConfigService) => ({
@@ -114,6 +109,10 @@ const buildProductionConnectionOptions = (configService: ConfigService) => {
 @Module({
   imports: [
     StorageModule,
+    forwardRef(() => QuestionModule),
+    forwardRef(() => QuestionRepositoryModule),
+    forwardRef(() => EssayRepositoryModule),
+    forwardRef(() => ExamHistoryRepositoryModule),
     MongooseModule.forRootAsync({
       connectionName: APPROVAL_CONNECTION_NAME,
       imports: [ConfigModule],
@@ -157,28 +156,29 @@ const buildProductionConnectionOptions = (configService: ConfigService) => {
     {
       provide: APPROVAL_PRODUCTION_DICTIONARY_ANNOTATION_SERVICE,
       useFactory: (
-        questionModel: Model<QuestionDocument>,
-        essayModel: Model<EssayDocument>,
-        dictionaryModel: Model<DictionaryDocument>,
+        questionModel: Model<any>,
+        essayModel: Model<any>,
+        dictionaryModel: Model<any>,
         annotationProcessor: DictionaryAnnotationProcessorService,
       ) =>
         new DictionaryAnnotationService(
-          questionModel,
-          essayModel,
+          new QuestionRepository(questionModel, undefined as never),
+          new EssayRepository(essayModel),
           dictionaryModel,
           annotationProcessor,
         ),
       inject: [
-        getModelToken(Question.name, APPROVAL_PRODUCTION_CONNECTION_NAME),
-        getModelToken(Essay.name, APPROVAL_PRODUCTION_CONNECTION_NAME),
-        getModelToken(Dictionary.name, APPROVAL_PRODUCTION_CONNECTION_NAME),
+        getModelToken(QUESTION_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME),
+        getModelToken(ESSAY_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME),
+        getModelToken(
+          DICTIONARY_MODEL_NAME,
+          APPROVAL_PRODUCTION_CONNECTION_NAME,
+        ),
         DictionaryAnnotationProcessorService,
       ],
     },
     ExamCompositionRuleService,
     ImportBatchRepository,
-    QuestionAudioCleanupService,
-    QuestionPayloadNormalizerService,
     AnnouncementApprovalHandler,
     BannerApprovalHandler,
     DictionaryApprovalHandler,

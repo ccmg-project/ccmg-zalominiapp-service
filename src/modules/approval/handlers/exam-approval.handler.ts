@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
   OnApplicationBootstrap,
@@ -14,19 +16,17 @@ import {
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
 import {
-  Exam,
   ExamCategory,
-  ExamDocument,
   ExamStatus,
-} from '../../exams/schemas/exam.schema';
-import { ExamCompositionRuleService } from '../../exams/services/exam-composition-rule.service';
+  EXAM_MODEL_NAME,
+  ExamCompositionRuleService,
+} from 'src/modules/exams/public-api';
 import {
-  Question,
-  QuestionDocument,
   QuestionStatus,
   QuestionLanguage,
-} from '../../questions/schemas/question.schema';
-import { QuestionPayloadNormalizerService } from '../../questions/services/question-payload-normalizer.service';
+  QUESTION_MODEL_NAME,
+  QuestionPayloadNormalizerService,
+} from 'src/modules/questions/public-api';
 import {
   APPROVAL_PRODUCTION_CONNECTION_NAME,
   ChangeModule,
@@ -64,15 +64,16 @@ export class ExamApprovalHandler
   readonly module = ChangeModule.EXAM;
 
   constructor(
-    @InjectModel(Exam.name)
-    private readonly testExamModel: Model<ExamDocument>,
-    @InjectModel(Exam.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    private readonly productionExamModel: Model<ExamDocument>,
-    @InjectModel(Question.name)
-    private readonly testQuestionModel: Model<QuestionDocument>,
-    @InjectModel(Question.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    private readonly productionQuestionModel: Model<QuestionDocument>,
+    @InjectModel(EXAM_MODEL_NAME)
+    private readonly testExamModel: Model<any>,
+    @InjectModel(EXAM_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionExamModel: Model<any>,
+    @InjectModel(QUESTION_MODEL_NAME)
+    private readonly testQuestionModel: Model<any>,
+    @InjectModel(QUESTION_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionQuestionModel: Model<any>,
     private readonly compositionRuleService: ExamCompositionRuleService,
+    @Inject(forwardRef(() => QuestionPayloadNormalizerService))
     private readonly questionNormalizer: QuestionPayloadNormalizerService,
     private readonly targetMapRepository: ChangeTargetMapRepository,
     private readonly targetResolver: ApprovalTargetResolverService,
@@ -332,7 +333,7 @@ export class ExamApprovalHandler
   }
 
   private async validateQuestionsForExam(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     payload: ExamPayload,
   ): Promise<void> {
     const questionIds = payload.questions.map((question) => question.questionId);
@@ -550,7 +551,7 @@ export class ExamApprovalHandler
   }
 
   private async ensureUniqueExamName(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     payload: ExamPayload,
     excludeId = '',
   ): Promise<void> {
@@ -618,16 +619,16 @@ export class ExamApprovalHandler
   }
 
   private async findExamById(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<ExamDocument | null> {
+  ): Promise<any | null> {
     return Types.ObjectId.isValid(id) ? model.findById(id).exec() : null;
   }
 
   private async findTestExamIdByIdentity(
     category: unknown,
     name: unknown,
-    model: Model<ExamDocument> = this.testExamModel,
+    model: Model<any> = this.testExamModel,
   ): Promise<string> {
     const normalizedName = normalizeQuestionContent(name);
     const normalizedCategory = sanitizeId(category);
@@ -645,7 +646,7 @@ export class ExamApprovalHandler
 
   private async saveTargetMap(
     changeRequest: ChangeRequestDocument,
-    document: ExamDocument,
+    document: any,
   ): Promise<void> {
     const testTargetId = sanitizeId(changeRequest.staging?.testTargetId);
     const productionTargetId = sanitizeId(document._id);
@@ -681,19 +682,19 @@ export class ExamApprovalHandler
   }
 
   private async findExamOrThrow(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<ExamDocument> {
+  ): Promise<any> {
     const exam = await model.findById(id).exec();
     if (!exam) throw new NotFoundException('Không tìm thấy bộ đề.');
     return exam;
   }
 
   private async updateExam(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
     payload: ExamPayload,
-  ): Promise<ExamDocument> {
+  ): Promise<any> {
     const updated = await model
       .findByIdAndUpdate(id, this.toPersistedPayload(payload), { new: true })
       .exec();
@@ -702,19 +703,19 @@ export class ExamApprovalHandler
   }
 
   private async deleteExam(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<ExamDocument> {
+  ): Promise<any> {
     const deleted = await model.findByIdAndDelete(id).exec();
     if (!deleted) throw new NotFoundException('Không tìm thấy bộ đề.');
     return deleted;
   }
 
   private async restoreExamFromSnapshot(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
     snapshot: ExamSnapshot | null,
-  ): Promise<ExamDocument> {
+  ): Promise<any> {
     const restored = await model
       .findByIdAndUpdate(id, this.extractPersistedFields(snapshot), {
         new: true,
@@ -725,10 +726,10 @@ export class ExamApprovalHandler
   }
 
   private async recreateExamFromSnapshot(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
     snapshot: ExamSnapshot | null,
-  ): Promise<ExamDocument> {
+  ): Promise<any> {
     const existing = await model.findById(id).exec();
     if (existing) return existing;
 
@@ -738,7 +739,7 @@ export class ExamApprovalHandler
     });
   }
 
-  private toPersistedPayload(payload: ExamPayload): Partial<Exam> {
+  private toPersistedPayload(payload: ExamPayload): Record<string, unknown> {
     return {
       name: payload.name,
       category: payload.category,
@@ -751,7 +752,9 @@ export class ExamApprovalHandler
     };
   }
 
-  private extractPersistedFields(snapshot: ExamSnapshot | null): Partial<Exam> {
+  private extractPersistedFields(
+    snapshot: ExamSnapshot | null,
+  ): Record<string, unknown> {
     if (!snapshot) throw new BadRequestException('Thiếu snapshot rollback.');
 
     return {
@@ -768,10 +771,10 @@ export class ExamApprovalHandler
     };
   }
 
-  private buildSnapshot(document: ExamDocument | Record<string, unknown>) {
+  private buildSnapshot(document: any | Record<string, unknown>) {
     const raw =
-      typeof (document as ExamDocument).toObject === 'function'
-        ? (document as ExamDocument).toObject({ virtuals: true })
+      typeof (document as any).toObject === 'function'
+        ? (document as any).toObject({ virtuals: true })
         : document;
     const id = sanitizeId((raw as any).id || (raw as any)._id);
 
@@ -791,7 +794,7 @@ export class ExamApprovalHandler
   }
 
   private async questionExists(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
     category: ExamCategory,
   ): Promise<boolean> {
@@ -807,7 +810,7 @@ export class ExamApprovalHandler
   }
 
   private async examExists(
-    model: Model<ExamDocument>,
+    model: Model<any>,
     id: string,
   ): Promise<boolean> {
     return Types.ObjectId.isValid(id)
@@ -879,3 +882,4 @@ export class ExamApprovalHandler
       );
   }
 }
+

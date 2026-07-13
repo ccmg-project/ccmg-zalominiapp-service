@@ -6,19 +6,22 @@ import {
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
-import { DictionaryAnnotationService, AutoAnnotationDictionaryItem } from '../../dictionaries/services/dictionary-annotation.service';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
-import { ApprovalBatchService } from '../../approval/core/approval-batch.service';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
 import {
+  AutoAnnotationDictionaryItem,
+  DictionaryAnnotationService,
+} from 'src/modules/dictionaries/public-api';
+import { ExamCategory } from 'src/modules/exams/public-api';
+import {
+  ApprovalActor,
+  ApprovalBatchService,
+  ApprovalModuleToggleService,
+  ApprovalRequestService,
   ChangeBatchType,
   ChangeModule,
   ChangeOperation,
   ChangeStatus,
-} from '../../approval/constants/approval.constants';
-import { ChangeRequestRepository } from '../../approval/repositories/change-request.repository';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+  ChangeRequestRepository,
+} from 'src/modules/approval/public-api';
 import { QuestionStatus, QuestionLanguage } from '../schemas/question.schema';
 import { QuestionRepository } from '../repositories/question.repository';
 import { CurrentUserEditorInfo } from '../../../common/utils/current-user-editor.util';

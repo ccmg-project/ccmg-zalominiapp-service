@@ -10,7 +10,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ApiResponse } from 'src/common/response/api-response';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { UpdateRankingConfigDto } from '../dto/update-ranking-config.dto';
 import { LearningStreakService } from '../services/learning-streak.service';
 import { RankingConfigService } from '../services/ranking-config.service';

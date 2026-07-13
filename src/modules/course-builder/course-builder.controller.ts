@@ -21,9 +21,9 @@ import {
   PublishCourseBuilderDto,
   CloneCourseBuilderDto,
 } from './dto/course-builder.dto';
-import { Permissions } from '../permissions/decorators/permission.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
+import { Permissions } from 'src/modules/permissions/public-api';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   STORAGE_SERVICE,

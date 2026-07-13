@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { Model } from 'mongoose';
 import * as fs from 'fs';
 import {
@@ -6,16 +6,21 @@ import {
   type IStorageService,
 } from '../../../common/storage/storage.interface';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
-import { ExamHistoryDocument } from '../../exams/schemas/exam-history.schema';
-import { QuestionDocument } from '../schemas/question.schema';
-import { findExamHistoryReferencedAudioKeys } from '../utils/question-audio-reference.util';
+import { ExamHistoryRepository } from 'src/modules/exams/public-api';
+import { QuestionRepository } from '../repositories/question.repository';
+import {
+  type ExamHistoryAudioProjection,
+  findExamHistoryReferencedAudioKeys,
+} from '../utils/question-audio-reference.util';
 import { QuestionPayloadNormalizerService } from './question-payload-normalizer.service';
 
+type QuestionAudioProjection = Record<string, unknown>;
+
 export interface QuestionAudioCleanupInput {
-  beforeQuestion: any | null;
-  afterQuestion: any | null;
-  examHistoryModel: Model<ExamHistoryDocument>;
-  questionModels?: Model<QuestionDocument>[];
+  beforeQuestion: unknown | null;
+  afterQuestion: unknown | null;
+  examHistoryModel?: Model<ExamHistoryAudioProjection>;
+  questionModels?: Model<QuestionAudioProjection>[];
   protectedKeys?: Iterable<string>;
   orphanPrefixQuestionId?: string;
 }
@@ -24,6 +29,9 @@ export interface QuestionAudioCleanupInput {
 export class QuestionAudioCleanupService {
   constructor(
     private readonly normalizer: QuestionPayloadNormalizerService,
+    @Inject(forwardRef(() => QuestionRepository))
+    private readonly questionRepository: QuestionRepository,
+    private readonly examHistoryRepository: ExamHistoryRepository,
     @Inject(STORAGE_SERVICE)
     private readonly storageService: IStorageService,
   ) {}
@@ -59,7 +67,7 @@ export class QuestionAudioCleanupService {
     const referencedKeys = await this.findReferencedAudioKeys({
       candidateKeys,
       examHistoryModel: input.examHistoryModel,
-      questionModels: input.questionModels || [],
+      questionModels: input.questionModels,
       protectedKeys: input.protectedKeys || [],
     });
     const keysToDelete = candidateKeys.filter(
@@ -85,9 +93,11 @@ export class QuestionAudioCleanupService {
           console.info(`[CLEANUP_SUCCESS] Deleted: ${key}`);
           fs.appendFileSync('cleanup-debug.log', `SUCCESS delete: ${key}\n`);
           return true;
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error(`[CLEANUP_ERROR] Failed to delete: ${key}`, error);
-          fs.appendFileSync('cleanup-debug.log', `ERROR delete ${key}: ${error.message}\n`);
+          const message =
+            error instanceof Error ? error.message : String(error);
+          fs.appendFileSync('cleanup-debug.log', `ERROR delete ${key}: ${message}\n`);
           throw error;
         }
       }),
@@ -107,20 +117,24 @@ export class QuestionAudioCleanupService {
    */
   private async findReferencedAudioKeys(input: {
     candidateKeys: string[];
-    examHistoryModel: Model<ExamHistoryDocument>;
-    questionModels: Model<QuestionDocument>[];
+    examHistoryModel?: Model<ExamHistoryAudioProjection>;
+    questionModels?: Model<QuestionAudioProjection>[];
     protectedKeys: Iterable<string>;
   }): Promise<Set<string>> {
     const referencedKeys = new Set<string>();
     const [historyKeys, questionKeys] = await Promise.all([
-      findExamHistoryReferencedAudioKeys(
-        input.examHistoryModel,
-        input.candidateKeys,
-      ),
-      this.findQuestionReferencedAudioKeys(
-        input.questionModels,
-        input.candidateKeys,
-      ),
+      input.examHistoryModel
+        ? findExamHistoryReferencedAudioKeys(
+            input.examHistoryModel,
+            input.candidateKeys,
+          )
+        : this.examHistoryRepository.findReferencedAudioKeys(input.candidateKeys),
+      input.questionModels?.length
+        ? this.findQuestionReferencedAudioKeys(
+            input.questionModels,
+            input.candidateKeys,
+          )
+        : this.questionRepository.findReferencedAudioKeys(input.candidateKeys),
     ]);
 
     historyKeys.forEach((key) => referencedKeys.add(key));
@@ -132,11 +146,8 @@ export class QuestionAudioCleanupService {
     return referencedKeys;
   }
 
-  /**
-   * Tìm audio key vẫn còn được question hiện tại hoặc question khác sử dụng.
-   */
   private async findQuestionReferencedAudioKeys(
-    questionModels: Model<QuestionDocument>[],
+    questionModels: Model<QuestionAudioProjection>[],
     candidateKeys: string[],
   ): Promise<Set<string>> {
     const normalizedKeys = this.normalizeKeys(candidateKeys);
@@ -168,13 +179,13 @@ export class QuestionAudioCleanupService {
             'options.audioKey': 1,
             translations: 1,
           })
-          .lean()
+          .lean<QuestionAudioProjection[]>()
           .exec(),
       ),
     );
 
     for (const documents of documentsByModel) {
-      for (const question of documents as any[]) {
+      for (const question of documents) {
         this.normalizer.collectAudioKeys(question).forEach((key) => {
           if (candidateKeySet.has(key)) referencedKeys.add(key);
         });
@@ -184,6 +195,9 @@ export class QuestionAudioCleanupService {
     return referencedKeys;
   }
 
+  /**
+   * Tìm audio key vẫn còn được question hiện tại hoặc question khác sử dụng.
+   */
   /**
    * Liệt kê file cùng prefix để dọn các file đã upload nhưng không còn nằm trong question.
    */
@@ -199,8 +213,10 @@ export class QuestionAudioCleanupService {
       const keys = await this.storageService.listKeysByPrefix(prefix);
       fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix(${prefix}) returned ${keys.length} keys\n`);
       return keys.filter((key) => !keepKeys.has(key));
-    } catch (e: any) {
-      fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix ERROR: ${e.message}\n`);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : String(error);
+      fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix ERROR: ${message}\n`);
       return [];
     }
   }

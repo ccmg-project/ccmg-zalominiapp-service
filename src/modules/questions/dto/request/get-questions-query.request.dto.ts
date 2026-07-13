@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination-query.dto';
-import { ExamCategory } from '../../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import {
   QuestionLanguage,
   QuestionStatus,

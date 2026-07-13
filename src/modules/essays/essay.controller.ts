@@ -33,12 +33,12 @@ import {
   EssayResponseDto,
   EssayCategoriesResponseDto,
 } from './dto/response/essay.response.dto';
-import { IsPublic } from 'src/modules/auth/decorators/is-public.decorator';
+import { IsPublic } from 'src/modules/auth/public-api';
 import { ApiResponse } from 'src/common/response/api-response';
 import { GetEssaysQueryDto } from './dto/request/query-essay.request.dto';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
+import { Permissions } from 'src/modules/permissions/public-api';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
 import { buildCurrentUserEditorInfo } from '../../common/utils/current-user-editor.util';
 
 @ApiTags('Essays')

@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
   OnApplicationBootstrap,
@@ -8,22 +10,18 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
-  Question,
-  QuestionDocument,
   QuestionStatus,
   QuestionLanguage,
-} from '../../questions/schemas/question.schema';
-import {
+  QUESTION_MODEL_NAME,
   QUESTION_BULK_ACTIONS,
   QUESTION_EXAM_HISTORY_SYNC_ACTION,
-} from '../../questions/constants/question-approval-actions.constant';
-import { QuestionAudioCleanupService } from '../../questions/services/question-audio-cleanup.service';
-import { QuestionPayloadNormalizerService } from '../../questions/services/question-payload-normalizer.service';
-import { Exam, ExamDocument } from '../../exams/schemas/exam.schema';
+  QuestionAudioCleanupService,
+  QuestionPayloadNormalizerService,
+} from 'src/modules/questions/public-api';
 import {
-  ExamHistory,
-  ExamHistoryDocument,
-} from '../../exams/schemas/exam-history.schema';
+  EXAM_HISTORY_MODEL_NAME,
+  EXAM_MODEL_NAME,
+} from 'src/modules/exams/public-api';
 import {
   APPROVAL_CONNECTION_NAME,
   APPROVAL_PRODUCTION_CONNECTION_NAME,
@@ -57,21 +55,23 @@ export class QuestionApprovalHandler
   readonly module = ChangeModule.QUESTION;
 
   constructor(
-    @InjectModel(Question.name)
-    private readonly testModel: Model<QuestionDocument>,
-    @InjectModel(Question.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    private readonly productionModel: Model<QuestionDocument>,
-    @InjectModel(Exam.name)
-    private readonly testExamModel: Model<ExamDocument>,
-    @InjectModel(Exam.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    private readonly productionExamModel: Model<ExamDocument>,
-    @InjectModel(ExamHistory.name)
-    private readonly testExamHistoryModel: Model<ExamHistoryDocument>,
-    @InjectModel(ExamHistory.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    private readonly productionExamHistoryModel: Model<ExamHistoryDocument>,
+    @InjectModel(QUESTION_MODEL_NAME)
+    private readonly testModel: Model<any>,
+    @InjectModel(QUESTION_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionModel: Model<any>,
+    @InjectModel(EXAM_MODEL_NAME)
+    private readonly testExamModel: Model<any>,
+    @InjectModel(EXAM_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionExamModel: Model<any>,
+    @InjectModel(EXAM_HISTORY_MODEL_NAME)
+    private readonly testExamHistoryModel: Model<any>,
+    @InjectModel(EXAM_HISTORY_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionExamHistoryModel: Model<any>,
     @InjectModel(ChangeRequest.name, APPROVAL_CONNECTION_NAME)
     private readonly changeRequestModel: Model<ChangeRequestDocument>,
+    @Inject(forwardRef(() => QuestionPayloadNormalizerService))
     private readonly normalizer: QuestionPayloadNormalizerService,
+    @Inject(forwardRef(() => QuestionAudioCleanupService))
     private readonly questionAudioCleanupService: QuestionAudioCleanupService,
     private readonly targetMapRepository: ChangeTargetMapRepository,
     private readonly targetResolver: ApprovalTargetResolverService,
@@ -228,7 +228,7 @@ export class QuestionApprovalHandler
     const payload = this.normalizePayloadForUpdate(context, before);
     if (
       this.normalizer.hasDuplicateKeyChanged(
-        before as Partial<Question>,
+        before as Record<string, unknown>,
         payload,
       )
     ) {
@@ -835,7 +835,7 @@ export class QuestionApprovalHandler
       Partial<Pick<ApprovalStageContext, 'requester'>> & {
         requestedBy?: ApprovalStageContext['requester'];
       },
-  ): Partial<Question> {
+  ): Record<string, unknown> {
     return this.normalizer.normalizeForSave(context.payload || {}, {
       category: context.category as any,
       requireFullPayload: true,
@@ -851,10 +851,10 @@ export class QuestionApprovalHandler
         requestedBy?: ApprovalStageContext['requester'];
       },
     before: QuestionSnapshot,
-  ): Partial<Question> {
+  ): Record<string, unknown> {
     return this.normalizer.normalizeForSave(context.payload || {}, {
       category: (context.category || before.category) as any,
-      fallback: before as Partial<Question>,
+      fallback: before as Record<string, unknown>,
       requireFullPayload: true,
       requireBusinessChanges: true,
       editorInfo: this.buildEditorInfo(
@@ -864,8 +864,8 @@ export class QuestionApprovalHandler
   }
 
   private async ensureNoExactDuplicate(
-    model: Model<QuestionDocument>,
-    payload: Partial<Question>,
+    model: Model<any>,
+    payload: Record<string, unknown>,
     excludeId?: string,
   ): Promise<void> {
     const viTransPayload = payload.translations instanceof Map ? payload.translations.get(QuestionLanguage.VI) : (payload.translations as any)?.vi;
@@ -960,7 +960,7 @@ export class QuestionApprovalHandler
 
   private async saveTargetMap(
     changeRequest: ChangeRequestDocument,
-    document: QuestionDocument,
+    document: any,
   ): Promise<void> {
     const testTargetId = String(changeRequest.staging?.testTargetId || '');
     const productionTargetId = String(document._id || '');
@@ -979,7 +979,7 @@ export class QuestionApprovalHandler
     testTargetId: string;
     before: QuestionSnapshot | null;
     after: QuestionSnapshot | null;
-    payload: Record<string, unknown> | Partial<Question>;
+    payload: Record<string, unknown>;
   }): ApprovalStageResult {
     return {
       testTargetId: input.testTargetId,
@@ -1135,9 +1135,9 @@ export class QuestionApprovalHandler
   }
 
   private async findDocumentsByIdsOrThrow(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     questionIds: string[],
-  ): Promise<QuestionDocument[]> {
+  ): Promise<any[]> {
     const documents = await model
       .find({ _id: { $in: questionIds.map((id) => new Types.ObjectId(id)) } })
       .exec();
@@ -1147,16 +1147,16 @@ export class QuestionApprovalHandler
       );
     }
 
-    return this.sortQuestionDocumentsByIds(documents, questionIds);
+    return this.sortanysByIds(documents, questionIds);
   }
 
   /**
    * MongoDB không bảo đảm thứ tự khi truy vấn bằng $in, nên cần đưa kết quả về đúng thứ tự ID đã chọn.
    */
-  private sortQuestionDocumentsByIds(
-    documents: QuestionDocument[],
+  private sortanysByIds(
+    documents: any[],
     questionIds: string[],
-  ): QuestionDocument[] {
+  ): any[] {
     const orderById = new Map(
       questionIds.map((questionId, index) => [questionId, index]),
     );
@@ -1171,7 +1171,7 @@ export class QuestionApprovalHandler
   }
 
   private async applyBulkSet(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     input: { questionIds: string[]; set: Record<string, unknown> },
   ): Promise<number> {
     const result = await model
@@ -1232,7 +1232,7 @@ export class QuestionApprovalHandler
   }
 
   private async ensureQuestionsAreNotUsed(
-    examModel: Model<ExamDocument>,
+    examModel: Model<any>,
     questionIds: string[],
   ): Promise<void> {
     const usedCount = await examModel.countDocuments({
@@ -1248,9 +1248,9 @@ export class QuestionApprovalHandler
   }
 
   private async getExamHistoryUsageSummary(
-    model: Model<ExamHistoryDocument>,
+    model: Model<any>,
     questionId: string,
-    question: QuestionDocument,
+    question: any,
   ) {
     const snapshot = this.buildExamHistoryQuestionSnapshot(question);
     const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
@@ -1291,9 +1291,9 @@ export class QuestionApprovalHandler
   }
 
   private async syncExamHistoriesForQuestion(
-    model: Model<ExamHistoryDocument>,
+    model: Model<any>,
     questionId: string,
-    question: QuestionDocument,
+    question: any,
   ) {
     const snapshot = this.buildExamHistoryQuestionSnapshot(question);
     const questionIdCandidates = this.buildQuestionIdCandidates(questionId);
@@ -1321,7 +1321,7 @@ export class QuestionApprovalHandler
     };
   }
 
-  private buildExamHistoryQuestionSnapshot(question: QuestionDocument) {
+  private buildExamHistoryQuestionSnapshot(question: any) {
     const viTrans = question.translations?.get(QuestionLanguage.VI);
     return {
       questionSnapshot: {
@@ -1356,18 +1356,18 @@ export class QuestionApprovalHandler
   }
 
   private async findDocumentOrThrow(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<QuestionDocument> {
+  ): Promise<any> {
     const document = await this.findDocumentById(model, id);
     if (!document) throw new NotFoundException('Không tìm thấy câu hỏi.');
     return document;
   }
 
   private async findDocumentById(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<QuestionDocument | null> {
+  ): Promise<any | null> {
     return Types.ObjectId.isValid(id) ? model.findById(id).exec() : null;
   }
 
@@ -1395,7 +1395,7 @@ export class QuestionApprovalHandler
    * So khớp câu hỏi bằng khóa nội dung và đáp án để fallback an toàn giữa test/production.
    */
   private async findQuestionIdByIdentity(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     input: {
       category: unknown;
       translations: unknown;
@@ -1431,10 +1431,10 @@ export class QuestionApprovalHandler
   }
 
   private async updateDocument(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
-    payload: Partial<Question>,
-  ): Promise<QuestionDocument> {
+    payload: Record<string, unknown>,
+  ): Promise<any> {
     const updated = await model
       .findByIdAndUpdate(id, payload, { new: true })
       .exec();
@@ -1443,19 +1443,19 @@ export class QuestionApprovalHandler
   }
 
   private async deleteDocument(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<QuestionDocument> {
+  ): Promise<any> {
     const deleted = await model.findByIdAndDelete(id).exec();
     if (!deleted) throw new NotFoundException('Không tìm thấy câu hỏi.');
     return deleted;
   }
 
   private async restoreDocumentFromSnapshot(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
     snapshot: QuestionSnapshot | null,
-  ): Promise<QuestionDocument> {
+  ): Promise<any> {
     const data = this.extractPersistedFields(snapshot);
     const restored = await model
       .findByIdAndUpdate(id, data, { new: true })
@@ -1465,10 +1465,10 @@ export class QuestionApprovalHandler
   }
 
   private async recreateDocumentFromSnapshot(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
     snapshot: QuestionSnapshot | null,
-  ): Promise<QuestionDocument> {
+  ): Promise<any> {
     const data = this.extractPersistedFields(snapshot);
     const existing = await model.findById(id).exec();
     if (existing) return existing;
@@ -1477,20 +1477,20 @@ export class QuestionApprovalHandler
 
   private extractPersistedFields(
     snapshot: QuestionSnapshot | null,
-  ): Partial<Question> {
+  ): Record<string, unknown> {
     if (!snapshot) throw new BadRequestException('Thiếu snapshot rollback.');
     const { id, _id, createdAt, updatedAt, ...data } = snapshot;
     void id;
     void _id;
     void createdAt;
     void updatedAt;
-    return data as Partial<Question>;
+    return data as Record<string, unknown>;
   }
 
-  private buildSnapshot(document: QuestionDocument | Record<string, unknown>) {
+  private buildSnapshot(document: any | Record<string, unknown>) {
     const data =
-      typeof (document as QuestionDocument).toObject === 'function'
-        ? (document as QuestionDocument).toObject({ virtuals: true })
+      typeof (document as any).toObject === 'function'
+        ? (document as any).toObject({ virtuals: true })
         : document;
 
     return {
@@ -1527,7 +1527,7 @@ export class QuestionApprovalHandler
   }
 
   private async existsById(
-    model: Model<QuestionDocument>,
+    model: Model<any>,
     id: string,
   ): Promise<boolean> {
     return Types.ObjectId.isValid(id)
@@ -1536,7 +1536,7 @@ export class QuestionApprovalHandler
   }
 
   private async ensureQuestionIsNotUsed(
-    examModel: Model<ExamDocument>,
+    examModel: Model<any>,
     questionId: string,
   ): Promise<void> {
     const usedCount = await examModel.countDocuments({
@@ -1589,8 +1589,8 @@ export class QuestionApprovalHandler
   }
 
   private async cleanupQuestionAudioAfterChange(input: {
-    examHistoryModel: Model<ExamHistoryDocument>;
-    questionModels: Model<QuestionDocument>[];
+    examHistoryModel: Model<any>;
+    questionModels: Model<any>[];
     currentRequestId?: string;
     beforeQuestion: any | null;
     afterQuestion: any | null;
@@ -1674,3 +1674,4 @@ export class QuestionApprovalHandler
     }
   }
 }
+

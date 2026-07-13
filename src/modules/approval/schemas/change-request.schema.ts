@@ -46,13 +46,24 @@ export class ChangeRequest {
   @Prop({ required: true, unique: true, trim: true })
   idempotencyKey: string;
 
-  @Prop({ enum: Object.values(ChangeModule), required: true, index: true })
+  @Prop({
+    type: String,
+    enum: Object.values(ChangeModule),
+    required: true,
+    index: true,
+  })
   module: ChangeModule;
 
-  @Prop({ enum: Object.values(ChangeOperation), required: true, index: true })
+  @Prop({
+    type: String,
+    enum: Object.values(ChangeOperation),
+    required: true,
+    index: true,
+  })
   operation: ChangeOperation;
 
   @Prop({
+    type: String,
     enum: Object.values(ChangeStatus),
     default: ChangeStatus.PENDING,
     required: true,
@@ -72,7 +83,7 @@ export class ChangeRequest {
   @Prop({ default: '', trim: true, index: true })
   batchId: string;
 
-  @Prop({ enum: [...Object.values(ChangeBatchType), ''], default: '' })
+  @Prop({ type: String, enum: [...Object.values(ChangeBatchType), ''], default: '' })
   batchType: ChangeBatchType | '';
 
   @Prop({ default: 0, min: 0 })

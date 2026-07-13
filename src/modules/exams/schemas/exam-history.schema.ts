@@ -1,48 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
+import {
+  ExamHistoryStatus,
+  ExamHistoryType,
+} from '../interfaces/exam-history.enums';
 
 export type ExamHistoryDocument = ExamHistory & Document;
+export { ExamHistoryStatus, ExamHistoryType } from '../interfaces/exam-history.enums';
 
-export enum ExamHistoryStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-  OUTDATE = 'outDate',
-}
-
-export enum ExamHistoryType {
-  STANDARD = 'standard',
-  CUSTOM = 'custom',
-}
-
-@Schema({ _id: false })
-export class OptionSnapshot {
-  @Prop({ required: true })
-  key: string;
-
-  @Prop({ required: true })
-  text: string;
-
-  @Prop({ required: true })
-  isCorrect: boolean;
-
-  @Prop({ required: false })
-  audioKey?: string;
-}
-
-@Schema({ _id: false })
-export class QuestionSnapshot {
-  @Prop({ required: true })
-  content: string;
-
-  @Prop({ required: false })
-  audioKey?: string;
-
-  @Prop({ type: [OptionSnapshot], required: true })
-  options: OptionSnapshot[];
-
-  @Prop()
-  explanation?: string;
-}
 
 @Schema() // Cho phép tạo _id cho từng câu trả lời để dễ quản lý trong code
 class AnswerHistory {

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ExamCategory } from '../schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import {
   ExamCompositionRule,
   MULTIPLE_CHOICE_EXAM_COMPOSITION_RULES,

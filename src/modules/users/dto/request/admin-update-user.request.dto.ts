@@ -11,7 +11,7 @@ import {
   AuthProvider,
   Gender,
   UserStatus,
-} from '../../schemas/user.schema';
+} from '../../interfaces/user.enums';
 
 export class AdminUpdateUserRequestDto {
   @IsOptional()

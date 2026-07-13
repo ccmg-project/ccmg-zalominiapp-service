@@ -1,4 +1,4 @@
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 export interface LessonDto {
   id: string;

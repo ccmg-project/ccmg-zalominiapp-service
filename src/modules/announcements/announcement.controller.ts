@@ -21,15 +21,15 @@ import {
 } from '@nestjs/swagger';
 import { AnnouncementService } from './services/announcement.service';
 import { ApiResponse } from '../../common/response/api-response';
-import { IsPublic } from '../auth/decorators/is-public.decorator';
+import { IsPublic } from 'src/modules/auth/public-api';
 import { CreateAnnouncementRequestDto } from './dto/request/create-announcement.request.dto';
 import { UpdateAnnouncementRequestDto } from './dto/request/update-announcement.request.dto';
 import { QueryAnnouncementRequestDto } from './dto/request/query-announcement.request.dto';
 import { ReorderAnnouncementsRequestDto } from './dto/request/reorder-announcements.request.dto';
-import { Permissions } from '../permissions/decorators/permission.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { buildApprovalActor } from '../approval/utils/approval-actor.util';
+import { Permissions } from 'src/modules/permissions/public-api';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
+import { buildApprovalActor } from 'src/modules/approval/public-api';
 
 @ApiTags('Announcements')
 @ApiBearerAuth()

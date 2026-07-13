@@ -8,7 +8,12 @@ import { ChangeModule } from '../constants/approval.constants';
   strict: true,
 })
 export class ChangeTargetMap {
-  @Prop({ enum: Object.values(ChangeModule), required: true, index: true })
+  @Prop({
+    type: String,
+    enum: Object.values(ChangeModule),
+    required: true,
+    index: true,
+  })
   module: ChangeModule;
 
   @Prop({ required: true, trim: true })

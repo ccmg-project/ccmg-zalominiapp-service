@@ -5,11 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { User, UserDocument } from 'src/modules/users/schemas/user.schema';
-import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
+import { Types } from 'mongoose';
+import { RoleRepository } from 'src/modules/roles/public-api';
+import { UserRoleRepository } from 'src/modules/user-roles/public-api';
+import { UserLookupRepository } from 'src/modules/users/public-api';
 import {
   isForbiddenForUserRole,
   RESTRICTED_USER_ROLE_NAME,
@@ -36,7 +35,7 @@ export class AdminAccessService {
     private readonly rolePermissionRepository: RolePermissionRepository,
     private readonly accessControlService: AccessControlService,
     private readonly accessCache: AccessCacheService,
-    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    private readonly userLookupRepository: UserLookupRepository,
   ) {}
 
   async listPermissions() {
@@ -260,10 +259,10 @@ export class AdminAccessService {
 
   private async ensureUserExists(userId: string) {
     this.ensureValidObjectId(userId, 'User id is invalid.');
-    const user = await this.userModel.exists({
-      _id: new Types.ObjectId(userId),
-    });
-    if (!user) throw new NotFoundException('User not found.');
+    const exists = await this.userLookupRepository.existsById(
+      new Types.ObjectId(userId),
+    );
+    if (!exists) throw new NotFoundException('User not found.');
   }
 
   private ensureValidObjectId(id: string, message: string) {
