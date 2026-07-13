@@ -16,14 +16,15 @@ This service remains a single NestJS deployable. Extraction readiness is enforce
 
 ## Event Edge
 
-`ExamCompleted` is the pilot event between `exams` and `ranking`.
+`ExamCompleted` is the pilot event between exam submission flows and `ranking`.
 
 Flow:
 
 1. `ExamService.submitExam` writes `exam_histories` and an `outbox` row in one Mongo transaction.
-2. `OutboxDispatcher` claims handler processing in `processed_events`.
-3. `OnExamCompletedHandler` awards ranking points using a ranking idempotency key derived from the exam history id.
-4. Failed handlers release their claim so the outbox event can retry.
+2. `CustomExamService.submit` writes the custom `exam_histories` row, removes the submitted custom exam, and writes an `outbox` row in one Mongo transaction.
+3. `OutboxDispatcher` claims handler processing in `processed_events`.
+4. `OnExamCompletedHandler` awards ranking points using ranking idempotency keys derived from the exam history id.
+5. Failed handlers release their claim so the outbox event can retry.
 
 ## Idempotent Command Edge
 
@@ -31,6 +32,7 @@ Routes in `idempotency.requiredRoutes` require `Idempotency-Key`.
 The default protected route is:
 
 - `POST /v1/exams/:examId/submit`
+- `POST /v1/custom-exams/submit`
 
 Duplicate completed commands replay the original response. In-progress duplicates and reused keys with different payload hashes return `409`.
 
