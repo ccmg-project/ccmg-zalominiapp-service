@@ -40,5 +40,25 @@ export class OnExamCompletedHandler
       },
       occurredAt: event.occurredAt,
     });
+
+    if (
+      event.payload.examType === 'custom' &&
+      event.payload.correctQuestions > 0
+    ) {
+      await this.rankingService.awardPoints({
+        userId: event.payload.userId,
+        eventType: RankingEventType.CORRECT_QUESTION,
+        sourceId: event.payload.historyId,
+        idempotencyKey: `custom_exam_correct_questions:${event.payload.historyId}`,
+        metadata: {
+          examId: event.payload.examId,
+          historyId: event.payload.historyId,
+          type: event.payload.examType,
+          correctCount: event.payload.correctQuestions,
+          totalQuestions: event.payload.totalQuestions,
+        },
+        occurredAt: event.occurredAt,
+      });
+    }
   }
 }

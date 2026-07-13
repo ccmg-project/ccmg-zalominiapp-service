@@ -29,15 +29,19 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const requiredRoutes =
       this.configService.get<string[]>('idempotency.requiredRoutes') ?? [];
 
+    // Chỉ áp dụng idempotency cho những route được cấu hình là critical.
     if (!requiredRoutes.includes(route)) {
       return next.handle();
     }
 
+    // Client phải tự sinh key và gửi qua header để BE nhận diện lần retry.
     const key = request.header('Idempotency-Key');
     if (!key) {
       throw new ConflictException('Idempotency-Key header is required.');
     }
 
+    // Scope định nghĩa phạm vi chống trùng: cùng key, cùng route, cùng user.
+    // requestHash giúp phát hiện trường hợp dùng lại key nhưng body khác.
     const user = request as Request & { user?: { sub?: string; _id?: string } };
     const scope = {
       key,
@@ -48,11 +52,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     return from(this.store.begin(scope)).pipe(
       mergeMap((existing) => {
+        // Nếu request trước đã hoàn tất, trả lại response đã lưu thay vì chạy service lần nữa.
         if (existing?.status === IdempotencyStatus.COMPLETED) {
           response.status(existing.responseSnapshot?.statusCode ?? 200);
           return of(existing.responseSnapshot?.body);
         }
 
+        // Nếu request cùng key đang xử lý, chặn request sau để tránh double-submit.
         if (existing?.status === IdempotencyStatus.IN_PROGRESS) {
           throw new ConflictException(
             'Request with this Idempotency-Key is in progress.',
@@ -61,6 +67,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
         return next.handle().pipe(
           tap((body) => {
+            // Lưu snapshot response để lần retry sau có thể replay y nguyên.
             void this.store.complete(scope, {
               statusCode: response.statusCode,
               body,
@@ -72,14 +79,15 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   private hashRequestBody(body: unknown): string {
+    // Hash body để đảm bảo cùng một Idempotency-Key chỉ được dùng cho cùng payload.
     return createHash('sha256')
       .update(JSON.stringify(body ?? null))
       .digest('hex');
   }
 
   private resolveRoute(request: Request): string {
-    // Express may expose either the controller-prefixed path or only the method path.
-    // Normalize candidates so config can use the stable public route.
+    // Express có thể trả về route path ở nhiều dạng khác nhau.
+    // Chuẩn hóa về dạng public route để so với idempotency.requiredRoutes.
     const method = request.method.toUpperCase();
     const routePath = request.route?.path;
     const candidates = [

@@ -1,14 +1,14 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { VideoAdsController } from './video-ads.controller';
 import { VideoAdsService } from './services/video-ads.service';
 import { VideoAdRepository } from './repositories/video-ad.repository';
 import { VideoAd, VideoAdSchema } from './schemas/video-ad.schema';
-import { ApprovalModule } from '../approval/approval.module';
+import { ApprovalModule } from 'src/modules/approval/public-api';
 
 @Module({
   imports: [
-    ApprovalModule,
+    forwardRef(() => ApprovalModule),
     MongooseModule.forFeature([{ name: VideoAd.name, schema: VideoAdSchema }]),
   ],
   controllers: [VideoAdsController],

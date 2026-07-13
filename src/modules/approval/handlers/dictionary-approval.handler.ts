@@ -16,12 +16,9 @@ import {
 import {
   DICTIONARY_BULK_AUTO_ANNOTATE_ACTION,
   DICTIONARY_BULK_JOB_MODULE,
-} from '../../dictionaries/constants/dictionary-approval-actions.constant';
-import {
-  Dictionary,
-  DictionaryDocument,
-} from '../../dictionaries/schemas/dictionary.schema';
-import { DictionaryAnnotationService } from '../../dictionaries/services/dictionary-annotation.service';
+  DICTIONARY_MODEL_NAME,
+  DictionaryAnnotationService,
+} from 'src/modules/dictionaries/public-api';
 import {
   APPROVAL_PRODUCTION_CONNECTION_NAME,
   ChangeModule,
@@ -55,10 +52,10 @@ export class DictionaryApprovalHandler
   readonly module = ChangeModule.DICTIONARY;
 
   constructor(
-    @InjectModel(Dictionary.name)
-    private readonly testModel: Model<DictionaryDocument>,
-    @InjectModel(Dictionary.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    private readonly productionModel: Model<DictionaryDocument>,
+    @InjectModel(DICTIONARY_MODEL_NAME)
+    private readonly testModel: Model<any>,
+    @InjectModel(DICTIONARY_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    private readonly productionModel: Model<any>,
     private readonly testAnnotationService: DictionaryAnnotationService,
     @Inject(APPROVAL_PRODUCTION_DICTIONARY_ANNOTATION_SERVICE)
     private readonly productionAnnotationService: DictionaryAnnotationService,
@@ -501,7 +498,7 @@ export class DictionaryApprovalHandler
   }
 
   private async ensureUniqueTerm(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     term: string,
     excludeId?: string,
   ): Promise<void> {
@@ -522,9 +519,9 @@ export class DictionaryApprovalHandler
   }
 
   private async findDocumentOrThrow(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<DictionaryDocument> {
+  ): Promise<any> {
     const document = await model.findById(id).exec();
     if (!document) throw new NotFoundException('Không tìm thấy từ điển.');
     return document;
@@ -551,9 +548,9 @@ export class DictionaryApprovalHandler
   }
 
   private async findDocumentById(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<DictionaryDocument | null> {
+  ): Promise<any | null> {
     return Types.ObjectId.isValid(id) ? model.findById(id).exec() : null;
   }
 
@@ -572,7 +569,7 @@ export class DictionaryApprovalHandler
    * So khớp thuật ngữ theo regex exact đã normalize để tránh lệch hoa thường/khoảng trắng.
    */
   private async findDictionaryIdByTerm(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     translationsMap: unknown,
   ): Promise<string> {
     const translations = translationsMap as Record<string, any>;
@@ -591,9 +588,9 @@ export class DictionaryApprovalHandler
   }
 
   private async findExistingDictionaries(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     ids: string[],
-  ): Promise<DictionaryDocument[]> {
+  ): Promise<any[]> {
     const documents = await model.find({ _id: { $in: ids } }).exec();
     if (documents.length === 0) {
       throw new NotFoundException('Không tìm thấy từ điển cần xử lý.');
@@ -602,10 +599,10 @@ export class DictionaryApprovalHandler
   }
 
   private async updateDocument(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     id: string,
     payload: DictionaryPayload,
-  ): Promise<DictionaryDocument> {
+  ): Promise<any> {
     const updated = await model
       .findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true })
       .exec();
@@ -614,7 +611,7 @@ export class DictionaryApprovalHandler
   }
 
   private async updateAutoAnnotateByIds(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     ids: string[],
     enabled: boolean,
   ): Promise<void> {
@@ -629,19 +626,19 @@ export class DictionaryApprovalHandler
   }
 
   private async deleteDocument(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     id: string,
-  ): Promise<DictionaryDocument> {
+  ): Promise<any> {
     const deleted = await model.findByIdAndDelete(id).exec();
     if (!deleted) throw new NotFoundException('Không tìm thấy từ điển.');
     return deleted;
   }
 
   private async restoreDocumentFromSnapshot(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     id: string,
     snapshot?: Record<string, unknown> | null,
-  ): Promise<DictionaryDocument> {
+  ): Promise<any> {
     const payload = this.extractPersistedFields(snapshot);
     const restored = await model
       .findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true })
@@ -651,10 +648,10 @@ export class DictionaryApprovalHandler
   }
 
   private async recreateDocumentFromSnapshot(
-    model: Model<DictionaryDocument>,
+    model: Model<any>,
     id: string,
     snapshot?: Record<string, unknown> | null,
-  ): Promise<DictionaryDocument> {
+  ): Promise<any> {
     const payload = this.extractPersistedFields(snapshot);
     return model.create({
       ...payload,
@@ -682,7 +679,7 @@ export class DictionaryApprovalHandler
     };
   }
 
-  private buildSnapshot(document?: DictionaryDocument | null): DictionarySnapshot {
+  private buildSnapshot(document?: any | null): DictionarySnapshot {
     if (!document) return {};
 
     const raw = document.toObject({ virtuals: true });
@@ -763,7 +760,7 @@ export class DictionaryApprovalHandler
 
   private async syncAnnotation(
     service: DictionaryAnnotationService,
-    document: DictionaryDocument,
+    document: any,
   ): Promise<void> {
     await service.syncOne({
       dictionaryId: sanitizeId(document._id),
@@ -876,3 +873,4 @@ export class DictionaryApprovalHandler
     return Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : null;
   }
 }
+

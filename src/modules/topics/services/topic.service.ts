@@ -11,11 +11,11 @@ import {
 import {
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
+} from 'src/modules/approval/public-api';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
+import { ApprovalRequestService } from 'src/modules/approval/public-api';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import { CheckTopicDuplicateRequestDto } from '../dto/request/check-topic-duplicate.request.dto';
 import { CreateTopicRequestDto } from '../dto/request/create-topic.request.dto';
 import { TopicQueryRequestDto } from '../dto/request/topic-query.request.dto';

@@ -17,7 +17,7 @@ import {
   sanitizeId,
 } from '../../../common/utils/text-sanitizer.util';
 import { Dictionary, DictionaryDocument } from '../schemas/dictionary.schema';
-import { QuestionLanguage } from '../../questions/schemas/question.schema';
+import type { QuestionLanguage } from 'src/modules/questions/public-api';
 import {
   AnnotationSyncSummary,
   DictionaryAnnotationService,
@@ -36,11 +36,11 @@ import {
   ChangeBatchType,
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
-import { ApprovalBatchService } from '../../approval/core/approval-batch.service';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+  ApprovalActor,
+  ApprovalBatchService,
+  ApprovalModuleToggleService,
+  ApprovalRequestService,
+} from 'src/modules/approval/public-api';
 import {
   DictionaryImportPreviewStoreService,
   DictionaryImportPreview,

@@ -9,21 +9,22 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { OutboxWriter } from 'src/common/events';
-import { QuestionService } from 'src/modules/questions/services/question.service';
-import { WrongQuestionsService } from 'src/modules/wrong-questions/services/wrong-questions.service';
+import { QuestionService } from 'src/modules/questions/public-api';
+import { WrongQuestionsService } from 'src/modules/wrong-questions/public-api';
 import { CreateExamDto } from '../dto/create-exam.dto';
 import { ExamStatisticsResponseDto } from '../dto/exam-statistics-response.dto';
 import { ExamHistoryResponseDto } from '../dto/get-exam-history.dto';
 import { SubmitExamDto } from '../dto/submit-exam.dto';
 import { UpdateExamDto } from '../dto/update-exam.dto';
 import { ExamRepository } from '../repositories/exam.repository';
-import { Exam, ExamCategory, ExamStatus } from '../schemas/exam.schema';
+import { Exam } from '../schemas/exam.schema';
+import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
 import {
   ExamHistory,
   ExamHistoryDocument,
   ExamHistoryType,
-  QuestionSnapshot,
 } from '../schemas/exam-history.schema';
+import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
 import {
   EXAM_COMPLETED_EVENT,
   ExamCompletedEvent,
@@ -173,6 +174,7 @@ export class ExamService {
               userId,
               examId: targetExamId,
               historyId: history._id.toString(),
+              examType: ExamHistoryType.STANDARD,
               score: scoringResult.score,
               correctQuestions: scoringResult.correctCount,
               totalQuestions: scoringResult.totalQuestions,
@@ -370,3 +372,4 @@ export class ExamService {
     }
   }
 }
+

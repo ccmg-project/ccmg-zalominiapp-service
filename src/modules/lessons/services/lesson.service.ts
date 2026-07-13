@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,12 +14,14 @@ import {
 import {
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
-import { TopicRepository, TopicResponse } from '../../topics/repositories/topic.repository';
+} from 'src/modules/approval/public-api';
+import {
+  ApprovalActor,
+  ApprovalModuleToggleService,
+  ApprovalRequestService,
+} from 'src/modules/approval/public-api';
+import { ExamCategory } from 'src/modules/exams/public-api';
+import { TopicRepository, TopicResponse } from 'src/modules/topics/public-api';
 import { CreateLessonRequestDto } from '../dto/request/create-lesson.request.dto';
 import { LessonQueryRequestDto } from '../dto/request/lesson-query.request.dto';
 import { UpdateLessonRequestDto } from '../dto/request/update-lesson.request.dto';
@@ -28,6 +32,7 @@ import { LessonRepository, LessonResponse } from '../repositories/lesson.reposit
 export class LessonService {
   constructor(
     private readonly lessonRepository: LessonRepository,
+    @Inject(forwardRef(() => TopicRepository))
     private readonly topicRepository: TopicRepository,
     private readonly approvalToggle: ApprovalModuleToggleService,
     private readonly approvalRequestService: ApprovalRequestService,

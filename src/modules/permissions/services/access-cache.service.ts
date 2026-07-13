@@ -1,7 +1,7 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Inject, Injectable } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
+import { UserRoleRepository } from 'src/modules/user-roles/public-api';
 
 type CacheManager = {
   get<T>(key: string): Promise<T | undefined>;

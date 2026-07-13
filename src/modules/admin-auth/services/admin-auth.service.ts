@@ -1,17 +1,18 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
-import { UserRepository } from 'src/modules/users/repositories/user.repository';
-import { UserDocument, UserStatus } from 'src/modules/users/schemas/user.schema';
-import { TokenPair } from 'src/modules/auth/interfaces/auth.interface';
+import { UserRepository } from 'src/modules/users/public-api';
+import { UserDocument } from 'src/modules/users/schemas/user.schema';
+import { UserStatus } from 'src/modules/users/public-api';
+import { TokenPair } from 'src/modules/auth/public-api';
 import { AdminCookieOptions } from '../utils/admin-cookie.util';
 import { AdminLoginRequestDto } from '../dto/admin-login.request.dto';
 import {
   AuthTokenOptions,
   AuthTokenService,
-} from 'src/modules/auth/services/auth-token.service';
+} from 'src/modules/auth/public-api';
 import { AccessTokenBlacklistService } from 'src/common/security/access-token-blacklist.service';
-import { RoleCode } from 'src/modules/auth/interfaces/jwt-payload.interface';
+import { RoleCode } from 'src/modules/auth/public-api';
 
 export interface AdminSessionUser {
   id: string;

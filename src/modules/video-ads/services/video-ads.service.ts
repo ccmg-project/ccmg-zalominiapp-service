@@ -25,10 +25,10 @@ import {
 import {
   ChangeModule,
   ChangeOperation,
-} from '../../approval/constants/approval.constants';
+} from 'src/modules/approval/public-api';
 import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
-import { ApprovalModuleToggleService } from '../../approval/core/approval-module-toggle.service';
-import { ApprovalRequestService } from '../../approval/core/approval-request.service';
+import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
+import { ApprovalRequestService } from 'src/modules/approval/public-api';
 
 @Injectable()
 export class VideoAdsService {

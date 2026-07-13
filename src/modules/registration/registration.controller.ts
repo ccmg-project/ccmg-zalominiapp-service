@@ -10,7 +10,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { RegistrationService } from './services/registration.service';
 import { GeneratePdfDto } from './dto/registration-form-data.dto';
 import { ApiResponse } from 'src/common/response/api-response';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { type Request } from 'express';
 
 @ApiTags('Registration Forms')

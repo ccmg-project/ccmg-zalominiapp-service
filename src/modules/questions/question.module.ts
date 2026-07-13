@@ -1,15 +1,14 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule } from '@nestjs/config';
 import { QuestionRepository } from './repositories/question.repository';
 import { Question, QuestionSchema } from './schemas/question.schema';
-import { APPROVAL_PRODUCTION_CONNECTION_NAME } from '../approval/constants/approval.constants';
-import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
+import { APPROVAL_PRODUCTION_CONNECTION_NAME } from 'src/modules/approval/public-api';
 import {
-  ExamHistory,
-  ExamHistorySchema,
-} from '../exams/schemas/exam-history.schema';
+  ExamHistoryRepositoryModule,
+  ExamRepositoryModule,
+} from 'src/modules/exams/public-api';
 import { QuestionController } from './controller/question.controller';
 import { QuestionAdminController } from './controller/question-admin.controller';
 import { QuestionService } from './services/question.service';
@@ -24,16 +23,14 @@ import { QuestionImportPreviewStoreService } from './services/question-import-pr
 import { QuestionImportExportService } from './services/question-import-export.service';
 import { QuestionUsageService } from './services/question-usage.service';
 import { BulkActionJobStoreService } from '../../common/jobs/bulk-action-job-store.service';
-import { TtsAbbreviationsModule } from '../tts-abbreviations/tts-abbreviations.module';
-import { DictionariesModule } from '../dictionaries/dictionaries.module';
-import { ApprovalModule } from '../approval/approval.module';
+import { TtsAbbreviationsModule } from 'src/modules/tts-abbreviations/public-api';
+import { DictionariesModule } from 'src/modules/dictionaries/public-api';
+import { ApprovalModule } from 'src/modules/approval/public-api';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Question.name, schema: QuestionSchema },
-      { name: Exam.name, schema: ExamSchema },
-      { name: ExamHistory.name, schema: ExamHistorySchema },
     ]),
     MongooseModule.forFeature(
       [{ name: Question.name, schema: QuestionSchema }],
@@ -43,7 +40,9 @@ import { ApprovalModule } from '../approval/approval.module';
     ConfigModule,
     TtsAbbreviationsModule,
     DictionariesModule,
-    ApprovalModule,
+    forwardRef(() => ApprovalModule),
+    ExamRepositoryModule,
+    ExamHistoryRepositoryModule,
   ],
   controllers: [QuestionController, QuestionAdminController],
   providers: [
@@ -61,6 +60,11 @@ import { ApprovalModule } from '../approval/approval.module';
     QuestionUsageService,
     BulkActionJobStoreService,
   ],
-  exports: [QuestionRepository, QuestionService, QuestionAudioCleanupService],
+  exports: [
+    QuestionRepository,
+    QuestionService,
+    QuestionAudioCleanupService,
+    QuestionPayloadNormalizerService,
+  ],
 })
 export class QuestionModule {}

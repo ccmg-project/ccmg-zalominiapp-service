@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { getConnectionToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 
@@ -6,14 +7,14 @@ jest.mock('src/modules/questions/services/question.service', () => ({
   QuestionService: class QuestionService {},
 }));
 
-import { ExamCategory } from '../../exams/schemas/exam.schema';
-import { ExamScoringService } from '../../exams/services/exam-scoring.service';
-import { QuestionLanguage } from '../../questions/schemas/question.schema';
-import { QuestionService } from '../../questions/services/question.service';
-import { RankingService } from '../../ranking/services/ranking.service';
-import { WrongQuestionsService } from '../../wrong-questions/services/wrong-questions.service';
+import { ExamCategory } from 'src/modules/exams/public-api';
+import { ExamScoringService } from 'src/modules/exams/public-api';
+import { EXAM_COMPLETED_EVENT } from '../../exams/public-api';
+import { QuestionLanguage, QuestionService } from 'src/modules/questions/public-api';
+import { WrongQuestionsService } from 'src/modules/wrong-questions/public-api';
 import { CustomExamRepository } from '../repositories/custom-exam.repository';
 import { CustomExamService } from './custom-exam.service';
+import { OutboxWriter } from 'src/common/events';
 
 type CustomExamRepositoryMock = {
   existsByUserIdAndCategory: jest.Mock;
@@ -33,7 +34,8 @@ describe('CustomExamService', () => {
   let customExamRepository: CustomExamRepositoryMock;
   let examScoringService: { scoreSubmission: jest.Mock };
   let wrongQuestionsService: { addWrongQuestions: jest.Mock };
-  let rankingService: { awardPoints: jest.Mock };
+  let outboxWriter: { append: jest.Mock };
+  let mongoSession: { withTransaction: jest.Mock; endSession: jest.Mock };
 
   function mockQuestionFind() {
     customExamRepository.findQuestionsByIds.mockImplementation(
@@ -67,8 +69,12 @@ describe('CustomExamService', () => {
     wrongQuestionsService = {
       addWrongQuestions: jest.fn(),
     };
-    rankingService = {
-      awardPoints: jest.fn().mockResolvedValue(undefined),
+    outboxWriter = {
+      append: jest.fn().mockResolvedValue(undefined),
+    };
+    mongoSession = {
+      withTransaction: jest.fn(async (callback) => callback()),
+      endSession: jest.fn().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -93,8 +99,14 @@ describe('CustomExamService', () => {
           useValue: wrongQuestionsService,
         },
         {
-          provide: RankingService,
-          useValue: rankingService,
+          provide: OutboxWriter,
+          useValue: outboxWriter,
+        },
+        {
+          provide: getConnectionToken(),
+          useValue: {
+            startSession: jest.fn().mockResolvedValue(mongoSession),
+          },
         },
       ],
     }).compile();
@@ -307,11 +319,31 @@ describe('CustomExamService', () => {
         category: ExamCategory.CHUYEN_MON,
         timeTakenSeconds: 300,
       }),
+      { session: mongoSession },
     );
     expect(wrongQuestionsService.addWrongQuestions).toHaveBeenCalled();
     expect(customExamRepository.deleteByIdAndUserId).toHaveBeenCalledWith(
       customExamId,
       new Types.ObjectId(userId),
+      { session: mongoSession },
+    );
+    expect(outboxWriter.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: EXAM_COMPLETED_EVENT,
+        aggregateType: 'ExamAttempt',
+        aggregateId: historyId.toString(),
+        payload: expect.objectContaining({
+          userId,
+          examId: customExamId.toString(),
+          historyId: historyId.toString(),
+          examType: 'custom',
+          score: 50,
+          correctQuestions: 20,
+          totalQuestions: 40,
+          isPassed: false,
+        }),
+      }),
+      { session: mongoSession },
     );
     expect(result).toEqual(
       expect.objectContaining({

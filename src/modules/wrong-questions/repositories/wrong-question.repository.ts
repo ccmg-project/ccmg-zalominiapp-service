@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { WrongQuestion, WrongQuestionDocument, WrongQuestionStatus } from '../schemas/wrong-question.schema';
-import { QuestionSnapshot } from 'src/modules/exams/schemas/exam-history.schema';
+import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
 
 @Injectable()
 export class WrongQuestionRepository {
@@ -137,3 +137,4 @@ export class WrongQuestionRepository {
     });
   }
 }
+

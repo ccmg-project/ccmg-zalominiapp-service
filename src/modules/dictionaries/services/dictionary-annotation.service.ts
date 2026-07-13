@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -13,11 +13,8 @@ import {
   buildStoredQuestionPayloadWithMarkup,
 } from '../../../common/utils/question-annotation-storage.util';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
-import { Essay, EssayDocument } from '../../essays/schemas/essay.schema';
-import {
-  Question,
-  QuestionDocument,
-} from '../../questions/schemas/question.schema';
+import { EssayRepository } from 'src/modules/essays/public-api';
+import { QuestionRepository } from 'src/modules/questions/public-api';
 import { Dictionary, DictionaryDocument } from '../schemas/dictionary.schema';
 import {
   DictionaryAnnotationItem,
@@ -62,10 +59,10 @@ const EVENT_LOOP_YIELD_INTERVAL = 50;
 @Injectable()
 export class DictionaryAnnotationService {
   constructor(
-    @InjectModel(Question.name)
-    private readonly questionModel: Model<QuestionDocument>,
-    @InjectModel(Essay.name)
-    private readonly essayModel: Model<EssayDocument>,
+    @Inject(forwardRef(() => QuestionRepository))
+    private readonly questionRepository: QuestionRepository,
+    @Inject(forwardRef(() => EssayRepository))
+    private readonly essayRepository: EssayRepository,
     @InjectModel(Dictionary.name)
     private readonly dictionaryModel: Model<DictionaryDocument>,
     private readonly annotationProcessor: DictionaryAnnotationProcessorService,
@@ -199,8 +196,8 @@ export class DictionaryAnnotationService {
     }
 
     const [questionTotal, essayTotal] = await Promise.all([
-      this.questionModel.countDocuments({}),
-      this.essayModel.countDocuments({}),
+      this.questionRepository.countAll(),
+      this.essayRepository.countAll(),
     ]);
     const total = questionTotal + essayTotal;
     let processed = 0;
@@ -283,34 +280,14 @@ export class DictionaryAnnotationService {
 
     const markerRegex = this.annotationProcessor.createDictionaryMarkerRegex(normalizedId);
     const [questions, essays] = await Promise.all([
-      this.questionModel
-        .find(
-          {
-            $or: [
-              { 'translations.vi.annotations.dictionaryId': normalizedId },
-              { 'translations.en.annotations.dictionaryId': normalizedId },
-              { 'translations.vi.content': { $regex: markerRegex } },
-              { 'translations.vi.explanation': { $regex: markerRegex } },
-              { 'translations.vi.answers.text': { $regex: markerRegex } },
-              { 'translations.en.content': { $regex: markerRegex } },
-              { 'translations.en.explanation': { $regex: markerRegex } },
-              { 'translations.en.answers.text': { $regex: markerRegex } },
-            ],
-          },
-          '_id translations',
-        )
-        .lean(),
-      this.essayModel
-        .find(
-          {
-            $or: [
-              { 'annotations.dictionaryId': normalizedId },
-              { content: { $regex: markerRegex } },
-            ],
-          },
-          '_id annotations content',
-        )
-        .lean(),
+      this.questionRepository.findAnnotationCleanupTargets(
+        normalizedId,
+        markerRegex,
+      ),
+      this.essayRepository.findAnnotationCleanupTargets(
+        normalizedId,
+        markerRegex,
+      ),
     ]);
 
     summary.questions.matched = questions.length;
@@ -326,12 +303,12 @@ export class DictionaryAnnotationService {
       .filter(Boolean);
 
     if (questionOps.length > 0) {
-      await this.questionModel.bulkWrite(questionOps as any[], {
-        ordered: false,
-      });
+      await this.questionRepository.bulkWriteAnnotationUpdates(
+        questionOps as any[],
+      );
     }
     if (essayOps.length > 0) {
-      await this.essayModel.bulkWrite(essayOps as any[], { ordered: false });
+      await this.essayRepository.bulkWriteAnnotationUpdates(essayOps as any[]);
     }
 
     return summary;
@@ -346,16 +323,10 @@ export class DictionaryAnnotationService {
     summary: AnnotationSyncSummary;
     onProcessed: () => Promise<void>;
   }): Promise<void> {
-    const cursor = this.questionModel
-      .find({}, '_id translations')
-      .sort({ _id: 1 })
-      .lean()
-      .cursor({ batchSize: DEFAULT_BATCH_SIZE });
-
     let processedInLoop = 0;
     let pendingOps: any[] = [];
 
-    for await (const doc of cursor) {
+    await this.questionRepository.forEachAnnotationTarget(async (doc) => {
       input.summary.scannedQuestions += 1;
       processedInLoop += 1;
 
@@ -377,7 +348,7 @@ export class DictionaryAnnotationService {
       }
 
       if (pendingOps.length >= DEFAULT_BATCH_SIZE) {
-        await this.questionModel.bulkWrite(pendingOps, { ordered: false });
+        await this.questionRepository.bulkWriteAnnotationUpdates(pendingOps);
         pendingOps = [];
       }
 
@@ -385,10 +356,10 @@ export class DictionaryAnnotationService {
       if (processedInLoop % EVENT_LOOP_YIELD_INTERVAL === 0) {
         await this.yieldToEventLoop();
       }
-    }
+    }, DEFAULT_BATCH_SIZE);
 
     if (pendingOps.length > 0) {
-      await this.questionModel.bulkWrite(pendingOps, { ordered: false });
+      await this.questionRepository.bulkWriteAnnotationUpdates(pendingOps);
     }
   }
 

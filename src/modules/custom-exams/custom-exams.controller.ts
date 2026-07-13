@@ -8,16 +8,21 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiHeader,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ApiResponse } from '../../common/response/api-response';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Permissions } from '../permissions/decorators/permission.decorator';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import { Permissions } from 'src/modules/permissions/public-api';
 import {
   CreateCustomExamDto,
   SubmitCustomExamDto,
 } from './dto/create-custom-exam.dto';
 import { CustomExamService } from './services/custom-exam.service';
-import { ExamCategory } from '../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 @ApiTags('Custom Exams')
 @ApiBearerAuth()

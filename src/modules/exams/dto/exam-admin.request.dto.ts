@@ -16,7 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ExamCategory, ExamStatus } from '../schemas/exam.schema';
+import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
 
 export class ExamQuestionInputDto {
   @ApiProperty({ example: 1 })

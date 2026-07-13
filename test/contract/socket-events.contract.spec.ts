@@ -17,6 +17,7 @@ describe('Socket.IO event catalog', () => {
       '',
     ].join('\n');
 
-    expect(readFileSync(catalogPath, 'utf8')).toBe(expected);
+    const actual = readFileSync(catalogPath, 'utf8').replace(/\r\n/g, '\n');
+    expect(actual).toBe(expected);
   });
 });

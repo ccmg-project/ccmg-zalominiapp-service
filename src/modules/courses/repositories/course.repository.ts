@@ -3,11 +3,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, SortOrder, Types } from 'mongoose';
 
 import { Course, CourseDocument } from '../schemas/course.schema';
-import { Exam, ExamDocument } from '../../exams/schemas/exam.schema';
 import {
-  Question,
-  QuestionDocument,
-} from '../../questions/schemas/question.schema';
+  CourseExamDetailProjection,
+  CourseExamProjection,
+  ExamRepository,
+} from 'src/modules/exams/public-api';
+import {
+  CourseQuestionProjection,
+  QuestionRepository,
+} from 'src/modules/questions/public-api';
 import { QueryCourseRequestDto } from '../dto/query-course.request.dto';
 
 @Injectable()
@@ -15,10 +19,8 @@ export class CourseRepository {
   constructor(
     @InjectModel(Course.name)
     private readonly courseModel: Model<CourseDocument>,
-    @InjectModel(Exam.name)
-    private readonly examModel: Model<ExamDocument>,
-    @InjectModel(Question.name)
-    private readonly questionModel: Model<QuestionDocument>,
+    private readonly examRepository: ExamRepository,
+    private readonly questionRepository: QuestionRepository,
   ) {}
 
   async create(data: Partial<Course>): Promise<CourseDocument> {
@@ -42,7 +44,7 @@ export class CourseRepository {
 
       if (queryDto.hasExams === 'true') {
         const coursesWithExams: (string | Types.ObjectId)[] =
-          await this.examModel.distinct('courseId').exec();
+          await this.examRepository.findDistinctCourseIds();
 
         const courseObjectIds = coursesWithExams
           .filter((id): id is string | Types.ObjectId => !!id)
@@ -64,35 +66,24 @@ export class CourseRepository {
   }
 
   async checkCourseHasExams(courseId: string): Promise<boolean> {
-    const exam = await this.examModel
-      .findOne({ courseId: new Types.ObjectId(courseId) })
-      .exec();
-    return !!exam;
+    return this.examRepository.existsByCourseId(courseId);
   }
 
-  async getExamsByCourse(courseId: string): Promise<ExamDocument[]> {
-    return this.examModel
-      .find({ courseId: new Types.ObjectId(courseId) })
-      .exec();
+  async getExamsByCourse(courseId: string): Promise<CourseExamProjection[]> {
+    return this.examRepository.findByCourseId(courseId);
   }
 
   async getExamDetails(
     courseId: string,
     examId: string,
-  ): Promise<ExamDocument | null> {
-    return this.examModel
-      .findOne({
-        _id: new Types.ObjectId(examId),
-        courseId: new Types.ObjectId(courseId),
-      })
-      .populate('questions.questionId')
-      .exec();
+  ): Promise<CourseExamDetailProjection | null> {
+    return this.examRepository.findByCourseIdAndExamId(courseId, examId);
   }
 
-  async getQuestionsByCourse(courseId: string): Promise<QuestionDocument[]> {
-    return this.questionModel
-      .find({ courseId: new Types.ObjectId(courseId) })
-      .exec();
+  async getQuestionsByCourse(
+    courseId: string,
+  ): Promise<CourseQuestionProjection[]> {
+    return this.questionRepository.findByCourseId(courseId);
   }
 
   async findById(id: string): Promise<CourseDocument | null> {

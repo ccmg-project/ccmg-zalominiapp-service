@@ -8,7 +8,7 @@ import {
   ValidateNested,
   IsEnum,
 } from 'class-validator';
-import { ExamCategory } from '../../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import { QuestionTranslationsDto } from './create-question.request.dto';
 
 export class CheckDuplicateQuestionRequestDto {

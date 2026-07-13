@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Course, CourseSchema } from './schemas/course.schema';
-import { Exam, ExamSchema } from '../exams/schemas/exam.schema';
-import { Question, QuestionSchema } from '../questions/schemas/question.schema';
+import { ExamRepositoryModule } from 'src/modules/exams/public-api';
+import { QuestionModule } from 'src/modules/questions/public-api';
 import { CourseRepository } from './repositories/course.repository';
 import { CourseService } from './services/course.service';
 import { CourseController } from './courses.controller';
@@ -14,9 +14,9 @@ import { CourseController } from './courses.controller';
     //AuthModule,
     MongooseModule.forFeature([
       { name: Course.name, schema: CourseSchema },
-      { name: Exam.name, schema: ExamSchema },
-      { name: Question.name, schema: QuestionSchema },
     ]),
+    ExamRepositoryModule,
+    QuestionModule,
   ],
   controllers: [CourseController],
   providers: [CourseService, CourseRepository],

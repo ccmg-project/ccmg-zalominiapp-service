@@ -79,4 +79,31 @@ export class EssayRepository {
 
     return this.essayModel.find(query, 'content').lean().exec();
   }
+
+  async countAll(): Promise<number> {
+    return this.essayModel.countDocuments({}).exec();
+  }
+
+  async findAnnotationCleanupTargets(
+    dictionaryId: string,
+    markerRegex: RegExp,
+  ): Promise<any[]> {
+    return this.essayModel
+      .find(
+        {
+          $or: [
+            { 'annotations.dictionaryId': dictionaryId },
+            { content: { $regex: markerRegex } },
+          ],
+        },
+        '_id annotations content',
+      )
+      .lean()
+      .exec();
+  }
+
+  async bulkWriteAnnotationUpdates(ops: any[]): Promise<void> {
+    if (ops.length === 0) return;
+    await this.essayModel.bulkWrite(ops, { ordered: false });
+  }
 }

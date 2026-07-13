@@ -14,19 +14,19 @@ import { ApprovalProductionTargetResolverService } from '../core/approval-produc
 import { ApprovalTargetResolverService } from '../core/approval-target-resolver.service';
 import { ChangeTargetMapRepository } from '../repositories/change-target-map.repository';
 import {
-  Banner,
+  BANNER_MODEL_NAME,
   BannerPosition,
   BannerStatus,
-} from '../../banners/schemas/banner.schema';
+} from 'src/modules/banners/public-api';
 import { ScheduledContentApprovalHandler } from './scheduled-content-approval.handler';
 
 @Injectable()
 export class BannerApprovalHandler extends ScheduledContentApprovalHandler {
   constructor(
-    @InjectModel(Banner.name)
-    testModel: Model<Banner>,
-    @InjectModel(Banner.name, APPROVAL_PRODUCTION_CONNECTION_NAME)
-    productionModel: Model<Banner>,
+    @InjectModel(BANNER_MODEL_NAME)
+    testModel: Model<any>,
+    @InjectModel(BANNER_MODEL_NAME, APPROVAL_PRODUCTION_CONNECTION_NAME)
+    productionModel: Model<any>,
     targetMapRepository: ChangeTargetMapRepository,
     targetResolver: ApprovalTargetResolverService,
     productionTargetResolver: ApprovalProductionTargetResolverService,

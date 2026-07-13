@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsEnum } from 'class-validator';
-import { ExamCategory } from 'src/modules/exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 export class GetEssaysQueryDto {
   @ApiPropertyOptional({

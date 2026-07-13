@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-import { ExamCategory, ExamStatus } from '../../exams/schemas/exam.schema';
+import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
 
 export type CustomExamDocument = CustomExam & Document;
 

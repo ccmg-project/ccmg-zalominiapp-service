@@ -12,9 +12,9 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ApiResponse } from '../../common/response/api-response';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { Permissions } from '../permissions/decorators/permission.decorator';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
+import { Permissions } from 'src/modules/permissions/public-api';
 import {
   ApprovalBatchAction,
   ApprovalBatchService,
@@ -27,9 +27,7 @@ import {
   ApprovalBatchSelectedActionDto,
 } from './dto/approval-batch.dto';
 import { ApprovalBulkActionDto } from './dto/approval-bulk-action.dto';
-import {
-  ChangeRequestRepository,
-} from './repositories/change-request.repository';
+import { ChangeRequestRepository } from './repositories/change-request.repository';
 import type { ChangeRequestListQuery } from './repositories/change-request.repository';
 import { buildApprovalActor } from './utils/approval-actor.util';
 

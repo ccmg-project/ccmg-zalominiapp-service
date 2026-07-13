@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Expose, Transform } from 'class-transformer';
-import { ExamCategory } from 'src/modules/exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 
 export class EssayAnnotationResponseDto {
   @ApiProperty({ description: 'Thuật ngữ được chú thích' })

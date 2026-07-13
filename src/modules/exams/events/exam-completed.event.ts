@@ -6,6 +6,7 @@ export interface ExamCompletedPayload extends Record<string, unknown> {
   userId: string;
   examId: string;
   historyId: string;
+  examType: 'standard' | 'custom';
   score: number;
   correctQuestions: number;
   totalQuestions: number;

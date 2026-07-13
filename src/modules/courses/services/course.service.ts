@@ -6,9 +6,12 @@ import {
 import { CourseRepository } from '../repositories/course.repository';
 import { Course } from '../schemas/course.schema';
 import { QueryCourseRequestDto } from '../dto/query-course.request.dto';
-import { Exam } from 'src/modules/exams/schemas/exam.schema';
-import { Question } from 'src/modules/questions/schemas/question.schema';
 import { Types } from 'mongoose';
+import {
+  CourseExamDetailProjection,
+  CourseExamProjection,
+} from 'src/modules/exams/public-api';
+import { CourseQuestionProjection } from 'src/modules/questions/public-api';
 
 @Injectable()
 export class CourseService {
@@ -29,7 +32,7 @@ export class CourseService {
     return this.courseRepository.checkCourseHasExams(courseId);
   }
 
-  async getExamsByCourse(courseId: string): Promise<Exam[]> {
+  async getExamsByCourse(courseId: string): Promise<CourseExamProjection[]> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -41,7 +44,10 @@ export class CourseService {
     return this.courseRepository.getExamsByCourse(courseId);
   }
 
-  async getExamDetails(courseId: string, examId: string): Promise<Exam> {
+  async getExamDetails(
+    courseId: string,
+    examId: string,
+  ): Promise<CourseExamDetailProjection> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }
@@ -55,7 +61,9 @@ export class CourseService {
     return exam;
   }
 
-  async getQuestionsByCourse(courseId: string): Promise<Question[]> {
+  async getQuestionsByCourse(
+    courseId: string,
+  ): Promise<CourseQuestionProjection[]> {
     if (!Types.ObjectId.isValid(courseId)) {
       throw new BadRequestException('ID khóa học không hợp lệ');
     }

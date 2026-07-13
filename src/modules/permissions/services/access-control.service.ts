@@ -2,8 +2,8 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { PermissionRepository } from '../repositories/permission.repository';
 import { RolePermissionRepository } from '../repositories/role-permission.repository';
-import { RoleRepository } from 'src/modules/roles/repositories/role.repository';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
+import { RoleRepository } from 'src/modules/roles/public-api';
+import { UserRoleRepository } from 'src/modules/user-roles/public-api';
 import { AccessCacheService } from './access-cache.service';
 
 export interface EffectivePermissions {

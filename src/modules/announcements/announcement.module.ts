@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AnnouncementService } from './services/announcement.service';
 import { AnnouncementController } from './announcement.controller';
@@ -7,11 +7,11 @@ import {
   AnnouncementSchema,
 } from './schemas/announcement.schema';
 import { AnnouncementRepository } from './repositories/announcement.repository';
-import { ApprovalModule } from '../approval/approval.module';
+import { ApprovalModule } from 'src/modules/approval/public-api';
 
 @Module({
   imports: [
-    ApprovalModule,
+    forwardRef(() => ApprovalModule),
     MongooseModule.forFeature([
       { name: Announcement.name, schema: AnnouncementSchema },
     ]),

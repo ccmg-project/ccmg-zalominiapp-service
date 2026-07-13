@@ -28,11 +28,11 @@ import {
 import type { Response } from 'express';
 import { extname } from 'path';
 import { ApiResponse } from '../../common/response/api-response';
-import { Permissions } from '../permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { ConfiguredFileInterceptor } from '../../common/storage/configured-upload.util';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { buildApprovalActor } from '../approval/utils/approval-actor.util';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
+import { buildApprovalActor } from 'src/modules/approval/public-api';
 import { BulkAutoAnnotateDictionaryRequestDto } from './dto/bulk-auto-annotate-dictionary.request.dto';
 import { ConfirmDictionaryImportRequestDto } from './dto/confirm-dictionary-import.request.dto';
 import { CreateDictionaryRequestDto } from './dto/create-dictionary.request.dto';

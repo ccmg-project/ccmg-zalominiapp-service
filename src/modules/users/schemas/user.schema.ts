@@ -5,27 +5,9 @@ import {
   isValidVietnamPhoneNumber,
   normalizeVietnamPhoneNumber,
 } from 'src/common/utils/vietnam-phone.util';
+import { AuthProvider, Gender, UserStatus } from '../interfaces/user.enums';
 
 export type UserDocument = User & Document;
-
-export enum Gender {
-  MALE = 'male',
-  FEMALE = 'female',
-  OTHER = 'other',
-}
-
-export enum AuthProvider {
-  EMAIL = 'email',
-  ZALO = 'zalo',
-  GOOGLE = 'google',
-  FACEBOOK = 'facebook',
-  APPLE = 'apple',
-}
-
-export enum UserStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-}
 
 @Schema({ timestamps: true, collection: 'users' })
 export class User {

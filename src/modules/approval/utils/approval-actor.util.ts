@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { UserDto } from '../../auth/interfaces/auth.interface';
+import type { UserDto } from 'src/modules/auth/public-api';
 import { ApprovalActor } from '../contracts/approval-handler.interface';
 
 export type ApprovalUserSource = UserDto & { roles?: string[] };

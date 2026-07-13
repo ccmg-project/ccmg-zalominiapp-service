@@ -1,12 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { AnnouncementStatus } from '../interfaces/announcement.enums';
 
 export type AnnouncementDocument = Announcement & Document;
-
-export enum AnnouncementStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-}
+export { AnnouncementStatus } from '../interfaces/announcement.enums';
 
 @Schema({ timestamps: true, collection: 'announcements' })
 export class Announcement {
@@ -20,6 +17,7 @@ export class Announcement {
   type: string;
 
   @Prop({
+    type: String,
     enum: Object.values(AnnouncementStatus),
     default: AnnouncementStatus.ACTIVE,
   })

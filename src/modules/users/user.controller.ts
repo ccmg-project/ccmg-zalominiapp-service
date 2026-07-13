@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponse } from 'src/common/response/api-response';
-import { Permissions } from 'src/modules/permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { AdminUpdateUserRequestDto } from './dto/request/admin-update-user.request.dto';
 import { AdminUserQueryRequestDto } from './dto/request/admin-user-query.request.dto';
 import { UserService } from './user.service';

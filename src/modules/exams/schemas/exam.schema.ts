@@ -1,16 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-
-export enum ExamCategory {
-  CO_SO = 'CO_SO',
-  CHUYEN_MON = 'CHUYEN_MON',
-}
-
-export enum ExamStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-  OUTDATE = 'outDate',
-}
+import { ExamCategory, ExamStatus } from '../interfaces/exam.enums';
 
 export type ExamDocument = Exam & Document;
 

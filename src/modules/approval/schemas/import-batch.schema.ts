@@ -49,10 +49,20 @@ export class ImportBatch {
   @Prop({ required: true, unique: true, trim: true })
   batchId: string;
 
-  @Prop({ enum: Object.values(ChangeModule), required: true, index: true })
+  @Prop({
+    type: String,
+    enum: Object.values(ChangeModule),
+    required: true,
+    index: true,
+  })
   module: ChangeModule;
 
-  @Prop({ enum: Object.values(ChangeBatchType), required: true, index: true })
+  @Prop({
+    type: String,
+    enum: Object.values(ChangeBatchType),
+    required: true,
+    index: true,
+  })
   batchType: ChangeBatchType;
 
   @Prop({ default: '', trim: true, index: true })
@@ -68,6 +78,7 @@ export class ImportBatch {
   createdBy: ApprovalActorSchema;
 
   @Prop({
+    type: String,
     enum: Object.values(ImportBatchStatus),
     default: ImportBatchStatus.PENDING_ALL,
     required: true,

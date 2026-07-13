@@ -10,7 +10,7 @@ import {
   StoredAnnotation,
   normalizeAnnotationField,
 } from '../../../common/utils/question-annotation-storage.util';
-import { ExamCategory } from '../../exams/schemas/exam.schema';
+import { ExamCategory } from 'src/modules/exams/public-api';
 import {
   Question,
   QuestionAnnotationField,

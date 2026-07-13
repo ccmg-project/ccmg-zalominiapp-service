@@ -7,37 +7,30 @@ import {
   RolePermission,
   RolePermissionSchema,
 } from './schemas/role-permission.schema';
-import {
-  UserRole,
-  UserRoleSchema,
-} from 'src/modules/user-roles/schemas/user-role.schema';
 import { PermissionRepository } from './repositories/permission.repository';
 import { RolePermissionRepository } from './repositories/role-permission.repository';
-import { UserRoleRepository } from 'src/modules/user-roles/repositories/user-role.repository';
 import { PermissionGuard } from './guards/permissions.guard';
-import { UserRoleModule } from 'src/modules/user-roles/user-role.module';
-import { RolesModule } from 'src/modules/roles/roles.module';
+import { UserRoleModule } from 'src/modules/user-roles/public-api';
+import { RolesModule } from 'src/modules/roles/public-api';
+import { UserLookupModule } from 'src/modules/users/public-api';
 import { AccessControlService } from './services/access-control.service';
 import { AdminAccessService } from './services/admin-access.service';
 import { AccessCacheService } from './services/access-cache.service';
 import { AdminAccessController } from './admin-access.controller';
-import { User, UserSchema } from '../users/schemas/user.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Permission.name, schema: PermissionSchema },
       { name: RolePermission.name, schema: RolePermissionSchema },
-      { name: UserRole.name, schema: UserRoleSchema },
-      { name: User.name, schema: UserSchema },
     ]),
     UserRoleModule,
     RolesModule,
+    UserLookupModule,
   ],
   providers: [
     PermissionRepository,
     RolePermissionRepository,
-    UserRoleRepository,
     AccessControlService,
     AdminAccessService,
     AccessCacheService,
@@ -49,7 +42,7 @@ import { User, UserSchema } from '../users/schemas/user.schema';
   exports: [
     PermissionRepository,
     RolePermissionRepository,
-    UserRoleRepository,
+    UserRoleModule,
     AccessControlService,
     AccessCacheService,
     MongooseModule,

@@ -1,19 +1,14 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { SubmitExamDto } from '../dto/submit-exam.dto';
 import { Exam, ExamQuestion } from '../schemas/exam.schema';
-import {
-  Question,
-  QuestionDocument,
-} from '../../questions/schemas/question.schema';
+import { QuestionRepository } from 'src/modules/questions/public-api';
 import { ExamScoringResult } from '../interfaces/exam-scoring.interface';
 
 @Injectable()
 export class ExamScoringService {
   constructor(
-    @InjectModel(Question.name)
-    private readonly questionModel: Model<QuestionDocument>,
+    private readonly questionRepository: QuestionRepository,
   ) {}
 
   /**
@@ -130,10 +125,7 @@ export class ExamScoringService {
       new Set([...userAnswerIds, ...orderIds, ...examQuestionIds]),
     ).filter((questionId) => Types.ObjectId.isValid(questionId));
 
-    const questions = await this.questionModel
-      .find({ _id: { $in: uniqueIds.map((id) => new Types.ObjectId(id)) } })
-      .lean()
-      .exec();
+    const questions = await this.questionRepository.findByIds(uniqueIds);
 
     return new Map(
       questions.map((question) => [question._id.toString(), question]),

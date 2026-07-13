@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponse } from '../../common/response/api-response';
-import { Permissions } from '../permissions/decorators/permission.decorator';
+import { Permissions } from 'src/modules/permissions/public-api';
 import { CreateTtsAbbreviationRequestDto } from './dto/create-tts-abbreviation.request.dto';
 import { QueryTtsAbbreviationRequestDto } from './dto/query-tts-abbreviation.request.dto';
 import { UpdateTtsAbbreviationRequestDto } from './dto/update-tts-abbreviation.request.dto';

@@ -9,7 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ExamCategory, ExamStatus } from '../schemas/exam.schema';
+import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
 
 class ExamQuestionDto {
   @IsNotEmpty()

@@ -27,11 +27,11 @@ import { UpdateVideoAdRequestDto } from './dto/update-video-ad.request.dto';
 import { QueryVideoAdRequestDto } from './dto/query-video-ad.request.dto';
 import { VideoAdPosition, VideoAdStatus } from './schemas/video-ad.schema';
 import { ApiResponse } from '../../common/response/api-response';
-import { IsPublic } from '../auth/decorators/is-public.decorator';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { UserDto } from '../auth/interfaces/auth.interface';
-import { buildApprovalActor } from '../approval/utils/approval-actor.util';
-import { Permissions } from '../permissions/decorators/permission.decorator';
+import { IsPublic } from 'src/modules/auth/public-api';
+import { CurrentUser } from 'src/modules/auth/public-api';
+import type { UserDto } from 'src/modules/auth/public-api';
+import { buildApprovalActor } from 'src/modules/approval/public-api';
+import { Permissions } from 'src/modules/permissions/public-api';
 import {
   ConfiguredFileInterceptor,
   ConfiguredUploadValidationPipe,

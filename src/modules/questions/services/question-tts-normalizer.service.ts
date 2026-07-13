@@ -4,7 +4,7 @@ import { normalizeQuestionContent } from '../../../common/utils/text-sanitizer.u
 import {
   TtsAbbreviationService,
   TtsReplacementTargetType,
-} from '../../tts-abbreviations/services/tts-abbreviation.service';
+} from 'src/modules/tts-abbreviations/public-api';
 
 const VI_DIGIT_WORDS = [
   'không',
