@@ -243,41 +243,68 @@ export class ApprovalReviewService {
       });
     }
 
+    // TỐI ƯU HÓA: Phân nhóm các request độc lập để chạy song song (Parallel Processing)
+    // Các request sửa cùng 1 targetId sẽ vào cùng 1 nhóm và chạy tuần tự.
+    // Các nhóm khác nhau sẽ chạy song song với concurrency limit = 5.
+    const chains = new Map<string, typeof requests>();
     for (const request of requests) {
-      const requestId = String(request.requestId || '');
-      try {
-        const response =
-          request.status === ChangeStatus.FAILED
-            ? await this.retry(requestId, reviewer, input.reviewNote || '')
-            : await this.approve(requestId, reviewer, input.reviewNote || '');
-
-        results.push({
-          requestId,
-          status:
-            response.status === ChangeStatus.APPLIED ? 'success' : 'failed',
-          nextStatus: response.status,
-          message:
-            response.status === ChangeStatus.APPLIED
-              ? 'Đã áp dụng thay đổi thành công.'
-              : response.apply?.lastError || 'Áp dụng thay đổi thất bại.',
-        });
-      } catch (error) {
-        results.push({
-          requestId,
-          status: 'failed',
-          message: this.getErrorMessage(error, 'Không thể duyệt request.'),
-        });
-        if (shouldHaltOnError) break;
+      const key = request.targetId || request.staging?.testTargetId || request.requestId;
+      if (!chains.has(key)) {
+        chains.set(key, []);
       }
+      chains.get(key)!.push(request);
+    }
 
-      // Cập nhật tiến độ sau từng request để tránh UI hiểu nhầm job đã đứng yên.
-      if (jobId) {
-        this.jobStore.updateProgress(jobId, {
-          stage: 'processing',
-          processed: results.length,
-          total: requests.length,
-        });
+    const chainValues = Array.from(chains.values());
+    const CONCURRENCY_LIMIT = 5;
+
+    const processChain = async (chain: typeof requests) => {
+      for (const request of chain) {
+        if (shouldHaltOnError && results.some((r) => r.status === 'failed')) {
+          break; // Dừng nhánh hiện tại nếu ở STRICT mode và đã có lỗi
+        }
+
+        const requestId = String(request.requestId || '');
+        try {
+          const response =
+            request.status === ChangeStatus.FAILED
+              ? await this.retry(requestId, reviewer, input.reviewNote || '')
+              : await this.approve(requestId, reviewer, input.reviewNote || '');
+
+          results.push({
+            requestId,
+            status:
+              response.status === ChangeStatus.APPLIED ? 'success' : 'failed',
+            nextStatus: response.status,
+            message:
+              response.status === ChangeStatus.APPLIED
+                ? 'Đã áp dụng thay đổi thành công.'
+                : response.apply?.lastError || 'Áp dụng thay đổi thất bại.',
+          });
+        } catch (error) {
+          results.push({
+            requestId,
+            status: 'failed',
+            message: this.getErrorMessage(error, 'Không thể duyệt request.'),
+          });
+        }
+
+        if (jobId) {
+          this.jobStore.updateProgress(jobId, {
+            stage: 'processing',
+            processed: results.length,
+            total: requests.length,
+          });
+        }
       }
+    };
+
+    for (let i = 0; i < chainValues.length; i += CONCURRENCY_LIMIT) {
+      if (shouldHaltOnError && results.some((r) => r.status === 'failed')) {
+        break;
+      }
+      const chunk = chainValues.slice(i, i + CONCURRENCY_LIMIT);
+      await Promise.all(chunk.map((chain) => processChain(chain)));
     }
 
     if (shouldHaltOnError && results.some((item) => item.status === 'failed')) {

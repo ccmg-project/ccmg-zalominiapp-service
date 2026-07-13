@@ -12,6 +12,7 @@ const CRUD_RESOURCES = [
   'announcements',
   'banners',
   'bookmarks',
+  'course-builder',
   'courses',
   'custom-exams',
   'dictionaries',
