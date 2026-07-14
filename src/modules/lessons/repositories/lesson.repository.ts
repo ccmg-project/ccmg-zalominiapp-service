@@ -188,12 +188,4 @@ export class LessonRepository {
 
     return Number(result.deletedCount || 0);
   }
-
-  async deleteByTopicId(topicId: string): Promise<number> {
-    const result = await this.lessonModel
-      .deleteMany({ topicId: new Types.ObjectId(topicId) })
-      .exec();
-
-    return Number(result.deletedCount || 0);
-  }
 }
