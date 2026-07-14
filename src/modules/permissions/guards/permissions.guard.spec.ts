@@ -49,9 +49,9 @@ describe('PermissionGuard', () => {
       permissions: [],
     });
 
-    await expect(guard.canActivate(createContext({ sub: 'user-id' }))).resolves.toBe(
-      true,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: 'user-id' })),
+    ).resolves.toBe(true);
     expect(accessControlService.can).not.toHaveBeenCalled();
   });
 
@@ -62,9 +62,9 @@ describe('PermissionGuard', () => {
       can: true,
     });
 
-    await expect(guard.canActivate(createContext({ sub: 'user-id' }))).resolves.toBe(
-      true,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: 'user-id' })),
+    ).resolves.toBe(true);
     expect(accessControlService.can).toHaveBeenCalledWith('user-id', [
       'read:courses',
     ]);

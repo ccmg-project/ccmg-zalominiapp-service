@@ -37,13 +37,19 @@ export class DictionaryTranslationDto {
 }
 
 export class DictionaryTranslationsDto {
-  @ApiPropertyOptional({ description: 'Bản dịch Tiếng Việt', type: () => DictionaryTranslationDto })
+  @ApiPropertyOptional({
+    description: 'Bản dịch Tiếng Việt',
+    type: () => DictionaryTranslationDto,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => DictionaryTranslationDto)
   vi?: DictionaryTranslationDto;
 
-  @ApiPropertyOptional({ description: 'Bản dịch Tiếng Anh', type: () => DictionaryTranslationDto })
+  @ApiPropertyOptional({
+    description: 'Bản dịch Tiếng Anh',
+    type: () => DictionaryTranslationDto,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => DictionaryTranslationDto)
@@ -65,6 +71,8 @@ export class CreateDictionaryRequestDto {
     default: false,
   })
   @IsOptional()
-  @IsBoolean({ message: 'Trạng thái tự động gắn chú thích phải là kiểu boolean.' })
+  @IsBoolean({
+    message: 'Trạng thái tự động gắn chú thích phải là kiểu boolean.',
+  })
   autoAnnotateEnabled?: boolean = false;
 }

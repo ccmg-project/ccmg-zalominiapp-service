@@ -62,6 +62,8 @@ module.exports = {
     doNotFollow: {
       path: 'node_modules',
     },
+    // Include type-only / unused TS imports so foreign schema couplings cannot hide.
+    tsPreCompilationDeps: true,
     tsConfig: {
       fileName: 'tsconfig.json',
     },

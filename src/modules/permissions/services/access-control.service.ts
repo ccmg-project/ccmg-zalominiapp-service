@@ -38,7 +38,7 @@ export class AccessControlService {
     }
 
     const roles = await this.roleRepository.findByIds(roleIds);
-    const activeRoleIds = roles.map((role) => role._id as Types.ObjectId);
+    const activeRoleIds = roles.map((role) => role._id);
     const roleNames = roles.map((role) => role.name);
 
     if (!activeRoleIds.length) {

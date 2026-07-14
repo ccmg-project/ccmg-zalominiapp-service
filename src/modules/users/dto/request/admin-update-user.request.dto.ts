@@ -7,11 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import {
-  AuthProvider,
-  Gender,
-  UserStatus,
-} from '../../interfaces/user.enums';
+import { AuthProvider, Gender, UserStatus } from '../../interfaces/user.enums';
 
 export class AdminUpdateUserRequestDto {
   @IsOptional()

@@ -189,7 +189,11 @@ export class ExamApprovalHandler
     const before = this.buildSnapshot(current);
     const payload = await this.normalizePayloadForTest(context, before);
     await this.ensureUniqueExamName(this.testExamModel, payload, targetId);
-    const updated = await this.updateExam(this.testExamModel, targetId, payload);
+    const updated = await this.updateExam(
+      this.testExamModel,
+      targetId,
+      payload,
+    );
     const after = this.buildSnapshot(updated);
 
     return this.buildStageResult({
@@ -260,7 +264,10 @@ export class ExamApprovalHandler
     changeRequest: ChangeRequestDocument,
   ): Promise<ApprovalApplyResult> {
     const productionId = await this.resolveExamProductionId(changeRequest);
-    const deleted = await this.deleteExam(this.productionExamModel, productionId);
+    const deleted = await this.deleteExam(
+      this.productionExamModel,
+      productionId,
+    );
     await this.targetMapRepository.removeByProductionId(
       this.module,
       productionId,
@@ -275,7 +282,7 @@ export class ExamApprovalHandler
     context: ApprovalStageContext | ChangeRequestDocument,
     fallback?: ExamSnapshot | null,
   ): Promise<ExamPayload> {
-    const source = (context.payload || {}) as Record<string, unknown>;
+    const source = context.payload || {};
     const category = this.normalizeCategory(
       context.category || source.category || fallback?.category,
     );
@@ -326,7 +333,9 @@ export class ExamApprovalHandler
     );
 
     if (!Number.isInteger(time) || time < 1 || time > 10080) {
-      throw new BadRequestException('Thời gian làm bài phải từ 1 đến 10080 phút.');
+      throw new BadRequestException(
+        'Thời gian làm bài phải từ 1 đến 10080 phút.',
+      );
     }
 
     return { name, category, time, status, questions };
@@ -336,7 +345,9 @@ export class ExamApprovalHandler
     model: Model<any>,
     payload: ExamPayload,
   ): Promise<void> {
-    const questionIds = payload.questions.map((question) => question.questionId);
+    const questionIds = payload.questions.map(
+      (question) => question.questionId,
+    );
     const documents = await model
       .find({
         _id: {
@@ -413,7 +424,9 @@ export class ExamApprovalHandler
   private normalizeQuestionInputs(value: unknown): ExamQuestionPayload[] {
     const sourceQuestions = Array.isArray(value) ? value : [];
     if (sourceQuestions.length === 0) {
-      throw new BadRequestException('Danh sách câu hỏi phải có ít nhất một phần tử.');
+      throw new BadRequestException(
+        'Danh sách câu hỏi phải có ít nhất một phần tử.',
+      );
     }
 
     const seenIds = new Set<string>();
@@ -448,7 +461,13 @@ export class ExamApprovalHandler
     testQuestionId: string,
     category: ExamCategory,
   ): Promise<string> {
-    if (await this.questionExists(this.productionQuestionModel, testQuestionId, category)) {
+    if (
+      await this.questionExists(
+        this.productionQuestionModel,
+        testQuestionId,
+        category,
+      )
+    ) {
       return testQuestionId;
     }
 
@@ -456,7 +475,13 @@ export class ExamApprovalHandler
       ChangeModule.QUESTION,
       testQuestionId,
     );
-    if (await this.questionExists(this.productionQuestionModel, mappedId, category)) {
+    if (
+      await this.questionExists(
+        this.productionQuestionModel,
+        mappedId,
+        category,
+      )
+    ) {
       return mappedId;
     }
 
@@ -470,7 +495,13 @@ export class ExamApprovalHandler
       appliedRequest?.apply?.applyResult?._id ||
         appliedRequest?.apply?.applyResult?.id,
     );
-    if (await this.questionExists(this.productionQuestionModel, appliedId, category)) {
+    if (
+      await this.questionExists(
+        this.productionQuestionModel,
+        appliedId,
+        category,
+      )
+    ) {
       return appliedId;
     }
 
@@ -528,7 +559,11 @@ export class ExamApprovalHandler
       .exec();
     if (!testQuestion) return '';
 
-    const testViTrans = testQuestion.translations?.get?.(QuestionLanguage.VI) || (testQuestion.translations as any)?.vi || (testQuestion.translations as any)?.[QuestionLanguage.VI] || (testQuestion.translations as any)?.['vi'];
+    const testViTrans =
+      testQuestion.translations?.get?.(QuestionLanguage.VI) ||
+      testQuestion.translations?.vi ||
+      testQuestion.translations?.[QuestionLanguage.VI] ||
+      testQuestion.translations?.['vi'];
     const contentKey = this.buildContentKey(testViTrans?.content);
     const optionKey = this.questionNormalizer.buildOptionCompareKey(
       testViTrans?.answers as any[],
@@ -539,11 +574,16 @@ export class ExamApprovalHandler
       .exec();
 
     const matched = candidates.find((candidate: any) => {
-      const candidateViTrans = candidate.translations?.get?.(QuestionLanguage.VI) || (candidate.translations as any)?.vi || (candidate.translations as any)?.[QuestionLanguage.VI] || (candidate.translations as any)?.['vi'];
+      const candidateViTrans =
+        candidate.translations?.get?.(QuestionLanguage.VI) ||
+        candidate.translations?.vi ||
+        candidate.translations?.[QuestionLanguage.VI] ||
+        candidate.translations?.['vi'];
       return (
         this.buildContentKey(candidateViTrans?.content) === contentKey &&
-        this.questionNormalizer.buildOptionCompareKey(candidateViTrans?.answers) ===
-          optionKey
+        this.questionNormalizer.buildOptionCompareKey(
+          candidateViTrans?.answers,
+        ) === optionKey
       );
     });
 
@@ -581,7 +621,8 @@ export class ExamApprovalHandler
       targetId: changeRequest.targetId,
       testTargetId,
       sourceRequestId: changeRequest.requestId,
-      findProductionById: (id) => this.findExamById(this.productionExamModel, id),
+      findProductionById: (id) =>
+        this.findExamById(this.productionExamModel, id),
       findProductionByPayload: () =>
         this.findTestExamIdByIdentity(
           changeRequest.preview?.after?.category ||
@@ -599,13 +640,17 @@ export class ExamApprovalHandler
   private async resolveTestExamTargetId(
     context: ApprovalStageContext,
   ): Promise<string> {
-    const source = (context.payload || {}) as Record<string, unknown>;
+    const source = context.payload || {};
     return this.targetResolver.resolveTestTargetId({
       module: ChangeModule.EXAM,
-      targetId: this.requireObjectId(context.targetId, 'ID bộ đề không hợp lệ.'),
+      targetId: this.requireObjectId(
+        context.targetId,
+        'ID bộ đề không hợp lệ.',
+      ),
       invalidIdMessage: 'ID bộ đề không hợp lệ.',
       findTestById: (id) => this.findExamById(this.testExamModel, id),
-      findProductionById: (id) => this.findExamById(this.productionExamModel, id),
+      findProductionById: (id) =>
+        this.findExamById(this.productionExamModel, id),
       findTestByPayload: () =>
         this.findTestExamIdByIdentity(
           source.category || context.category,
@@ -681,10 +726,7 @@ export class ExamApprovalHandler
     };
   }
 
-  private async findExamOrThrow(
-    model: Model<any>,
-    id: string,
-  ): Promise<any> {
+  private async findExamOrThrow(model: Model<any>, id: string): Promise<any> {
     const exam = await model.findById(id).exec();
     if (!exam) throw new NotFoundException('Không tìm thấy bộ đề.');
     return exam;
@@ -702,10 +744,7 @@ export class ExamApprovalHandler
     return updated;
   }
 
-  private async deleteExam(
-    model: Model<any>,
-    id: string,
-  ): Promise<any> {
+  private async deleteExam(model: Model<any>, id: string): Promise<any> {
     const deleted = await model.findByIdAndDelete(id).exec();
     if (!deleted) throw new NotFoundException('Không tìm thấy bộ đề.');
     return deleted;
@@ -773,19 +812,19 @@ export class ExamApprovalHandler
 
   private buildSnapshot(document: any | Record<string, unknown>) {
     const raw =
-      typeof (document as any).toObject === 'function'
-        ? (document as any).toObject({ virtuals: true })
+      typeof document.toObject === 'function'
+        ? document.toObject({ virtuals: true })
         : document;
-    const id = sanitizeId((raw as any).id || (raw as any)._id);
+    const id = sanitizeId(raw.id || raw._id);
 
     return {
       ...raw,
       id,
       _id: id,
-      category: sanitizeId((raw as any).category),
-      status: sanitizeId((raw as any).status) || ExamStatus.ACTIVE,
-      questions: Array.isArray((raw as any).questions)
-        ? (raw as any).questions.map((question: any, index: number) => ({
+      category: sanitizeId(raw.category),
+      status: sanitizeId(raw.status) || ExamStatus.ACTIVE,
+      questions: Array.isArray(raw.questions)
+        ? raw.questions.map((question: any, index: number) => ({
             order: Number(question.order ?? index + 1),
             questionId: sanitizeId(question.questionId),
           }))
@@ -809,10 +848,7 @@ export class ExamApprovalHandler
       : false;
   }
 
-  private async examExists(
-    model: Model<any>,
-    id: string,
-  ): Promise<boolean> {
+  private async examExists(model: Model<any>, id: string): Promise<boolean> {
     return Types.ObjectId.isValid(id)
       ? Boolean(await model.exists({ _id: new Types.ObjectId(id) }))
       : false;
@@ -882,4 +918,3 @@ export class ExamApprovalHandler
       );
   }
 }
-

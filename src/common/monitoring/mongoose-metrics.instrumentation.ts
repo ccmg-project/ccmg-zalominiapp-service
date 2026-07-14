@@ -99,12 +99,10 @@ export class MongooseMetricsInstrumentation implements OnModuleInit {
   }
 
   private patchDocumentSave() {
-    const originalSave = (mongoose.Model.prototype as any).save;
+    const originalSave = mongoose.Model.prototype.save;
     const metrics = this.metrics;
 
-    (mongoose.Model.prototype as any).save = async function patchedSave(
-      ...args: any[]
-    ) {
+    mongoose.Model.prototype.save = async function patchedSave(...args: any[]) {
       const model = this.constructor?.modelName ?? 'unknown';
       const operation = 'save';
       const end = metrics.databaseOperationDurationSeconds.startTimer({

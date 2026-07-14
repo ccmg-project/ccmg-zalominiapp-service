@@ -11,10 +11,7 @@ import {
   normalizeMultilineContent,
   normalizeQuestionContent,
 } from '../../../common/utils/text-sanitizer.util';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from 'src/modules/approval/public-api';
+import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
 import {
   ApprovalActor,
   ApprovalModuleToggleService,
@@ -26,7 +23,10 @@ import { CreateLessonRequestDto } from '../dto/request/create-lesson.request.dto
 import { LessonQueryRequestDto } from '../dto/request/lesson-query.request.dto';
 import { UpdateLessonRequestDto } from '../dto/request/update-lesson.request.dto';
 import { LessonDto, LessonListResponse } from '../interfaces/lesson.interface';
-import { LessonRepository, LessonResponse } from '../repositories/lesson.repository';
+import {
+  LessonRepository,
+  LessonResponse,
+} from '../repositories/lesson.repository';
 
 @Injectable()
 export class LessonService {
@@ -189,7 +189,8 @@ export class LessonService {
     }
 
     const finalOrder =
-      dto.order ?? ((await this.lessonRepository.findLastOrder(topicId)) ?? 0) + 1;
+      dto.order ??
+      ((await this.lessonRepository.findLastOrder(topicId)) ?? 0) + 1;
     if (await this.lessonRepository.existsByOrder(topicId, finalOrder)) {
       throw new BadRequestException(
         `Thứ tự ${finalOrder} đã được sử dụng bởi bài học khác.`,
@@ -241,13 +242,11 @@ export class LessonService {
     if (Object.prototype.hasOwnProperty.call(dto, 'lessonName')) {
       const lessonName = normalizeQuestionContent(dto.lessonName);
       if (
-        await this.lessonRepository.existsByName(
-          topicId,
-          lessonName,
-          lessonId,
-        )
+        await this.lessonRepository.existsByName(topicId, lessonName, lessonId)
       ) {
-        throw new BadRequestException(`Tên bài học "${lessonName}" đã tồn tại.`);
+        throw new BadRequestException(
+          `Tên bài học "${lessonName}" đã tồn tại.`,
+        );
       }
       updateData.lessonName = lessonName;
     }
@@ -279,12 +278,18 @@ export class LessonService {
         category,
         topicId,
         targetId: lessonId,
-        payload: { ...updateData, topicId, category } as Record<string, unknown>,
+        payload: { ...updateData, topicId, category } as Record<
+          string,
+          unknown
+        >,
         requester: this.requireApprovalActor(approvalActor),
       });
     }
 
-    const updated = await this.lessonRepository.updateById(lessonId, updateData);
+    const updated = await this.lessonRepository.updateById(
+      lessonId,
+      updateData,
+    );
     if (!updated) {
       throw new NotFoundException('Không tìm thấy bài học.');
     }

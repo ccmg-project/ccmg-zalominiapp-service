@@ -15,7 +15,10 @@ export class EssayAnnotationResponseDto {
   @ApiProperty({ description: 'Vị trí kết thúc trong content' })
   endIndex: number;
 
-  @ApiProperty({ description: 'Vùng dữ liệu được chú thích', example: 'content' })
+  @ApiProperty({
+    description: 'Vùng dữ liệu được chú thích',
+    example: 'content',
+  })
   field: string;
 }
 

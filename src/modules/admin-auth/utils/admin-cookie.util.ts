@@ -11,17 +11,21 @@ export interface AdminCookieOptions {
 /**
  * Đọc cookie thủ công để không phụ thuộc thêm middleware cookie-parser.
  */
-export function parseCookieHeader(cookieHeader?: string): Record<string, string> {
+export function parseCookieHeader(
+  cookieHeader?: string,
+): Record<string, string> {
   if (!cookieHeader) return {};
 
-  return cookieHeader.split(';').reduce<Record<string, string>>((cookies, item) => {
-    const [rawKey, ...rawValue] = item.split('=');
-    const key = rawKey?.trim();
-    if (!key) return cookies;
+  return cookieHeader
+    .split(';')
+    .reduce<Record<string, string>>((cookies, item) => {
+      const [rawKey, ...rawValue] = item.split('=');
+      const key = rawKey?.trim();
+      if (!key) return cookies;
 
-    cookies[key] = decodeURIComponent(rawValue.join('=').trim());
-    return cookies;
-  }, {});
+      cookies[key] = decodeURIComponent(rawValue.join('=').trim());
+      return cookies;
+    }, {});
 }
 
 /**

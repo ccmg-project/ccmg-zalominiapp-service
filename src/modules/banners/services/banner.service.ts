@@ -12,11 +12,8 @@ import {
   STORAGE_SERVICE,
   type IStorageService,
 } from '../../../common/storage/storage.interface';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from 'src/modules/approval/public-api';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
+import { ApprovalActor } from 'src/modules/approval/public-api';
 import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
 import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import { CreateBannerRequestDto } from '../dto/create-banner.request.dto';

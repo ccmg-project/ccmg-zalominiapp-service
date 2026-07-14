@@ -8,11 +8,8 @@ import {
   normalizeMultilineContent,
   normalizeQuestionContent,
 } from '../../../common/utils/text-sanitizer.util';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from 'src/modules/approval/public-api';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
+import { ApprovalActor } from 'src/modules/approval/public-api';
 import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
 import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import { ExamCategory } from 'src/modules/exams/public-api';
@@ -21,7 +18,10 @@ import { CreateTopicRequestDto } from '../dto/request/create-topic.request.dto';
 import { TopicQueryRequestDto } from '../dto/request/topic-query.request.dto';
 import { UpdateTopicRequestDto } from '../dto/request/update-topic.request.dto';
 import { TopicDto, TopicListResponse } from '../interfaces/topic.interface';
-import { TopicRepository, TopicResponse } from '../repositories/topic.repository';
+import {
+  TopicRepository,
+  TopicResponse,
+} from '../repositories/topic.repository';
 
 @Injectable()
 export class TopicService {
@@ -122,7 +122,10 @@ export class TopicService {
   /**
    * Lấy chi tiết chủ đề theo category và topicId.
    */
-  async findTopicById(categoryParam: string, topicId: string): Promise<TopicDto> {
+  async findTopicById(
+    categoryParam: string,
+    topicId: string,
+  ): Promise<TopicDto> {
     const category = this.validateCategory(categoryParam);
     const topic = await this.getTopicOrThrow(category, topicId);
 
@@ -199,7 +202,9 @@ export class TopicService {
     const updateData: Partial<TopicResponse> = {};
     if (Object.prototype.hasOwnProperty.call(dto, 'topicName')) {
       const topicName = normalizeQuestionContent(dto.topicName);
-      if (await this.topicRepository.existsByName(category, topicName, topicId)) {
+      if (
+        await this.topicRepository.existsByName(category, topicName, topicId)
+      ) {
         throw new BadRequestException(`Tên chủ đề "${topicName}" đã tồn tại.`);
       }
       updateData.topicName = topicName;
@@ -235,7 +240,9 @@ export class TopicService {
     categoryParam: string,
     topicId: string,
     approvalActor?: ApprovalActor,
-  ): Promise<{ deleted: true; deletedLessonCount: number } | Record<string, unknown>> {
+  ): Promise<
+    { deleted: true; deletedLessonCount: number } | Record<string, unknown>
+  > {
     const category = this.validateCategory(categoryParam);
     await this.getTopicOrThrow(category, topicId);
 

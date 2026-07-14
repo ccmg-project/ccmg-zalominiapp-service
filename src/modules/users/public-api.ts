@@ -1,4 +1,6 @@
 export * from './interfaces/user.enums';
+export type { UserDocument } from './schemas/user.schema';
+export * from './dto/request/update-profile.request.dto';
 export * from './repositories/user-lookup.repository';
 export * from './user-lookup.module';
 export * from './repositories/user.repository';

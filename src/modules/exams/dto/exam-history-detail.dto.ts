@@ -22,4 +22,3 @@ export interface ExamHistoryDetailResponse {
   }[];
   examStatus: string;
 }
-

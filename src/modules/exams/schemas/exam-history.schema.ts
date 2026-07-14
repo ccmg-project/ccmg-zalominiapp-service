@@ -7,8 +7,10 @@ import {
 } from '../interfaces/exam-history.enums';
 
 export type ExamHistoryDocument = ExamHistory & Document;
-export { ExamHistoryStatus, ExamHistoryType } from '../interfaces/exam-history.enums';
-
+export {
+  ExamHistoryStatus,
+  ExamHistoryType,
+} from '../interfaces/exam-history.enums';
 
 @Schema() // Cho phép tạo _id cho từng câu trả lời để dễ quản lý trong code
 class AnswerHistory {

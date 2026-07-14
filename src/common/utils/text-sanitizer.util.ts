@@ -72,7 +72,10 @@ export function sanitizeId(value: unknown): string {
   }
 
   if (typeof value === 'object') {
-    const maybeObjectId = value as { toHexString?: () => string; toString?: () => string };
+    const maybeObjectId = value as {
+      toHexString?: () => string;
+      toString?: () => string;
+    };
     if (typeof maybeObjectId.toHexString === 'function') {
       return maybeObjectId.toHexString().trim();
     }

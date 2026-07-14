@@ -15,7 +15,7 @@ import { CourseQuestionProjection } from 'src/modules/questions/public-api';
 
 @Injectable()
 export class CourseService {
-  constructor(private readonly courseRepository: CourseRepository) { }
+  constructor(private readonly courseRepository: CourseRepository) {}
 
   async createCourse(data: Partial<Course>): Promise<Course> {
     return this.courseRepository.create(data);

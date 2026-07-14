@@ -31,7 +31,8 @@ export class ApprovalBatchQueryDto {
   batchType?: ChangeBatchType;
 
   @ApiPropertyOptional({
-    description: 'Từ khóa tìm theo batchId, tên file, sheet, category hoặc người tạo.',
+    description:
+      'Từ khóa tìm theo batchId, tên file, sheet, category hoặc người tạo.',
   })
   @IsOptional()
   @IsString()

@@ -156,10 +156,9 @@ export class QuestionController {
       buildCurrentUserEditorInfo(user),
       buildApprovalActor(user),
     );
-    const statusCode =
-      ['async', 'approval'].includes(result.mode)
-        ? HttpStatus.ACCEPTED
-        : HttpStatus.OK;
+    const statusCode = ['async', 'approval'].includes(result.mode)
+      ? HttpStatus.ACCEPTED
+      : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
@@ -187,10 +186,9 @@ export class QuestionController {
       buildCurrentUserEditorInfo(user),
       buildApprovalActor(user),
     );
-    const statusCode =
-      ['async', 'approval'].includes(result.mode)
-        ? HttpStatus.ACCEPTED
-        : HttpStatus.OK;
+    const statusCode = ['async', 'approval'].includes(result.mode)
+      ? HttpStatus.ACCEPTED
+      : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,
@@ -217,10 +215,9 @@ export class QuestionController {
       dto,
       buildApprovalActor(user),
     );
-    const statusCode =
-      ['async', 'approval'].includes(result.mode)
-        ? HttpStatus.ACCEPTED
-        : HttpStatus.OK;
+    const statusCode = ['async', 'approval'].includes(result.mode)
+      ? HttpStatus.ACCEPTED
+      : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,

@@ -7,9 +7,7 @@ import { ExamScoringResult } from '../interfaces/exam-scoring.interface';
 
 @Injectable()
 export class ExamScoringService {
-  constructor(
-    private readonly questionRepository: QuestionRepository,
-  ) {}
+  constructor(private readonly questionRepository: QuestionRepository) {}
 
   /**
    * Chấm điểm bài thi dựa trên đáp án đúng đang lưu trong DB để frontend không tự quyết định điểm.
@@ -57,12 +55,14 @@ export class ExamScoringService {
         questionSnapshot: {
           content: this.resolveQuestionContent(question, lang),
           audioKey: this.resolveQuestionAudioKey(question, lang),
-          options: this.resolveSnapshotOptions(question, lang).map((option) => ({
-            key: option.key,
-            text: option.text,
-            isCorrect: option.key === correctOptionKey,
-            audioKey: option.audioKey,
-          })),
+          options: this.resolveSnapshotOptions(question, lang).map(
+            (option) => ({
+              key: option.key,
+              text: option.text,
+              isCorrect: option.key === correctOptionKey,
+              audioKey: option.audioKey,
+            }),
+          ),
           explanation: this.resolveQuestionExplanation(question, lang),
         },
         questionStatus: question.status,
@@ -198,18 +198,18 @@ export class ExamScoringService {
 
     const translation = this.resolveTranslation(question, language);
     const correctAnswerId = this.resolveCorrectOptionKey(question);
-    return (
-      Array.isArray(translation?.answers) ? translation.answers : []
-    ).map((answer: any) => ({
-      key: String(answer?.id || answer?.key || '')
-        .trim()
-        .toUpperCase(),
-      text: answer?.text || '',
-      isCorrect:
-        String(answer?.id || answer?.key || '')
+    return (Array.isArray(translation?.answers) ? translation.answers : []).map(
+      (answer: any) => ({
+        key: String(answer?.id || answer?.key || '')
           .trim()
-          .toUpperCase() === correctAnswerId,
-      audioKey: answer?.audioKey || '',
-    }));
+          .toUpperCase(),
+        text: answer?.text || '',
+        isCorrect:
+          String(answer?.id || answer?.key || '')
+            .trim()
+            .toUpperCase() === correctAnswerId,
+        audioKey: answer?.audioKey || '',
+      }),
+    );
   }
 }

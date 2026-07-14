@@ -14,4 +14,4 @@ import { StorageController } from './storage.controller';
   ],
   exports: [STORAGE_SERVICE],
 })
-export class StorageModule { }
+export class StorageModule {}

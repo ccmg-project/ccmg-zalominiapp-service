@@ -6,7 +6,7 @@ import {
   IsDateString,
   Matches,
 } from 'class-validator';
-import { Gender } from 'src/modules/users/public-api';
+import { Gender } from '../../interfaces/user.enums';
 
 export class UpdateProfileRequestDto {
   @IsOptional()

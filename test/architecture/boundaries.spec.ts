@@ -24,7 +24,10 @@ module.exports = {
     from: { path: '^src/modules/alpha/' },
     to: { path: '^src/modules/(?!alpha/)[^/]+/(?!public-api\\\\.ts$)' },
   }],
-  options: { enhancedResolveOptions: { extensions: ['.ts', '.js'] } },
+  options: {
+    tsPreCompilationDeps: true,
+    enhancedResolveOptions: { extensions: ['.ts', '.js'] },
+  },
 };
 `,
   );
@@ -68,6 +71,18 @@ describe('module boundary rules', () => {
   it('fails a new deep import into another module internals', () => {
     writeFixture(
       "import { thing } from '../beta/internal/thing';\nvoid thing;\n",
+    );
+
+    expect(() => runDepcruise()).toThrow();
+  });
+
+  it('fails type-only deep imports when tsPreCompilationDeps is enabled', () => {
+    writeFixture(
+      "import type { Thing } from '../beta/internal/thing';\nexport type X = Thing;\n",
+    );
+    writeFileSync(
+      join(workspace, 'src/modules/beta/internal/thing.ts'),
+      'export type Thing = { id: string };\n',
     );
 
     expect(() => runDepcruise()).toThrow();

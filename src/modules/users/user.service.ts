@@ -8,7 +8,7 @@ import * as bcrypt from 'bcrypt';
 import { Types } from 'mongoose';
 import { UserRepository } from './repositories/user.repository';
 import { UserDto } from 'src/modules/auth/public-api';
-import { UpdateProfileRequestDto } from '../auth/dto/request/update-profile.request.dto';
+import { UpdateProfileRequestDto } from './dto/request/update-profile.request.dto';
 import { mapToUserDto } from './mappers/user.mapper';
 import { AdminUserQueryRequestDto } from './dto/request/admin-user-query.request.dto';
 import { AdminUpdateUserRequestDto } from './dto/request/admin-update-user.request.dto';
@@ -21,7 +21,7 @@ import {
 export class UserService {
   private readonly saltRounds = 10;
 
-  constructor(private readonly userRepository: UserRepository) { }
+  constructor(private readonly userRepository: UserRepository) {}
 
   /**
    * Lấy hồ sơ cá nhân của user đang đăng nhập.
@@ -54,7 +54,7 @@ export class UserService {
 
     return {
       ...result,
-      data: result.data.map(user => this.mapAdminUserResponse(user))
+      data: result.data.map((user) => this.mapAdminUserResponse(user)),
     };
   }
 
@@ -102,11 +102,33 @@ export class UserService {
     const unsetData: Record<string, 1> = {};
 
     // Các trường chuỗi rỗng/null cần unset để không đụng unique sparse index.
-    this.assignOptionalUniqueField(setData, unsetData, 'email', dto.email, true);
-    this.assignOptionalUniqueField(setData, unsetData, 'username', dto.username, true);
+    this.assignOptionalUniqueField(
+      setData,
+      unsetData,
+      'email',
+      dto.email,
+      true,
+    );
+    this.assignOptionalUniqueField(
+      setData,
+      unsetData,
+      'username',
+      dto.username,
+      true,
+    );
     this.assignOptionalUniqueField(setData, unsetData, 'zaloId', dto.zaloId);
-    this.assignOptionalUniqueField(setData, unsetData, 'googleId', dto.googleId);
-    this.assignOptionalUniqueField(setData, unsetData, 'facebookId', dto.facebookId);
+    this.assignOptionalUniqueField(
+      setData,
+      unsetData,
+      'googleId',
+      dto.googleId,
+    );
+    this.assignOptionalUniqueField(
+      setData,
+      unsetData,
+      'facebookId',
+      dto.facebookId,
+    );
     this.assignOptionalUniqueField(setData, unsetData, 'appleId', dto.appleId);
 
     if (dto.name !== undefined) setData.name = this.cleanString(dto.name);
@@ -128,7 +150,10 @@ export class UserService {
     }
 
     if (dto.password) {
-      setData.password = await bcrypt.hash(dto.password.trim(), this.saltRounds);
+      setData.password = await bcrypt.hash(
+        dto.password.trim(),
+        this.saltRounds,
+      );
     }
 
     const updateQuery: Record<string, unknown> = {};

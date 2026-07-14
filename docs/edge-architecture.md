@@ -5,13 +5,15 @@ This service remains a single NestJS deployable. Extraction readiness is enforce
 ## Module Boundary
 
 - Cross-module imports must target `src/modules/<module>/public-api.ts`.
-- Current legacy violations are baselined in `.dependency-cruiser-known-violations.json`.
-- `npm run boundaries` fails new violations outside that baseline.
+- Legacy waiver baseline is empty (`.dependency-cruiser-known-violations.json` = `[]`).
+- `dependency-cruiser` runs with `tsPreCompilationDeps: true` so type-only deep imports fail CI.
+- `npm run boundaries` fails any new violation.
 
 ## Data Ownership
 
 - Each module owns its Mongo schemas.
-- Foreign schema imports are blocked by dependency-cruiser unless they are part of the current waiver baseline.
+- Foreign schema imports are blocked by dependency-cruiser and asserted by
+  `test/architecture/data-ownership.spec.ts`.
 - New integration paths should use owner services, public APIs, or domain events.
 
 ## Event Edge
@@ -29,7 +31,7 @@ Flow:
 ## Idempotent Command Edge
 
 Routes in `idempotency.requiredRoutes` require `Idempotency-Key`.
-The default protected route is:
+The default protected routes are:
 
 - `POST /v1/exams/:examId/submit`
 - `POST /v1/custom-exams/submit`
@@ -38,9 +40,6 @@ Duplicate completed commands replay the original response. In-progress duplicate
 
 ## Contract Edge
 
-REST and Socket.IO public contracts are guarded by committed snapshots:
-
-- `test/contract/__snapshots__/openapi.golden.json`
-- `test/contract/socket-events.catalog.md`
-
-Run `npm run test:contract` before changing public routes or socket event names.
+OpenAPI and Socket.IO golden snapshots live under `test/contract/`.
+`npm run test:contract` fails on unintended external contract drift.
+`RequestIdMiddleware`, ValidationPipe, response envelope, exception filter, auth/permission guards, and throttling remain centralized at the Nest edge so a future API gateway can sit in front without client changes.

@@ -55,7 +55,8 @@ export class CreateLessonRequestDto {
   imageUrl: string;
 
   @ApiPropertyOptional({
-    description: 'Thứ tự hiển thị trong chủ đề. Nếu bỏ trống hệ thống tự lấy thứ tự tiếp theo.',
+    description:
+      'Thứ tự hiển thị trong chủ đề. Nếu bỏ trống hệ thống tự lấy thứ tự tiếp theo.',
     example: 1,
     minimum: 0,
   })

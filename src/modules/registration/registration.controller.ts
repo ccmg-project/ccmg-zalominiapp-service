@@ -17,7 +17,7 @@ import { type Request } from 'express';
 @ApiBearerAuth()
 @Controller('v1/registration')
 export class RegistrationController {
-  constructor(private readonly registrationService: RegistrationService) { }
+  constructor(private readonly registrationService: RegistrationService) {}
 
   @Post('generate-pdf')
   @Permissions('create:registration')

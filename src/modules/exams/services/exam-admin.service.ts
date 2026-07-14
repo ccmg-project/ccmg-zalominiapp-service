@@ -636,7 +636,9 @@ export class ExamAdminService {
   /**
    * Chuyển payload có ObjectId sang JSON thuần để lưu an toàn trong change request.
    */
-  private toApprovalPayload(payload: AdminExamPayload): Record<string, unknown> {
+  private toApprovalPayload(
+    payload: AdminExamPayload,
+  ): Record<string, unknown> {
     return {
       name: payload.name,
       category: payload.category,
@@ -658,7 +660,9 @@ export class ExamAdminService {
       list.push({
         ...question,
         idKey: sanitizeId(question._id),
-        contentKey: this.buildContentKey(this.getTranslation(question, 'vi')?.content),
+        contentKey: this.buildContentKey(
+          this.getTranslation(question, 'vi')?.content,
+        ),
       });
       topicMap.set(topicNumber, list);
     }

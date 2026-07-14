@@ -58,10 +58,7 @@ export class TopicApprovalHandler
       buildSnapshot: (document) => TopicApprovalHandler.buildSnapshot(document),
       validateCreate: async (payload) => {
         TopicApprovalHandler.assertTopicPayload(payload, true);
-        await TopicApprovalHandler.ensureUniqueTopic(
-          testTopicModel,
-          payload,
-        );
+        await TopicApprovalHandler.ensureUniqueTopic(testTopicModel, payload);
       },
       validateUpdate: async (id, payload) => {
         TopicApprovalHandler.requireObjectId(id, 'ID chủ đề không hợp lệ.');
@@ -143,7 +140,8 @@ export class TopicApprovalHandler
               context.payload.topicName,
             ),
           findTestByProduction: (productionTopic) => {
-            const snapshot = TopicApprovalHandler.buildSnapshot(productionTopic);
+            const snapshot =
+              TopicApprovalHandler.buildSnapshot(productionTopic);
             return TopicApprovalHandler.findTopicTestIdByIdentity(
               testTopicModel,
               snapshot.category,
@@ -279,7 +277,9 @@ export class TopicApprovalHandler
 
     const category = sanitizeId(payload.category || options.fallbackCategory);
     if (!category) {
-      throw new BadRequestException('Thiếu category khi kiểm tra trùng chủ đề.');
+      throw new BadRequestException(
+        'Thiếu category khi kiểm tra trùng chủ đề.',
+      );
     }
 
     const filter: Record<string, unknown> = {

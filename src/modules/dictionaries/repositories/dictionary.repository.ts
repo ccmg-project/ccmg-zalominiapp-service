@@ -95,13 +95,13 @@ export class DictionaryRepository {
   async existsByTerm(term: string, excludeId?: string): Promise<boolean> {
     const escaped = escapeRegex(term.trim()).replace(/\s+/g, '\\s+');
     const termRegex = new RegExp(`^${escaped}$`, 'i');
-    
+
     // Tìm kiếm trong tất cả các key của translations (vi, en...)
     const query: Record<string, unknown> = {
       $or: [
         { 'translations.vi.term': { $regex: termRegex } },
         { 'translations.en.term': { $regex: termRegex } },
-      ]
+      ],
     };
     if (excludeId) {
       query._id = { $ne: excludeId };

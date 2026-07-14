@@ -56,7 +56,9 @@ export class LearningStreakService {
           currentStreakDays,
         ),
         lastActivityDateKey: dateKey,
-        awardedMilestones: isConsecutive ? streak.awardedMilestones ?? [] : [],
+        awardedMilestones: isConsecutive
+          ? (streak.awardedMilestones ?? [])
+          : [],
       });
     }
 
@@ -137,9 +139,8 @@ export class LearningStreakService {
       todayCompleted,
       awardedMilestones: streak.awardedMilestones ?? [],
       nextMilestone:
-        STREAK_MILESTONES.find(
-          (milestone) => milestone > currentStreakDays,
-        ) ?? null,
+        STREAK_MILESTONES.find((milestone) => milestone > currentStreakDays) ??
+        null,
     };
   }
 

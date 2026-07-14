@@ -24,10 +24,7 @@ export function resolveJobsConfig() {
       ),
 
       // Banner và video ads dùng chung nhịp media để giảm số lần quét database.
-      mediaCron: trimEnv(
-        process.env.SCHEDULED_STATUS_MEDIA_CRON,
-        '* * * * *',
-      ),
+      mediaCron: trimEnv(process.env.SCHEDULED_STATUS_MEDIA_CRON, '* * * * *'),
     },
   };
 }

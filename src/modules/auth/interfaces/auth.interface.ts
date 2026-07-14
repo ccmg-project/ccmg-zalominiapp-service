@@ -1,9 +1,5 @@
 // src/auth/interfaces/auth.interface.ts
-import {
-  Gender,
-  AuthProvider,
-  UserStatus,
-} from 'src/modules/users/public-api';
+import { Gender, AuthProvider, UserStatus } from 'src/modules/users/public-api';
 import type { RoleCode } from './jwt-payload.interface';
 
 export interface UserDto {

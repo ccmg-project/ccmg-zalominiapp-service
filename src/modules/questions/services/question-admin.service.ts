@@ -8,11 +8,8 @@ import { Types } from 'mongoose';
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
 import { sanitizeId } from '../../../common/utils/text-sanitizer.util';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from 'src/modules/approval/public-api';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
+import { ApprovalActor } from 'src/modules/approval/public-api';
 import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
 import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import { ExamCategory, ExamRepository } from 'src/modules/exams/public-api';

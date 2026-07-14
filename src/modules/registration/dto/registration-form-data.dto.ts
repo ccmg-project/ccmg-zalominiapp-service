@@ -1,4 +1,10 @@
-import { IsString, IsNotEmpty, IsBoolean, ValidateNested, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsBoolean,
+  ValidateNested,
+  IsOptional,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 // Thông tin giấy tờ tùy thân

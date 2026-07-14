@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import {
-  Exam,
-  ExamDocument,
-} from '../schemas/exam.schema';
+import { Exam, ExamDocument } from '../schemas/exam.schema';
 import { ExamCategory, ExamStatus } from 'src/modules/exams/public-api';
 
 export type CourseExamProjection = {
@@ -178,7 +175,9 @@ export class ExamRepository {
       .exec();
   }
 
-  async existsByQuestionId(questionId: string | Types.ObjectId): Promise<boolean> {
+  async existsByQuestionId(
+    questionId: string | Types.ObjectId,
+  ): Promise<boolean> {
     const objectId = this.toObjectId(questionId);
     const exam = await this.examModel
       .findOne({ 'questions.questionId': objectId })
@@ -189,8 +188,12 @@ export class ExamRepository {
     return Boolean(exam);
   }
 
-  async countByQuestionIds(questionIds: Array<string | Types.ObjectId>): Promise<number> {
-    const objectIds = questionIds.map((questionId) => this.toObjectId(questionId));
+  async countByQuestionIds(
+    questionIds: Array<string | Types.ObjectId>,
+  ): Promise<number> {
+    const objectIds = questionIds.map((questionId) =>
+      this.toObjectId(questionId),
+    );
     return this.examModel
       .countDocuments({ 'questions.questionId': { $in: objectIds } })
       .exec();
@@ -207,7 +210,9 @@ export class ExamRepository {
   }> {
     const objectId = this.toObjectId(questionId);
     const [usageCount, exams] = await Promise.all([
-      this.examModel.countDocuments({ 'questions.questionId': objectId }).exec(),
+      this.examModel
+        .countDocuments({ 'questions.questionId': objectId })
+        .exec(),
       this.examModel
         .find({ 'questions.questionId': objectId })
         .select('_id name category status')
@@ -226,13 +231,20 @@ export class ExamRepository {
     };
   }
 
-  async findUsageByQuestionIds(questionIds: string[]): Promise<Map<string, Array<{
-    id: string;
-    name: string;
-    category: string;
-    status: string;
-  }>>> {
-    const objectIds = questionIds.map((questionId) => this.toObjectId(questionId));
+  async findUsageByQuestionIds(questionIds: string[]): Promise<
+    Map<
+      string,
+      Array<{
+        id: string;
+        name: string;
+        category: string;
+        status: string;
+      }>
+    >
+  > {
+    const objectIds = questionIds.map((questionId) =>
+      this.toObjectId(questionId),
+    );
     const usageRows = await this.examModel
       .aggregate([
         { $match: { 'questions.questionId': { $in: objectIds } } },

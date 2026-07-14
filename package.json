@@ -48,7 +48,8 @@
     "db:migrate-collection-names:apply": "ts-node -r tsconfig-paths/register scripts/migrate-collection-names-snake-case.ts --apply",
     "db:migrate-s3-audio-paths": "ts-node -r tsconfig-paths/register scripts/migrate-s3-audio-paths.ts",
     "db:cleanup-orphan-s3-audio": "ts-node -r tsconfig-paths/register scripts/cleanup-orphan-s3-audio.ts",
-    "db:cleanup-orphan-s3-audio:apply": "ts-node -r tsconfig-paths/register scripts/cleanup-orphan-s3-audio.ts --apply"
+    "db:cleanup-orphan-s3-audio:apply": "ts-node -r tsconfig-paths/register scripts/cleanup-orphan-s3-audio.ts --apply",
+    "db:migrate-course-builder-data": "ts-node -r tsconfig-paths/register scripts/migrate-course-builder-data.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1042.0",

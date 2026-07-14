@@ -24,7 +24,10 @@ import { UpdateRoleRequestDto } from '../dto/update-role.request.dto';
 import { PermissionRepository } from '../repositories/permission.repository';
 import { RolePermissionRepository } from '../repositories/role-permission.repository';
 import { AccessCacheService } from './access-cache.service';
-import { AccessControlService, EffectivePermissions } from './access-control.service';
+import {
+  AccessControlService,
+  EffectivePermissions,
+} from './access-control.service';
 
 @Injectable()
 export class AdminAccessService {
@@ -60,11 +63,9 @@ export class AdminAccessService {
         isSystem: !!role.isSystem,
         isActive: role.isActive !== false,
         permissionCount: await this.rolePermissionRepository.countByRoleId(
-          role._id as Types.ObjectId,
+          role._id,
         ),
-        userCount: await this.userRoleRepository.countByRoleId(
-          role._id as Types.ObjectId,
-        ),
+        userCount: await this.userRoleRepository.countByRoleId(role._id),
         createdAt: (role as any).createdAt,
         updatedAt: (role as any).updatedAt,
       })),
@@ -159,7 +160,7 @@ export class AdminAccessService {
 
     await this.rolePermissionRepository.replaceRolePermissions(
       role._id,
-      permissions.map((permission) => permission._id as Types.ObjectId),
+      permissions.map((permission) => permission._id),
     );
     await this.accessCache.invalidateRoleUsers(role._id);
 
@@ -201,8 +202,9 @@ export class AdminAccessService {
   async getUserEffectivePermissions(userId: string) {
     await this.ensureUserExists(userId);
     await this.accessCache.invalidateUser(userId);
-    const effective = await this.accessControlService.getEffectivePermissions(userId);
-    
+    const effective =
+      await this.accessControlService.getEffectivePermissions(userId);
+
     const permissionKeys = new Set(effective.permissions);
     return PERMISSION_REGISTRY.filter((p) => permissionKeys.has(p.key));
   }
@@ -229,10 +231,15 @@ export class AdminAccessService {
     return role;
   }
 
-  private ensureMutableRole(role: { isSystem?: boolean, name?: string }, isPermissionChange = false) {
+  private ensureMutableRole(
+    role: { isSystem?: boolean; name?: string },
+    isPermissionChange = false,
+  ) {
     if (role.isSystem) {
       if (isPermissionChange && role.name === 'admin') {
-        throw new ForbiddenException('System admin role permissions cannot be modified.');
+        throw new ForbiddenException(
+          'System admin role permissions cannot be modified.',
+        );
       } else if (!isPermissionChange) {
         throw new ForbiddenException('System roles cannot be modified.');
       }

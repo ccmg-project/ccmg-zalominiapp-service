@@ -369,7 +369,7 @@ export class QuestionApprovalHandler
 
     for (const question of questions) {
       this.normalizer.assertTopicAllowedForCategory(
-        question.category as any,
+        question.category,
         topicNumber,
       );
     }
@@ -578,7 +578,7 @@ export class QuestionApprovalHandler
 
     for (const question of questions) {
       this.normalizer.assertTopicAllowedForCategory(
-        question.category as any,
+        question.category,
         topicNumber,
       );
     }
@@ -868,7 +868,10 @@ export class QuestionApprovalHandler
     payload: Record<string, unknown>,
     excludeId?: string,
   ): Promise<void> {
-    const viTransPayload = payload.translations instanceof Map ? payload.translations.get(QuestionLanguage.VI) : (payload.translations as any)?.vi;
+    const viTransPayload =
+      payload.translations instanceof Map
+        ? payload.translations.get(QuestionLanguage.VI)
+        : (payload.translations as any)?.vi;
     const incomingContentKey = this.normalizer.normalizeDuplicateText(
       viTransPayload?.content,
     );
@@ -887,7 +890,11 @@ export class QuestionApprovalHandler
       .lean()
       .exec();
     const duplicate = candidates.find((candidate: any) => {
-      const viTrans = candidate.translations?.get?.(QuestionLanguage.VI) || candidate.translations?.vi || candidate.translations?.[QuestionLanguage.VI] || candidate.translations?.['vi'];
+      const viTrans =
+        candidate.translations?.get?.(QuestionLanguage.VI) ||
+        candidate.translations?.vi ||
+        candidate.translations?.[QuestionLanguage.VI] ||
+        candidate.translations?.['vi'];
       return (
         this.normalizer.normalizeDuplicateText(viTrans?.content) ===
           incomingContentKey &&
@@ -935,7 +942,7 @@ export class QuestionApprovalHandler
   private async resolveTestQuestionTargetId(
     context: ApprovalStageContext,
   ): Promise<string> {
-    const source = (context.payload || {}) as Record<string, unknown>;
+    const source = context.payload || {};
     return this.targetResolver.resolveTestTargetId({
       module: this.module,
       targetId: this.requireObjectId(context.targetId),
@@ -991,7 +998,7 @@ export class QuestionApprovalHandler
         changedFields: this.getChangedFields(input.before, input.after),
       },
       stagedData: input.after,
-      payload: input.payload as Record<string, unknown>,
+      payload: input.payload,
     };
   }
 
@@ -1153,10 +1160,7 @@ export class QuestionApprovalHandler
   /**
    * MongoDB không bảo đảm thứ tự khi truy vấn bằng $in, nên cần đưa kết quả về đúng thứ tự ID đã chọn.
    */
-  private sortanysByIds(
-    documents: any[],
-    questionIds: string[],
-  ): any[] {
+  private sortanysByIds(documents: any[], questionIds: string[]): any[] {
     const orderById = new Map(
       questionIds.map((questionId, index) => [questionId, index]),
     );
@@ -1404,11 +1408,16 @@ export class QuestionApprovalHandler
     const category = String(input.category || '').trim();
     if (!category) return '';
 
-    const viTransInput = (input.translations as any)?.vi || (input.translations as any)?.['vi'];
+    const viTransInput =
+      (input.translations as any)?.vi || (input.translations as any)?.['vi'];
     if (!viTransInput || !Array.isArray(viTransInput.answers)) return '';
 
-    const contentKey = this.normalizer.normalizeDuplicateText(viTransInput.content);
-    const optionKey = this.normalizer.buildOptionCompareKey(viTransInput.answers as any[]);
+    const contentKey = this.normalizer.normalizeDuplicateText(
+      viTransInput.content,
+    );
+    const optionKey = this.normalizer.buildOptionCompareKey(
+      viTransInput.answers as any[],
+    );
     if (!contentKey || !optionKey) return '';
 
     // Fallback chỉ đọc các trường cần so khớp để giảm tải khi collection lớn.
@@ -1418,7 +1427,11 @@ export class QuestionApprovalHandler
       .lean()
       .exec();
     const matched = candidates.find((candidate) => {
-      const viTrans = candidate.translations?.get?.(QuestionLanguage.VI) || (candidate.translations as any)?.vi || (candidate.translations as any)?.[QuestionLanguage.VI] || (candidate.translations as any)?.['vi'];
+      const viTrans =
+        candidate.translations?.get?.(QuestionLanguage.VI) ||
+        candidate.translations?.vi ||
+        candidate.translations?.[QuestionLanguage.VI] ||
+        candidate.translations?.['vi'];
       return (
         this.normalizer.normalizeDuplicateText(viTrans?.content) ===
           contentKey &&
@@ -1442,10 +1455,7 @@ export class QuestionApprovalHandler
     return updated;
   }
 
-  private async deleteDocument(
-    model: Model<any>,
-    id: string,
-  ): Promise<any> {
+  private async deleteDocument(model: Model<any>, id: string): Promise<any> {
     const deleted = await model.findByIdAndDelete(id).exec();
     if (!deleted) throw new NotFoundException('Không tìm thấy câu hỏi.');
     return deleted;
@@ -1489,14 +1499,14 @@ export class QuestionApprovalHandler
 
   private buildSnapshot(document: any | Record<string, unknown>) {
     const data =
-      typeof (document as any).toObject === 'function'
-        ? (document as any).toObject({ virtuals: true })
+      typeof document.toObject === 'function'
+        ? document.toObject({ virtuals: true })
         : document;
 
     return {
       ...data,
-      id: String((data as any).id || (data as any)._id || ''),
-      _id: String((data as any)._id || (data as any).id || ''),
+      id: String(data.id || data._id || ''),
+      _id: String(data._id || data.id || ''),
     };
   }
 
@@ -1526,10 +1536,7 @@ export class QuestionApprovalHandler
     return Array.from(statuses).sort();
   }
 
-  private async existsById(
-    model: Model<any>,
-    id: string,
-  ): Promise<boolean> {
+  private async existsById(model: Model<any>, id: string): Promise<boolean> {
     return Types.ObjectId.isValid(id)
       ? Boolean(await model.exists({ _id: new Types.ObjectId(id) }))
       : false;
@@ -1596,7 +1603,9 @@ export class QuestionApprovalHandler
     afterQuestion: any | null;
     orphanPrefixQuestionId?: string;
   }): Promise<void> {
-    const protectedKeys = await this.findActiveChangeRequestReferencedAudioKeys(input.currentRequestId);
+    const protectedKeys = await this.findActiveChangeRequestReferencedAudioKeys(
+      input.currentRequestId,
+    );
 
     await this.questionAudioCleanupService.cleanupAfterQuestionChange({
       beforeQuestion: input.beforeQuestion,
@@ -1629,16 +1638,8 @@ export class QuestionApprovalHandler
 
     const referencedKeys = new Set<string>();
     for (const request of requests as any[]) {
-      this.collectAudioKeysDeep(
-        request?.payload,
-        null,
-        referencedKeys,
-      );
-      this.collectAudioKeysDeep(
-        request?.preview,
-        null,
-        referencedKeys,
-      );
+      this.collectAudioKeysDeep(request?.payload, null, referencedKeys);
+      this.collectAudioKeysDeep(request?.preview, null, referencedKeys);
     }
 
     return referencedKeys;
@@ -1674,4 +1675,3 @@ export class QuestionApprovalHandler
     }
   }
 }
-

@@ -56,7 +56,8 @@ export class LessonApprovalHandler
       label: 'bài học',
       normalizePayload: (payload) =>
         LessonApprovalHandler.normalizePayload(payload),
-      buildSnapshot: (document) => LessonApprovalHandler.buildSnapshot(document),
+      buildSnapshot: (document) =>
+        LessonApprovalHandler.buildSnapshot(document),
       validateCreate: async (payload) => {
         await LessonApprovalHandler.mapTopicForTest(
           testTopicModel,
@@ -318,8 +319,10 @@ export class LessonApprovalHandler
     }
 
     const testTopicId = sanitizeId(payload.topicId);
-    const mappedTopicId =
-      await targetMapRepository.findProductionId(ChangeModule.TOPIC, testTopicId);
+    const mappedTopicId = await targetMapRepository.findProductionId(
+      ChangeModule.TOPIC,
+      testTopicId,
+    );
     const productionTopicId = mappedTopicId || testTopicId;
     const exists = await productionTopicModel.exists({
       _id: new Types.ObjectId(productionTopicId),
@@ -647,7 +650,9 @@ export class LessonApprovalHandler
       const foundByName = await model
         .findOne({
           topicId: new Types.ObjectId(normalizedTopicId),
-          lessonName: { $regex: this.createFlexibleRegex(normalizedLessonName) },
+          lessonName: {
+            $regex: this.createFlexibleRegex(normalizedLessonName),
+          },
         })
         .sort({ updatedAt: -1 })
         .lean<AnyDocument>()

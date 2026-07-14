@@ -2,33 +2,26 @@
 
 ## Boundary Waiver Baseline
 
-`npm run boundaries` runs `dependency-cruiser` with error-level module boundary rules and `--ignore-known`.
-The current legacy waiver baseline is committed in `.dependency-cruiser-known-violations.json`.
+`npm run boundaries` runs `dependency-cruiser` with error-level module boundary rules,
+`tsPreCompilationDeps: true`, and `--ignore-known`.
 
-Baseline generated on this branch:
+Current baseline (2026-07-14):
 
-- Total known violations: 361
-- Cross-module internals: 276
-- Foreign schema imports: 85
+- Total known violations: **0**
+- File: `.dependency-cruiser-known-violations.json` = `[]`
 
-Justification: these are pre-existing in-process NestJS couplings. They are kept as an explicit waiver baseline so new deep imports fail while the extraction work burns down existing offenders incrementally.
+Justification for empty baseline: incremental burn-down moved remaining deep imports onto
+owner `public-api.ts` surfaces (or removed them). New deep / foreign-schema imports —
+including type-only imports — fail CI.
 
-Largest current offender groups:
+Pilot burn-down completed:
 
-- `questions`: 40 cross-module internals, 13 foreign schema imports
-- `approval`: 39 cross-module internals, 25 foreign schema imports
-- `auth`: 30 cross-module internals, 8 foreign schema imports
-- `custom-exams`: 27 cross-module internals, 12 foreign schema imports
-- `exams`: 14 cross-module internals, 3 foreign schema imports
+- `exams` / `custom-exams` no longer call `RankingService` on submit; they emit `ExamCompleted` via the transactional outbox.
+- Every module exposes `public-api.ts`.
+- Residual type-only foreign schema imports in `auth`, `admin-auth`, `wrong-questions`, and `bookmarks` were re-routed through owner public APIs.
 
-Pilot burn-down completed in this slice:
+Remaining policy:
 
-- `exams` no longer imports `RankingModule` for standard exam submission scoring.
-- `ExamCompleted` is emitted through the outbox and consumed by `ranking`.
-- Every module has a `public-api.ts` so future refactors have a stable target surface.
-
-Remaining waiver policy:
-
-- Do not add new imports into `src/modules/<other-module>/**` unless the target is `public-api.ts`.
-- Do not import another module's `schemas/*.schema.ts`; route access through the owner module API or a domain event.
-- If a legacy violation must remain, keep it in the generated baseline and document the owner/rationale in the PR notes.
+- Do not add imports into `src/modules/<other-module>/**` unless the target is `public-api.ts`.
+- Do not import another module's `schemas/*.schema.ts`; export needed types from the owner public API instead.
+- If a legacy violation must temporarily remain, put it in the generated known-violations baseline with PR rationale — prefer fixing over waiving.

@@ -42,7 +42,11 @@ export class LessonController {
   @HttpCode(HttpStatus.OK)
   @Permissions('read:lessons')
   @ApiOperation({ summary: 'Lấy danh sách bài học theo chủ đề' })
-  @ApiParam({ name: 'category', description: 'Nhóm nội dung', example: 'CO_SO' })
+  @ApiParam({
+    name: 'category',
+    description: 'Nhóm nội dung',
+    example: 'CO_SO',
+  })
   @ApiParam({ name: 'topicId', description: 'ID chủ đề', type: String })
   async getLessons(
     @Req() req: Request,

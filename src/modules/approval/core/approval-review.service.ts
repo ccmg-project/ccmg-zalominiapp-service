@@ -70,12 +70,13 @@ export class ApprovalReviewService {
    */
   async reject(requestId: string, reviewer: ApprovalActor, reviewNote = '') {
     const normalizedRequestId = this.normalizeRequestId(requestId);
-    const request = await this.changeRequestRepository.transitionStatusWithReview(
-      normalizedRequestId,
-      [ChangeStatus.PENDING, ChangeStatus.FAILED],
-      ChangeStatus.REJECTED,
-      this.buildReviewInfo(this.normalizeActor(reviewer), reviewNote),
-    );
+    const request =
+      await this.changeRequestRepository.transitionStatusWithReview(
+        normalizedRequestId,
+        [ChangeStatus.PENDING, ChangeStatus.FAILED],
+        ChangeStatus.REJECTED,
+        this.buildReviewInfo(this.normalizeActor(reviewer), reviewNote),
+      );
     if (!request) {
       // Reject có thể đã được xử lý ở request trước đó; trả về trạng thái hiện tại để thao tác idempotent.
       const existingRequest =
@@ -114,10 +115,11 @@ export class ApprovalReviewService {
     }
 
     // Chỉ cập nhật phần rollback sau khi đã claim REJECTED để tránh lỗi save toàn bộ document làm API trả 500 dù trạng thái đã đổi.
-    const updatedRequest = await this.changeRequestRepository.updateRollbackInfo(
-      normalizedRequestId,
-      rollback,
-    );
+    const updatedRequest =
+      await this.changeRequestRepository.updateRollbackInfo(
+        normalizedRequestId,
+        rollback,
+      );
     return (updatedRequest || request).toObject();
   }
 
@@ -248,7 +250,8 @@ export class ApprovalReviewService {
     // Các nhóm khác nhau sẽ chạy song song với concurrency limit = 5.
     const chains = new Map<string, typeof requests>();
     for (const request of requests) {
-      const key = request.targetId || request.staging?.testTargetId || request.requestId;
+      const key =
+        request.targetId || request.staging?.testTargetId || request.requestId;
       if (!chains.has(key)) {
         chains.set(key, []);
       }
@@ -318,7 +321,8 @@ export class ApprovalReviewService {
           results.push({
             requestId,
             status: 'skipped',
-            message: 'Bị bỏ qua do chế độ strict đã dừng ở request lỗi trước đó.',
+            message:
+              'Bị bỏ qua do chế độ strict đã dừng ở request lỗi trước đó.',
           });
         });
     }
@@ -347,12 +351,13 @@ export class ApprovalReviewService {
     }
     await this.ensureNoBlockingPreviousRequests(currentRequest);
 
-    const claimed = await this.changeRequestRepository.transitionStatusWithReview(
-      normalizedRequestId,
-      expectedStatuses,
-      ChangeStatus.APPROVED,
-      this.buildReviewInfo(reviewer, reviewNote),
-    );
+    const claimed =
+      await this.changeRequestRepository.transitionStatusWithReview(
+        normalizedRequestId,
+        expectedStatuses,
+        ChangeStatus.APPROVED,
+        this.buildReviewInfo(reviewer, reviewNote),
+      );
     if (!claimed) {
       throw new ConflictException(
         'Không thể duyệt request do trạng thái đã thay đổi.',

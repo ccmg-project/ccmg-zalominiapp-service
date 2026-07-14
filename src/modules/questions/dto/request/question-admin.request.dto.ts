@@ -23,7 +23,9 @@ export class CheckQuestionExistenceRequestDto {
   @IsString({ each: true })
   contents: string[];
 
-  @ApiPropertyOptional({ description: 'ID câu hỏi hiện tại khi kiểm tra update.' })
+  @ApiPropertyOptional({
+    description: 'ID câu hỏi hiện tại khi kiểm tra update.',
+  })
   @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
@@ -31,20 +33,29 @@ export class CheckQuestionExistenceRequestDto {
 }
 
 export class BulkQuestionIdsRequestDto {
-  @ApiProperty({ type: [String], description: 'Danh sách ID câu hỏi cần xử lý.' })
+  @ApiProperty({
+    type: [String],
+    description: 'Danh sách ID câu hỏi cần xử lý.',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @IsString({ each: true })
   questionIds: string[];
 
-  @ApiPropertyOptional({ default: false, description: 'Chạy nền để tránh timeout khi danh sách lớn.' })
+  @ApiPropertyOptional({
+    default: false,
+    description: 'Chạy nền để tránh timeout khi danh sách lớn.',
+  })
   @IsOptional()
   @IsBoolean()
   async?: boolean;
 }
 
 export class BulkUpdateQuestionTopicRequestDto extends BulkQuestionIdsRequestDto {
-  @ApiProperty({ example: 9, description: 'Chuyên đề cần gán cho các câu hỏi.' })
+  @ApiProperty({
+    example: 9,
+    description: 'Chuyên đề cần gán cho các câu hỏi.',
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -53,13 +64,19 @@ export class BulkUpdateQuestionTopicRequestDto extends BulkQuestionIdsRequestDto
 }
 
 export class BulkUpdateQuestionStatusRequestDto extends BulkQuestionIdsRequestDto {
-  @ApiProperty({ enum: QuestionStatus, description: 'Trạng thái mới của các câu hỏi.' })
+  @ApiProperty({
+    enum: QuestionStatus,
+    description: 'Trạng thái mới của các câu hỏi.',
+  })
   @IsEnum(QuestionStatus)
   status: QuestionStatus;
 }
 
 export class BulkDeleteQuestionRequestDto extends BulkQuestionIdsRequestDto {
-  @ApiPropertyOptional({ example: 9, description: 'Chuyên đề dùng để kiểm tra phạm vi xóa nếu FE gửi kèm.' })
+  @ApiPropertyOptional({
+    example: 9,
+    description: 'Chuyên đề dùng để kiểm tra phạm vi xóa nếu FE gửi kèm.',
+  })
   @Type(() => Number)
   @IsOptional()
   @IsInt()

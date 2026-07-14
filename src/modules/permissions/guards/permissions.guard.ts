@@ -7,7 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { IS_PUBLIC_KEY } from 'src/modules/auth/public-api';
-import { JwtPayload } from 'src/modules/auth/guards/jwt-auth.guard';
+import { JwtPayload } from 'src/modules/auth/public-api';
 import { PERMISSIONS_KEY } from '../decorators/permission.decorator';
 import { AccessControlService } from '../services/access-control.service';
 

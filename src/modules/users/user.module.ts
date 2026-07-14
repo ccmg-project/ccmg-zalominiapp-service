@@ -19,4 +19,4 @@ import { RolesModule } from 'src/modules/roles/public-api';
   providers: [UserRepository, UserService],
   exports: [MongooseModule, UserService, UserRepository],
 })
-export class UserModule { }
+export class UserModule {}

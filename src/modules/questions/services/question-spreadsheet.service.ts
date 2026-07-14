@@ -117,11 +117,19 @@ export class QuestionSpreadsheetService {
     const sortedActive = activeQuestions.sort(sortFn);
     const sortedInactive = inactiveQuestions.sort(sortFn);
 
-    this.appendSheet(workbook, 'ALL_ACTIVE', this.buildExportRows(sortedActive));
+    this.appendSheet(
+      workbook,
+      'ALL_ACTIVE',
+      this.buildExportRows(sortedActive),
+    );
     this.appendGroupedSheets(workbook, sortedActive, 'topicNumber', 'TOPIC');
     this.appendGroupedSheets(workbook, sortedActive, 'category', 'CAT');
-    
-    this.appendSheet(workbook, 'INACTIVE', this.buildExportRows(sortedInactive));
+
+    this.appendSheet(
+      workbook,
+      'INACTIVE',
+      this.buildExportRows(sortedInactive),
+    );
 
     return {
       fileName: QUESTION_EXPORT_FILE_NAME,
@@ -151,7 +159,7 @@ export class QuestionSpreadsheetService {
       // Đọc translations
       const translations: Record<string, any> = {};
       const languages = Object.values(QuestionLanguage);
-      
+
       for (const lang of languages) {
         const langMap = headerMap.translations[lang];
         if (!langMap) continue;
@@ -161,11 +169,11 @@ export class QuestionSpreadsheetService {
         const explanation = this.readCell(row, langMap.explanation);
 
         if (content || optionsText || explanation) {
-           translations[lang] = {
-             content,
-             optionsText,
-             explanation
-           };
+          translations[lang] = {
+            content,
+            optionsText,
+            explanation,
+          };
         }
       }
 
@@ -182,7 +190,11 @@ export class QuestionSpreadsheetService {
       };
     });
 
-    return { selectedSheet, availableSheets: workbook.SheetNames, rows: dataRows };
+    return {
+      selectedSheet,
+      availableSheets: workbook.SheetNames,
+      rows: dataRows,
+    };
   }
 
   parseOptionsCell(value: string) {
@@ -220,24 +232,32 @@ export class QuestionSpreadsheetService {
         // Lấy translations
         let translations: Record<string, any> = {};
         if (question.translations instanceof Map) {
-           translations = Object.fromEntries(question.translations.entries());
+          translations = Object.fromEntries(question.translations.entries());
         } else if (question.translations) {
-           translations = question.translations;
+          translations = question.translations;
         }
 
         const viTrans = translations['vi'] || {};
         const enTrans = translations['en'] || {};
 
-        const viOptions = Array.isArray(viTrans.answers) ? viTrans.answers : (Array.isArray(question.options) ? question.options : []);
+        const viOptions = Array.isArray(viTrans.answers)
+          ? viTrans.answers
+          : Array.isArray(question.options)
+            ? question.options
+            : [];
         const enOptions = Array.isArray(enTrans.answers) ? enTrans.answers : [];
 
         return [
           index + 1,
           viTrans.content || question.content || '',
-          viOptions.map((option: any) => `${option.key || option.id}. ${option.text}`).join('\n'),
+          viOptions
+            .map((option: any) => `${option.key || option.id}. ${option.text}`)
+            .join('\n'),
           viTrans.explanation || question.explanation || '',
           enTrans.content || '',
-          enOptions.map((option: any) => `${option.key || option.id}. ${option.text}`).join('\n'),
+          enOptions
+            .map((option: any) => `${option.key || option.id}. ${option.text}`)
+            .join('\n'),
           enTrans.explanation || '',
           question.correctAnswerId || '',
           question.isLawUpdating ? 'Yes' : 'No',
@@ -305,7 +325,7 @@ export class QuestionSpreadsheetService {
     for (let index = 0; index < Math.min(rows.length, 120); index += 1) {
       const map = this.buildHeaderMap(rows[index] || []);
       const viMap = map.translations?.['vi'] || {};
-      
+
       const flatMap = {
         vi_content: viMap.content,
         vi_options: viMap.options,
@@ -314,12 +334,19 @@ export class QuestionSpreadsheetService {
         importFlag: map.importFlag,
       };
 
-      if (requiredKeys.every((key) => Number.isInteger((flatMap as any)[key]))) return index;
+      if (requiredKeys.every((key) => Number.isInteger((flatMap as any)[key])))
+        return index;
     }
-    
-    // Fallback: check old format to avoid throwing error for legacy templates. 
+
+    // Fallback: check old format to avoid throwing error for legacy templates.
     // Mặc định cột cũ vào "vi"
-    const legacyRequiredKeys = ['content', 'options', 'correct', 'topicNumber', 'importFlag'];
+    const legacyRequiredKeys = [
+      'content',
+      'options',
+      'correct',
+      'topicNumber',
+      'importFlag',
+    ];
     for (let index = 0; index < Math.min(rows.length, 120); index += 1) {
       const map = this.buildHeaderMap(rows[index] || [], true);
       const viMap = map.translations?.['vi'] || {};
@@ -330,7 +357,12 @@ export class QuestionSpreadsheetService {
         topicNumber: map.topicNumber,
         importFlag: map.importFlag,
       };
-      if (legacyRequiredKeys.every((key) => Number.isInteger((flatMap as any)[key]))) return index;
+      if (
+        legacyRequiredKeys.every((key) =>
+          Number.isInteger((flatMap as any)[key]),
+        )
+      )
+        return index;
     }
 
     throw new BadRequestException(
@@ -338,7 +370,10 @@ export class QuestionSpreadsheetService {
     );
   }
 
-  private buildHeaderMap(row: any[], fallbackLegacy = false): {
+  private buildHeaderMap(
+    row: any[],
+    fallbackLegacy = false,
+  ): {
     stt?: number;
     correct?: number;
     isLawUpdating?: number;
@@ -346,7 +381,10 @@ export class QuestionSpreadsheetService {
     topicNumber?: number;
     importFlag?: number;
     status?: number;
-    translations: Record<string, { content?: number; options?: number; explanation?: number }>;
+    translations: Record<
+      string,
+      { content?: number; options?: number; explanation?: number }
+    >;
   } {
     const map: any = { translations: { vi: {}, en: {} } };
 
@@ -354,26 +392,38 @@ export class QuestionSpreadsheetService {
       const key = this.normalizeHeader(cell);
       if (['stt', 'so thu tu'].includes(key)) map.stt = index;
       if (['dap an dung', 'correct'].includes(key)) map.correct = index;
-      if (['sua doi', 'is law updating'].includes(key)) map.isLawUpdating = index;
+      if (['sua doi', 'is law updating'].includes(key))
+        map.isLawUpdating = index;
       if (['uu tien', 'priority'].includes(key)) map.isPriority = index;
       if (['chuyen de', 'topic'].includes(key)) map.topicNumber = index;
       if (['import', 'nhap'].includes(key)) map.importFlag = index;
       if (['status', 'trang thai'].includes(key)) map.status = index;
 
       // Xử lý đa ngôn ngữ
-      if (key.includes('(vi)') || (fallbackLegacy && ['cau hoi', 'noi dung', 'content'].includes(key))) {
-        if (key.includes('giai thich') || key.includes('explanation')) map.translations['vi'].explanation = index;
-        else if (key.includes('dap an') || key.includes('options') || (fallbackLegacy && ['dap an', 'options'].includes(key))) map.translations['vi'].options = index;
+      if (
+        key.includes('(vi)') ||
+        (fallbackLegacy && ['cau hoi', 'noi dung', 'content'].includes(key))
+      ) {
+        if (key.includes('giai thich') || key.includes('explanation'))
+          map.translations['vi'].explanation = index;
+        else if (
+          key.includes('dap an') ||
+          key.includes('options') ||
+          (fallbackLegacy && ['dap an', 'options'].includes(key))
+        )
+          map.translations['vi'].options = index;
         else map.translations['vi'].content = index; // Mặc định là câu hỏi
-      } 
-      else if (key.includes('(en)')) {
-        if (key.includes('giai thich') || key.includes('explanation')) map.translations['en'].explanation = index;
-        else if (key.includes('dap an') || key.includes('options')) map.translations['en'].options = index;
+      } else if (key.includes('(en)')) {
+        if (key.includes('giai thich') || key.includes('explanation'))
+          map.translations['en'].explanation = index;
+        else if (key.includes('dap an') || key.includes('options'))
+          map.translations['en'].options = index;
         else map.translations['en'].content = index; // Mặc định là câu hỏi
       }
       // Dành cho template cũ, nếu không có (vi) / (en)
       else if (fallbackLegacy) {
-        if (['giai thich', 'explanation'].includes(key)) map.translations['vi'].explanation = index;
+        if (['giai thich', 'explanation'].includes(key))
+          map.translations['vi'].explanation = index;
       }
     });
 

@@ -26,7 +26,7 @@ import { RegisterRequestDto } from './dto/request/register.request.dto';
 import { LoginRequestDto } from './dto/request/login.request.dto';
 import { ZaloLoginRequestDto } from './dto/request/zalo-login.request.dto';
 import { RefreshTokenRequestDto } from './dto/request/refresh-token.request.dto';
-import { UpdateProfileRequestDto } from './dto/request/update-profile.request.dto';
+import { UpdateProfileRequestDto } from 'src/modules/users/public-api';
 
 import { IsPublic } from './decorators/is-public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';

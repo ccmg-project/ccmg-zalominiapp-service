@@ -51,13 +51,31 @@ export class QuestionAudioCleanupService {
         )
       : [];
     const candidateKeys = this.normalizeKeys([...obsoleteKeys, ...orphanKeys]);
-    
-    fs.appendFileSync('cleanup-debug.log', `[${new Date().toISOString()}] CLEANUP START\n`);
-    fs.appendFileSync('cleanup-debug.log', `beforeKeys: ${JSON.stringify([...beforeKeys])}\n`);
-    fs.appendFileSync('cleanup-debug.log', `afterKeys: ${JSON.stringify([...afterKeys])}\n`);
-    fs.appendFileSync('cleanup-debug.log', `orphanPrefixQuestionId: ${input.orphanPrefixQuestionId}\n`);
-    fs.appendFileSync('cleanup-debug.log', `orphanKeys: ${JSON.stringify(orphanKeys)}\n`);
-    fs.appendFileSync('cleanup-debug.log', `candidateKeys: ${JSON.stringify(candidateKeys)}\n`);
+
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `[${new Date().toISOString()}] CLEANUP START\n`,
+    );
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `beforeKeys: ${JSON.stringify([...beforeKeys])}\n`,
+    );
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `afterKeys: ${JSON.stringify([...afterKeys])}\n`,
+    );
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `orphanPrefixQuestionId: ${input.orphanPrefixQuestionId}\n`,
+    );
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `orphanKeys: ${JSON.stringify(orphanKeys)}\n`,
+    );
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `candidateKeys: ${JSON.stringify(candidateKeys)}\n`,
+    );
 
     if (!candidateKeys.length) {
       fs.appendFileSync('cleanup-debug.log', `No candidates, exiting.\n`);
@@ -74,13 +92,19 @@ export class QuestionAudioCleanupService {
       (key) => !referencedKeys.has(key),
     );
 
-    fs.appendFileSync('cleanup-debug.log', `referencedKeys: ${JSON.stringify([...referencedKeys])}\n`);
-    fs.appendFileSync('cleanup-debug.log', `keysToDelete: ${JSON.stringify(keysToDelete)}\n`);
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `referencedKeys: ${JSON.stringify([...referencedKeys])}\n`,
+    );
+    fs.appendFileSync(
+      'cleanup-debug.log',
+      `keysToDelete: ${JSON.stringify(keysToDelete)}\n`,
+    );
 
     if (referencedKeys.size > 0) {
       console.info(
-        `[CLEANUP_DEBUG] Bỏ qua ${referencedKeys.size} audio key vì vẫn còn được hệ thống tham chiếu:`, 
-        Array.from(referencedKeys)
+        `[CLEANUP_DEBUG] Bỏ qua ${referencedKeys.size} audio key vì vẫn còn được hệ thống tham chiếu:`,
+        Array.from(referencedKeys),
       );
     }
 
@@ -97,7 +121,10 @@ export class QuestionAudioCleanupService {
           console.error(`[CLEANUP_ERROR] Failed to delete: ${key}`, error);
           const message =
             error instanceof Error ? error.message : String(error);
-          fs.appendFileSync('cleanup-debug.log', `ERROR delete ${key}: ${message}\n`);
+          fs.appendFileSync(
+            'cleanup-debug.log',
+            `ERROR delete ${key}: ${message}\n`,
+          );
           throw error;
         }
       }),
@@ -128,7 +155,9 @@ export class QuestionAudioCleanupService {
             input.examHistoryModel,
             input.candidateKeys,
           )
-        : this.examHistoryRepository.findReferencedAudioKeys(input.candidateKeys),
+        : this.examHistoryRepository.findReferencedAudioKeys(
+            input.candidateKeys,
+          ),
       input.questionModels?.length
         ? this.findQuestionReferencedAudioKeys(
             input.questionModels,
@@ -211,12 +240,17 @@ export class QuestionAudioCleanupService {
     try {
       const prefix = `voice2/questions/${normalizedQuestionId}`;
       const keys = await this.storageService.listKeysByPrefix(prefix);
-      fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix(${prefix}) returned ${keys.length} keys\n`);
+      fs.appendFileSync(
+        'cleanup-debug.log',
+        `listKeysByPrefix(${prefix}) returned ${keys.length} keys\n`,
+      );
       return keys.filter((key) => !keepKeys.has(key));
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : String(error);
-      fs.appendFileSync('cleanup-debug.log', `listKeysByPrefix ERROR: ${message}\n`);
+      const message = error instanceof Error ? error.message : String(error);
+      fs.appendFileSync(
+        'cleanup-debug.log',
+        `listKeysByPrefix ERROR: ${message}\n`,
+      );
       return [];
     }
   }

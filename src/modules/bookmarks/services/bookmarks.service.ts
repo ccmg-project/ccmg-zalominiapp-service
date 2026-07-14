@@ -17,7 +17,10 @@ export class BookmarksService {
     private readonly questionService: QuestionService,
   ) {}
 
-  async bookmarkQuestionBulk(userId: string, questionIds: string[]): Promise<void> {
+  async bookmarkQuestionBulk(
+    userId: string,
+    questionIds: string[],
+  ): Promise<void> {
     const validIds = questionIds.filter((id) => Types.ObjectId.isValid(id));
     if (validIds.length === 0) {
       throw new BadRequestException('Không có ID câu hỏi nào hợp lệ');
@@ -38,13 +41,18 @@ export class BookmarksService {
     );
 
     if (existingIds.length === 0) {
-      throw new BadRequestException('Không có câu hỏi nào tồn tại thực tế để bookmark');
+      throw new BadRequestException(
+        'Không có câu hỏi nào tồn tại thực tế để bookmark',
+      );
     }
 
     await this.bookmarkRepository.bookmarkBulk(userId, existingIds);
   }
 
-  async unbookmarkQuestionBulk(userId: string, questionIds: string[]): Promise<void> {
+  async unbookmarkQuestionBulk(
+    userId: string,
+    questionIds: string[],
+  ): Promise<void> {
     const validIds = questionIds.filter((id) => Types.ObjectId.isValid(id));
     if (validIds.length === 0) {
       throw new BadRequestException('Không có ID câu hỏi nào hợp lệ');

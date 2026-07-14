@@ -30,7 +30,11 @@ export class CheckDuplicateQuestionRequestDto {
   excludeId?: string;
 
   @ApiPropertyOptional({ example: 'A' })
-  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .trim()
+      .toUpperCase(),
+  )
   @IsOptional()
   @IsString()
   correctAnswerId?: string;

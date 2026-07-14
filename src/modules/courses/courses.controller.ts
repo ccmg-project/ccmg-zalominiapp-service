@@ -25,7 +25,7 @@ import { Permissions } from 'src/modules/permissions/public-api';
 @ApiBearerAuth()
 @Controller('v1/courses')
 export class CourseController {
-  constructor(private readonly courseService: CourseService) { }
+  constructor(private readonly courseService: CourseService) {}
 
   // ── Course Management ───────────────────────────────────────────────────
 

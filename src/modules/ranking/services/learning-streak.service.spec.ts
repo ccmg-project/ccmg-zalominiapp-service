@@ -6,13 +6,10 @@ import { UserLearningStreak } from '../schemas/user-learning-streak.schema';
 import { RankingService } from './ranking.service';
 import { LearningStreakService } from './learning-streak.service';
 
-class InMemoryStreakRepository
-  implements
-    Pick<
-      UserLearningStreakRepository,
-      'findByUserId' | 'create' | 'updateByUserId' | 'setAwardedMilestones'
-    >
-{
+class InMemoryStreakRepository implements Pick<
+  UserLearningStreakRepository,
+  'findByUserId' | 'create' | 'updateByUserId' | 'setAwardedMilestones'
+> {
   private streak: UserLearningStreak | null = null;
 
   async findByUserId(): Promise<UserLearningStreak | null> {
@@ -105,10 +102,7 @@ describe('LearningStreakService', () => {
   });
 
   it('returns an empty overview when the user has no streak yet', async () => {
-    const result = await service.getOverview(
-      userId,
-      new Date(2026, 6, 1, 9),
-    );
+    const result = await service.getOverview(userId, new Date(2026, 6, 1, 9));
 
     expect(result).toEqual({
       currentStreakDays: 0,
@@ -123,10 +117,7 @@ describe('LearningStreakService', () => {
   it('reads streak overview without mutating activity', async () => {
     await service.recordDailyLogin(userId, new Date(2026, 6, 1, 9));
 
-    const result = await service.getOverview(
-      userId,
-      new Date(2026, 6, 1, 18),
-    );
+    const result = await service.getOverview(userId, new Date(2026, 6, 1, 18));
 
     expect(result).toMatchObject({
       currentStreakDays: 1,
@@ -140,10 +131,7 @@ describe('LearningStreakService', () => {
   it('returns zero current streak when the stored activity is stale', async () => {
     await service.recordDailyLogin(userId, new Date(2026, 6, 1, 9));
 
-    const result = await service.getOverview(
-      userId,
-      new Date(2026, 6, 4, 9),
-    );
+    const result = await service.getOverview(userId, new Date(2026, 6, 4, 9));
 
     expect(result).toMatchObject({
       currentStreakDays: 0,

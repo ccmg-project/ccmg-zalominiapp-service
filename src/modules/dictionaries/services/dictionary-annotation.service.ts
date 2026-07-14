@@ -78,14 +78,16 @@ export class DictionaryAnnotationService {
     const normalizedDictionaries = dictionaries
       ? this.annotationProcessor.normalizeDictionaryItems(dictionaries)
       : await this.getAutoAnnotationDictionaries();
-    
+
     const nextTranslations: Record<string, StoredAnnotation[]> = {};
-    
+
     if (normalizedDictionaries.length === 0) {
       if (payload.translations) {
         for (const language of Object.keys(payload.translations)) {
-          nextTranslations[language] = Array.isArray(payload.translations[language]?.annotations) 
-            ? payload.translations[language].annotations 
+          nextTranslations[language] = Array.isArray(
+            payload.translations[language]?.annotations,
+          )
+            ? payload.translations[language].annotations
             : [];
         }
       }
@@ -105,7 +107,7 @@ export class DictionaryAnnotationService {
           options: t?.answers,
           annotations: t?.annotations,
         });
-        
+
         const mergedAnnotations = this.annotationProcessor.mergeAllAnnotations(
           t?.annotations,
           decoded,
@@ -113,12 +115,14 @@ export class DictionaryAnnotationService {
         const manualAnnotations = mergedAnnotations.filter(
           (item) => !affectedDictionaryIds.has(sanitizeId(item.dictionaryId)),
         );
-        const { nextAnnotations } = this.annotationProcessor.addAutoAnnotations({
-          annotations: manualAnnotations,
-          sources: decoded.sources,
-          dictionaries: normalizedDictionaries,
-          language,
-        });
+        const { nextAnnotations } = this.annotationProcessor.addAutoAnnotations(
+          {
+            annotations: manualAnnotations,
+            sources: decoded.sources,
+            dictionaries: normalizedDictionaries,
+            language,
+          },
+        );
         nextTranslations[language] = nextAnnotations;
       }
     }
@@ -137,7 +141,13 @@ export class DictionaryAnnotationService {
     return this.annotationProcessor.normalizeDictionaryItems(
       dictionaries.map((dictionary) => ({
         dictionaryId: String(dictionary._id),
-        translations: dictionary.translations ? Object.fromEntries(typeof dictionary.translations.entries === 'function' ? dictionary.translations.entries() : Object.entries(dictionary.translations)) : {},
+        translations: dictionary.translations
+          ? Object.fromEntries(
+              typeof dictionary.translations.entries === 'function'
+                ? dictionary.translations.entries()
+                : Object.entries(dictionary.translations),
+            )
+          : {},
         enabled: dictionary.autoAnnotateEnabled,
       })),
     );
@@ -278,7 +288,8 @@ export class DictionaryAnnotationService {
     };
     if (!normalizedId) return summary;
 
-    const markerRegex = this.annotationProcessor.createDictionaryMarkerRegex(normalizedId);
+    const markerRegex =
+      this.annotationProcessor.createDictionaryMarkerRegex(normalizedId);
     const [questions, essays] = await Promise.all([
       this.questionRepository.findAnnotationCleanupTargets(
         normalizedId,
@@ -435,10 +446,14 @@ export class DictionaryAnnotationService {
         hasChanges = true;
         totalAdded += addedCount;
         totalRemoved += removedCount;
-        update[`translations.${language}.content`] = nextTranslationUpdate.content;
-        update[`translations.${language}.explanation`] = nextTranslationUpdate.explanation;
-        update[`translations.${language}.answers`] = nextTranslationUpdate.answers;
-        update[`translations.${language}.annotations`] = nextTranslationUpdate.annotations;
+        update[`translations.${language}.content`] =
+          nextTranslationUpdate.content;
+        update[`translations.${language}.explanation`] =
+          nextTranslationUpdate.explanation;
+        update[`translations.${language}.answers`] =
+          nextTranslationUpdate.answers;
+        update[`translations.${language}.annotations`] =
+          nextTranslationUpdate.annotations;
       }
     }
 
@@ -453,12 +468,17 @@ export class DictionaryAnnotationService {
   /**
    * So sánh xem nội dung bản dịch có thay đổi không để tránh ghi DB vô ích.
    */
-  private hasTranslationChanged(oldTranslation: any, newTranslation: any): boolean {
+  private hasTranslationChanged(
+    oldTranslation: any,
+    newTranslation: any,
+  ): boolean {
     return (
       newTranslation.content !== oldTranslation?.content ||
       newTranslation.explanation !== oldTranslation?.explanation ||
-      JSON.stringify(newTranslation.answers || []) !== JSON.stringify(oldTranslation?.answers || []) ||
-      JSON.stringify(newTranslation.annotations || []) !== JSON.stringify(oldTranslation?.annotations || [])
+      JSON.stringify(newTranslation.answers || []) !==
+        JSON.stringify(oldTranslation?.answers || []) ||
+      JSON.stringify(newTranslation.annotations || []) !==
+        JSON.stringify(oldTranslation?.annotations || [])
     );
   }
 
@@ -594,14 +614,21 @@ export class DictionaryAnnotationService {
       const translation = doc.translations[language];
       if (!translation) continue;
 
-      const stripped = this.annotationProcessor.stripAnnotationArrayByDictionaryId(
-        translation.annotations,
-        dictionaryId,
-      );
-      const content = typeof translation?.content === 'string' ? translation.content : '';
-      const explanation = typeof translation?.explanation === 'string' ? translation.explanation : '';
-      const answers = Array.isArray(translation?.answers) ? translation.answers : [];
-      
+      const stripped =
+        this.annotationProcessor.stripAnnotationArrayByDictionaryId(
+          translation.annotations,
+          dictionaryId,
+        );
+      const content =
+        typeof translation?.content === 'string' ? translation.content : '';
+      const explanation =
+        typeof translation?.explanation === 'string'
+          ? translation.explanation
+          : '';
+      const answers = Array.isArray(translation?.answers)
+        ? translation.answers
+        : [];
+
       const contentMarkerCount = countAnnotationMarkupByDictionaryId(
         content,
         dictionaryId,
@@ -636,14 +663,18 @@ export class DictionaryAnnotationService {
       if (changed) {
         hasChanges = true;
         totalRemovedAnnotations += stripped.removedCount;
-        totalRemovedMarkers += contentMarkerCount + explanationMarkerCount + optionsMarkerCount;
+        totalRemovedMarkers +=
+          contentMarkerCount + explanationMarkerCount + optionsMarkerCount;
 
-        update[`translations.${language}.annotations`] = stripped.nextAnnotations;
+        update[`translations.${language}.annotations`] =
+          stripped.nextAnnotations;
         if (contentMarkerCount > 0) {
-          update[`translations.${language}.content`] = stripAnnotationMarkupByDictionaryId(content, dictionaryId);
+          update[`translations.${language}.content`] =
+            stripAnnotationMarkupByDictionaryId(content, dictionaryId);
         }
         if (explanationMarkerCount > 0) {
-          update[`translations.${language}.explanation`] = stripAnnotationMarkupByDictionaryId(explanation, dictionaryId);
+          update[`translations.${language}.explanation`] =
+            stripAnnotationMarkupByDictionaryId(explanation, dictionaryId);
         }
         if (optionsMarkerCount > 0) {
           update[`translations.${language}.answers`] = nextAnswers;
@@ -658,7 +689,7 @@ export class DictionaryAnnotationService {
     summary.questions.updated += 1;
     summary.questions.removedAnnotations += totalRemovedAnnotations;
     summary.questions.removedMarkers += totalRemovedMarkers;
-    
+
     return {
       updateOne: {
         filter: { _id: doc._id },
@@ -675,10 +706,11 @@ export class DictionaryAnnotationService {
     dictionaryId: string,
     summary: CleanupSummary,
   ) {
-    const stripped = this.annotationProcessor.stripAnnotationArrayByDictionaryId(
-      doc.annotations,
-      dictionaryId,
-    );
+    const stripped =
+      this.annotationProcessor.stripAnnotationArrayByDictionaryId(
+        doc.annotations,
+        dictionaryId,
+      );
     const content = typeof doc?.content === 'string' ? doc.content : '';
     const markerCount = countAnnotationMarkupByDictionaryId(
       content,

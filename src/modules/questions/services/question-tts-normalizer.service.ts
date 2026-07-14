@@ -30,9 +30,9 @@ export class QuestionTtsNormalizerService {
    * Chuẩn hóa text trước khi gửi TTS: bỏ markup, thay viết tắt, xử lý số/ngày/khoảng trống.
    */
   async normalizeForSpeech(
-    text: string, 
+    text: string,
     targetType: TtsReplacementTargetType,
-    language: string = 'vi'
+    language: string = 'vi',
   ) {
     const normalizedSource = this.stripHtmlLikeMarkup(
       normalizeQuestionContent(text),
@@ -45,7 +45,7 @@ export class QuestionTtsNormalizerService {
 
     const expandedText = this.normalizeSpeechTokens(
       abbreviationResult.expandedText,
-      language
+      language,
     );
 
     return {
@@ -57,7 +57,7 @@ export class QuestionTtsNormalizerService {
 
   private normalizeSpeechTokens(text: string, language: string): string {
     let result = this.normalizeBlankPlaceholders(text);
-    
+
     // Chỉ áp dụng các quy tắc đọc số/kí tự tiếng Việt nếu ngôn ngữ là tiếng Việt
     if (language === 'vi') {
       result = this.normalizeSlashAsOr(result);
@@ -67,7 +67,7 @@ export class QuestionTtsNormalizerService {
       result = this.normalizeDecimalNumber(result);
       result = this.normalizePercent(result);
     }
-    
+
     return this.normalizeWhitespace(result);
   }
 

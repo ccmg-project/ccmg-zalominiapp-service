@@ -43,7 +43,11 @@ export class TopicController {
   @HttpCode(HttpStatus.OK)
   @Permissions('read:topics')
   @ApiOperation({ summary: 'Lấy danh sách chủ đề theo category' })
-  @ApiParam({ name: 'category', description: 'Nhóm nội dung', example: 'CO_SO' })
+  @ApiParam({
+    name: 'category',
+    description: 'Nhóm nội dung',
+    example: 'CO_SO',
+  })
   async getTopics(
     @Req() req: Request,
     @Param('category') category: string,

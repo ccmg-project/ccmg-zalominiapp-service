@@ -2,6 +2,27 @@
 
 Tài liệu này mô tả thứ tự và cách merge `ccmg-admin-page-be` vào backend chủ `ccmg-zalominiapp-service`. Mục tiêu là chỉ còn một backend NestJS, giữ đúng logic nghiệp vụ, không tạo xử lý trùng lặp và dễ mở rộng về sau.
 
+## Extraction readiness (SAD §3.1)
+
+Trạng thái hiện tại của modular monolith (2026-07-14):
+
+- Module boundaries enforced by `dependency-cruiser` (`npm run boundaries`) with
+  `tsPreCompilationDeps: true`; known-violations baseline is empty.
+- Every domain module exposes `src/modules/<module>/public-api.ts`.
+- Collection ownership map: `docs/collection-ownership.md`.
+- Domain events + transactional outbox + in-process dispatcher live under
+  `src/common/events`; pilot vertical slice is **ExamCompleted → ranking**.
+- Idempotency (`Idempotency-Key`) protects exam / custom-exam submit routes.
+- Correlation id is seeded at the edge (`RequestIdMiddleware` + CLS) and stamped on
+  outbox events / logs.
+- External REST + Socket.IO contracts are frozen by `npm run test:contract`.
+- Extraction dry-run for the `ranking` seam: `docs/extraction-dry-run.md`
+  (~4–7 days: config + data movement, not a business-logic rewrite).
+
+`q-broker-docs` / SAD markdown is not vendored in this repository; update the external
+architecture docs when those sources are available. Local sources of truth are the
+files under `docs/` and `specs/001-backend-extraction-readiness-vi/`.
+
 ## Backend chủ
 
 `ccmg-zalominiapp-service` là backend chính sau khi merge.

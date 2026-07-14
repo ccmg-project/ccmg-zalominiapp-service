@@ -5,7 +5,7 @@ import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { User, UserDocument } from '../schemas/user.schema';
 import { AuthProvider, UserStatus } from '../interfaces/user.enums';
-import { UpdateProfileRequestDto } from 'src/modules/auth/dto/request/update-profile.request.dto';
+import { UpdateProfileRequestDto } from '../dto/request/update-profile.request.dto';
 import { UserPaginationRequestDto } from '../dto/request/user-pagination.request.dto';
 import { PermissionRepository } from 'src/modules/permissions/public-api';
 import { RolePermissionRepository } from 'src/modules/permissions/public-api';

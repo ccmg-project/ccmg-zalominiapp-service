@@ -5,7 +5,10 @@ import {
   Announcement,
   AnnouncementSchema,
 } from '../../modules/announcements/schemas/announcement.schema';
-import { Banner, BannerSchema } from '../../modules/banners/schemas/banner.schema';
+import {
+  Banner,
+  BannerSchema,
+} from '../../modules/banners/schemas/banner.schema';
 import {
   VideoAd,
   VideoAdSchema,

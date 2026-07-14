@@ -178,10 +178,15 @@ export class LessonRepository {
    * Xóa bài học theo ID.
    */
   async deleteById(id: string): Promise<LessonResponse | null> {
-    return this.lessonModel
-      .findByIdAndDelete(id)
-      .lean<LessonResponse>()
+    return this.lessonModel.findByIdAndDelete(id).lean<LessonResponse>().exec();
+  }
+
+  async deleteByTopicId(topicId: string): Promise<number> {
+    const result = await this.lessonModel
+      .deleteMany({ topicId: new Types.ObjectId(topicId) })
       .exec();
+
+    return Number(result.deletedCount || 0);
   }
 
   async deleteByTopicId(topicId: string): Promise<number> {

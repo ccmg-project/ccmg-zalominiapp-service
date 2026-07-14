@@ -28,4 +28,3 @@ export interface ExamScoringResult {
   targetQuestionIds: Types.ObjectId[];
   targetQuestionIdSet: Set<string>;
 }
-

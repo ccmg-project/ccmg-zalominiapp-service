@@ -27,7 +27,11 @@ export class AccessCacheService {
   }
 
   async set<T>(userId: string, value: T): Promise<void> {
-    await this.cacheManager.set(this.getUserCacheKey(userId), value, this.ttlMs);
+    await this.cacheManager.set(
+      this.getUserCacheKey(userId),
+      value,
+      this.ttlMs,
+    );
   }
 
   async invalidateUser(userId: string): Promise<void> {

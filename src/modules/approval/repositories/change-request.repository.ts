@@ -234,7 +234,10 @@ export class ChangeRequestRepository {
     const [totalRequests, groupedStatus] = await Promise.all([
       this.changeRequestModel.countDocuments({ batchId: normalizedBatchId }),
       this.changeRequestModel
-        .aggregate<{ _id: ChangeStatus; count: number }>([
+        .aggregate<{
+          _id: ChangeStatus;
+          count: number;
+        }>([
           { $match: { batchId: normalizedBatchId } },
           { $group: { _id: '$status', count: { $sum: 1 } } },
         ])
@@ -377,11 +380,7 @@ export class ChangeRequestRepository {
       module: input.module,
       operation: ChangeOperation.DELETE,
       status: {
-        $in: [
-          ChangeStatus.PENDING,
-          ChangeStatus.APPROVED,
-          ChangeStatus.FAILED,
-        ],
+        $in: [ChangeStatus.PENDING, ChangeStatus.APPROVED, ChangeStatus.FAILED],
       },
     };
 
@@ -443,7 +442,10 @@ export class ChangeRequestRepository {
   ) {
     return this.changeRequestModel
       .findOneAndUpdate(
-        { requestId: this.normalizeText(requestId), status: ChangeStatus.APPROVED },
+        {
+          requestId: this.normalizeText(requestId),
+          status: ChangeStatus.APPROVED,
+        },
         { $set: { status, apply } },
         { new: true },
       )
@@ -565,7 +567,10 @@ export class ChangeRequestRepository {
   /**
    * Gom ID câu hỏi từ một record có thể dùng id, _id hoặc questionId tùy nguồn tạo request.
    */
-  private collectQuestionIdsFromRecord(record: unknown, values: unknown[]): void {
+  private collectQuestionIdsFromRecord(
+    record: unknown,
+    values: unknown[],
+  ): void {
     if (!record || typeof record !== 'object') return;
 
     const source = record as Record<string, unknown>;
