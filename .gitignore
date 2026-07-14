@@ -65,5 +65,6 @@ input.xlsx
 # AI Skills and Agents
 .ai/
 .agents/
+.cursor/
 .specify/
 specs/
