@@ -17,11 +17,20 @@ export class CourseBuilder {
   @Prop()
   tag?: string;
 
-  @Prop({ type: MongooseSchema.Types.Mixed, default: {} })
-  draftDesignData: Record<string, any>;
+  @Prop({ default: '' })
+  draftDesignData: string;
 
-  @Prop({ type: MongooseSchema.Types.Mixed, default: {} })
-  publishedDesignData: Record<string, any>;
+  @Prop({ default: '' })
+  publishedDesignData: string;
+
+  @Prop()
+  title?: string;
+
+  @Prop()
+  description?: string;
+
+  @Prop()
+  thumbnail?: string;
 
   @Prop()
   liveUrl?: string;

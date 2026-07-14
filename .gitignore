@@ -59,8 +59,11 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 *.p8
 keys/
 
-scripts/
+scripts/create-admin-accounts.ts
 input.xlsx
 
-.cursor
-.specify
+# AI Skills and Agents
+.ai/
+.agents/
+.specify/
+specs/

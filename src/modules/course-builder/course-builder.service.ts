@@ -34,14 +34,17 @@ export class CourseBuilderService {
     limit: number = 10,
   ) {
     const skip = (page - 1) * limit;
+    // Khởi tạo query để lọc dự án theo ID người tạo
+    const queryBuilder = this.courseBuilderModel.find().where('createdBy').equals(userId);
+    const countBuilder = this.courseBuilderModel.countDocuments().where('createdBy').equals(userId);
+    
     const [projects, total] = await Promise.all([
-      this.courseBuilderModel
-        .find({ createdBy: userId } as any)
+      queryBuilder
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate('createdBy', 'name email'),
-      this.courseBuilderModel.countDocuments({ createdBy: userId } as any),
+      countBuilder,
     ]);
 
     return {
@@ -62,21 +65,23 @@ export class CourseBuilderService {
     limit: number = 10,
   ) {
     const skip = (page - 1) * limit;
-    let query: any = {};
-
+    
+    // Khởi tạo query tùy thuộc vào quyền của người dùng (marketing chỉ thấy dự án của họ)
+    const queryBuilder = this.courseBuilderModel.find();
+    const countBuilder = this.courseBuilderModel.countDocuments();
     if (userRole === 'marketing') {
-      query = { createdBy: userId };
+      queryBuilder.where('createdBy').equals(userId);
+      countBuilder.where('createdBy').equals(userId);
     }
 
     const [projects, total] = await Promise.all([
-      this.courseBuilderModel
-        .find(query)
+      queryBuilder
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .populate('createdBy', 'name email')
         .populate('parentProject', 'name'),
-      this.courseBuilderModel.countDocuments(query),
+      countBuilder,
     ]);
 
     return {
@@ -99,17 +104,16 @@ export class CourseBuilderService {
   }
 
   async getPublicProject(id: string) {
-    const query: any = { status: 'published' };
+    // Tìm kiếm dự án đã xuất bản theo ID hoặc Subdomain
+    const queryBuilder = this.courseBuilderModel.findOne().where('status').equals('published');
 
     if (Types.ObjectId.isValid(id)) {
-      query._id = id;
+      queryBuilder.where('_id').equals(id);
     } else {
-      query.subdomain = id;
+      queryBuilder.where('subdomain').equals(id);
     }
 
-    const project = await this.courseBuilderModel
-      .findOne(query)
-      .populate('createdBy', 'name email');
+    const project = await queryBuilder.populate('createdBy', 'name email');
     if (!project)
       throw new NotFoundException(
         'Không tìm thấy dự án hoặc đường dẫn không tồn tại',
@@ -119,18 +123,19 @@ export class CourseBuilderService {
 
   async createProject(dto: CreateCourseBuilderDto, userId: Types.ObjectId) {
     const { name, tag } = dto;
-    const exists = await this.courseBuilderModel.findOne({
-      name,
-      createdBy: userId,
-    } as any);
+    
+    // Kiểm tra xem tên dự án đã tồn tại với người dùng này chưa
+    const exists = await this.courseBuilderModel.findOne()
+      .where('name').equals(name)
+      .where('createdBy').equals(userId);
     if (exists) throw new BadRequestException('Project name already exists');
 
     const slug = this.slugifyString(name);
     let subdomain: string | undefined = slug;
 
-    const existSubdomain = await this.courseBuilderModel.findOne({
-      subdomain,
-    } as any);
+    // Kiểm tra subdomain đã được sử dụng hay chưa
+    const existSubdomain = await this.courseBuilderModel.findOne()
+      .where('subdomain').equals(subdomain);
     if (existSubdomain) subdomain = undefined;
 
     const project = new this.courseBuilderModel({
@@ -148,18 +153,23 @@ export class CourseBuilderService {
     dto: UpdateCourseBuilderDto,
     userId: Types.ObjectId,
   ) {
-    const project = await this.courseBuilderModel.findOne({
-      _id: id,
-      createdBy: userId,
-    } as any);
+    // Tìm dự án theo ID và ID người tạo để đảm bảo quyền chỉnh sửa
+    const project = await this.courseBuilderModel.findOne()
+      .where('_id').equals(id)
+      .where('createdBy').equals(userId);
     if (!project) throw new NotFoundException('Project not found');
 
     if (dto.name) {
       project.name = dto.name;
       project.slug = this.slugifyString(dto.name);
     }
+    
+    // Cập nhật các trường thông tin cơ bản nếu có truyền lên
     if (dto.tag !== undefined) project.tag = dto.tag;
     if (dto.status !== undefined) project.status = dto.status;
+    if (dto.title !== undefined) project.title = dto.title;
+    if (dto.description !== undefined) project.description = dto.description;
+    if (dto.thumbnail !== undefined) project.thumbnail = dto.thumbnail;
 
     if (dto.draftDesignData !== undefined) {
       // TODO: Tích hợp logic dọn dẹp StorageService nếu ảnh bị xóa khỏi draftDesignData
@@ -173,10 +183,10 @@ export class CourseBuilderService {
   }
 
   async deleteProject(id: string, userId: Types.ObjectId) {
-    const project = await this.courseBuilderModel.findOneAndDelete({
-      _id: id,
-      createdBy: userId,
-    } as any);
+    // Đảm bảo chỉ người tạo mới có quyền xóa dự án
+    const project = await this.courseBuilderModel.findOneAndDelete()
+      .where('_id').equals(id)
+      .where('createdBy').equals(userId);
     if (!project) throw new NotFoundException('Project not found');
     return { success: true };
   }
@@ -185,18 +195,20 @@ export class CourseBuilderService {
     const project = await this.courseBuilderModel.findById(id);
     if (!project) throw new NotFoundException('Dự án không tồn tại');
 
+    // Kểm tra xem bản nháp có nội dung hay không (đảm bảo chuỗi không rỗng và không phải đối tượng JSON rỗng)
     if (
       !project.draftDesignData ||
-      Object.keys(project.draftDesignData).length === 0
+      project.draftDesignData.trim() === '' ||
+      project.draftDesignData.trim() === '{}'
     ) {
       throw new BadRequestException('Chưa có nội dung thiết kế để xuất bản!');
     }
 
     if (dto.subdomain !== project.subdomain) {
-      const exist = await this.courseBuilderModel.findOne({
-        subdomain: dto.subdomain,
-        _id: { $ne: id },
-      } as any);
+      // Kiểm tra tên miền phụ mới đã có người dùng khác đăng ký chưa
+      const exist = await this.courseBuilderModel.findOne()
+        .where('subdomain').equals(dto.subdomain)
+        .where('_id').ne(id);
       if (exist)
         throw new BadRequestException(
           'Tên miền này đã có người sử dụng, vui lòng chọn tên khác.',
@@ -222,18 +234,22 @@ export class CourseBuilderService {
     if (!parentProject)
       throw new NotFoundException('Không tìm thấy project gốc');
 
-    const isEmpty = (obj: any) =>
-      !obj || (typeof obj === 'object' && Object.keys(obj).length === 0);
+    // Hàm kiểm tra chuỗi thiết kế có rỗng hay không để tránh copy dữ liệu rỗng
+    const isDesignEmpty = (data: string | undefined | null) =>
+      !data || data.trim() === '' || data.trim() === '{}';
+      
+    // Ưu tiên copy dữ liệu đã xuất bản, nếu chưa xuất bản thì copy bản nháp
     let sourceData = parentProject.publishedDesignData;
 
-    if (isEmpty(sourceData)) sourceData = parentProject.draftDesignData;
-    if (isEmpty(sourceData))
+    if (isDesignEmpty(sourceData)) sourceData = parentProject.draftDesignData;
+    
+    if (isDesignEmpty(sourceData))
       throw new BadRequestException('Mẫu này chưa có nội dung thiết kế!');
 
-    const existingProject = await this.courseBuilderModel.findOne({
-      name: dto.name,
-      createdBy: userId,
-    } as any);
+    // Kiểm tra tên dự án mới đã tồn tại chưa
+    const existingProject = await this.courseBuilderModel.findOne()
+      .where('name').equals(dto.name)
+      .where('createdBy').equals(userId);
     if (existingProject)
       throw new BadRequestException(
         'Tên project đã tồn tại, vui lòng chọn tên khác',

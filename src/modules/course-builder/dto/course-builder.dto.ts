@@ -16,6 +16,21 @@ export class CreateCourseBuilderDto {
   @IsString()
   @IsOptional()
   tag?: string;
+
+  @ApiPropertyOptional({ description: 'Tiêu đề hiển thị của dự án' })
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @ApiPropertyOptional({ description: 'Mô tả ngắn gọn về dự án' })
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Đường dẫn ảnh đại diện (thumbnail)' })
+  @IsString()
+  @IsOptional()
+  thumbnail?: string;
 }
 
 export class UpdateCourseBuilderDto {
@@ -29,15 +44,30 @@ export class UpdateCourseBuilderDto {
   @IsOptional()
   tag?: string;
 
-  @ApiPropertyOptional()
-  @IsObject()
+  @ApiPropertyOptional({ description: 'Dữ liệu thiết kế bản nháp (dạng chuỗi JSON)' })
+  @IsString()
   @IsOptional()
-  draftDesignData?: Record<string, any>;
+  draftDesignData?: string;
 
-  @ApiPropertyOptional()
-  @IsObject()
+  @ApiPropertyOptional({ description: 'Dữ liệu thiết kế đã xuất bản (dạng chuỗi JSON)' })
+  @IsString()
   @IsOptional()
-  publishedDesignData?: Record<string, any>;
+  publishedDesignData?: string;
+
+  @ApiPropertyOptional({ description: 'Tiêu đề hiển thị của dự án' })
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @ApiPropertyOptional({ description: 'Mô tả ngắn gọn về dự án' })
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Đường dẫn ảnh đại diện (thumbnail)' })
+  @IsString()
+  @IsOptional()
+  thumbnail?: string;
 
   @ApiPropertyOptional()
   @IsEnum(['draft', 'published', 'archived'])
