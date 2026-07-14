@@ -154,13 +154,21 @@ export class QuestionLastEditedByDto {
 
 export class QuestionTranslationAnswerDto {
   @ApiProperty({ example: 'A' })
-  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .trim()
+      .toUpperCase(),
+  )
   @IsNotEmpty({ message: 'ID đáp án không được để trống.' })
   @IsString()
   id: string;
 
   @ApiProperty({ example: 'Hà Nội' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty({ message: 'Nội dung đáp án không được để trống.' })
   @IsString()
   text: string;
@@ -173,7 +181,11 @@ export class QuestionTranslationAnswerDto {
 
 export class QuestionTranslationDto {
   @ApiProperty({ example: 'Thủ đô của Việt Nam là gì?' })
-  @Transform(({ value }) => String(value ?? '').normalize('NFC').trim())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .normalize('NFC')
+      .trim(),
+  )
   @IsNotEmpty({ message: 'Nội dung câu hỏi không được để trống.' })
   @IsString()
   @MaxLength(10000)
@@ -240,13 +252,20 @@ export class QuestionTranslationsDto {
 
 export class CreateQuestionDto {
   @ApiProperty({ example: 'A' })
-  @Transform(({ value }) => String(value ?? '').trim().toUpperCase())
+  @Transform(({ value }) =>
+    String(value ?? '')
+      .trim()
+      .toUpperCase(),
+  )
   @IsNotEmpty({ message: 'Bạn phải chọn một đáp án đúng.' })
   @IsString()
   correctAnswerId: string;
 
   @ApiProperty({ type: QuestionTranslationsDto })
-  @IsNotEmptyObject({ nullable: false }, { message: 'Cấu trúc đa ngôn ngữ không được để trống.' })
+  @IsNotEmptyObject(
+    { nullable: false },
+    { message: 'Cấu trúc đa ngôn ngữ không được để trống.' },
+  )
   @IsObject()
   @ValidateNested()
   @Type(() => QuestionTranslationsDto)

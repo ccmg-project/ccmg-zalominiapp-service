@@ -54,17 +54,21 @@ export class QuestionVoiceService {
     this.validateTextLength(text);
 
     const language = input.language || QuestionLanguage.VI;
-    
+
     // Logic mới: Tự động chọn voiceCode phù hợp với ngôn ngữ nếu frontend không gửi lên
     let resolvedVoiceCode = input.voiceCode;
     if (!resolvedVoiceCode) {
       if (language === QuestionLanguage.EN) {
-        resolvedVoiceCode = this.configService.get<string>('tts.everAi.defaultVoiceCodeEn') || '';
+        resolvedVoiceCode =
+          this.configService.get<string>('tts.everAi.defaultVoiceCodeEn') || '';
         if (!resolvedVoiceCode) {
-          throw new BadRequestException('Chưa cấu hình mã giọng đọc tiếng Anh (EVERAI_TTS_DEFAULT_VOICE_CODE_EN) trong hệ thống.');
+          throw new BadRequestException(
+            'Chưa cấu hình mã giọng đọc tiếng Anh (EVERAI_TTS_DEFAULT_VOICE_CODE_EN) trong hệ thống.',
+          );
         }
       } else {
-        resolvedVoiceCode = this.configService.get<string>('tts.everAi.defaultVoiceCode') || '';
+        resolvedVoiceCode =
+          this.configService.get<string>('tts.everAi.defaultVoiceCode') || '';
       }
     }
 
@@ -92,7 +96,11 @@ export class QuestionVoiceService {
         });
 
         const normalizedText =
-          await this.questionTtsNormalizer.normalizeForSpeech(text, targetType, language);
+          await this.questionTtsNormalizer.normalizeForSpeech(
+            text,
+            targetType,
+            language,
+          );
         this.bulkActionJobStore.updateProgress(job.jobId, {
           stage: 'text_normalized',
           processed: 1,
@@ -152,7 +160,7 @@ export class QuestionVoiceService {
 
   /**
    * Commit audio preview từ provider sang S3 và lưu trực tiếp vào Database.
-   * Đây là logic mới: Backend quản lý hoàn toàn trạng thái lưu của TTS, 
+   * Đây là logic mới: Backend quản lý hoàn toàn trạng thái lưu của TTS,
    * đảm bảo file trên S3 luôn được ánh xạ với CSDL.
    */
   async commitQuestionVoiceFromJob(input: {
@@ -170,14 +178,14 @@ export class QuestionVoiceService {
       optionId: input.optionId,
       language: input.language,
     });
-    
+
     const job = this.bulkActionJobStore.getJobForAction({
       jobId: input.jobId,
       module: QUESTION_VOICE_JOB_MODULE,
       action: QUESTION_VOICE_JOB_ACTION,
     });
     const result = job.result as any;
-    
+
     if (job.status !== 'completed' || !result?.previewAudioUrl) {
       throw new BadRequestException(
         'Job tạo giọng đọc chưa hoàn tất hoặc không có audio preview.',
@@ -201,11 +209,12 @@ export class QuestionVoiceService {
       return committedResult;
     }
 
-    const jobLanguage = result?.language || input.language || QuestionLanguage.VI;
-    
+    const jobLanguage =
+      result?.language || input.language || QuestionLanguage.VI;
+
     // 1. Tải audio từ nhà cung cấp TTS về backend (đã bọc try/catch xử lý lỗi mạng)
     const audioBuffer = await this.downloadAudioBuffer(result.previewAudioUrl);
-    
+
     const key = this.buildAudioKey({
       questionId: sanitizeId(question._id),
       targetType,
@@ -213,7 +222,7 @@ export class QuestionVoiceService {
       language: jobLanguage,
       extension: 'mp3',
     });
-    
+
     // 2. Đẩy audio lên hệ thống lưu trữ S3 với bẫy lỗi để tránh 500 error unhandled
     let audioUrl = '';
     try {
@@ -276,7 +285,7 @@ export class QuestionVoiceService {
       optionId: input.optionId,
       language: input.language,
     });
-    
+
     const extension = this.resolveFileExtension(input.file.originalname);
     const language = input.language || QuestionLanguage.VI;
     const key = this.buildAudioKey({
@@ -339,7 +348,9 @@ export class QuestionVoiceService {
         throw new BadRequestException('ID đáp án không hợp lệ.');
       }
       const lang = input.language || QuestionLanguage.VI;
-      const trans = question.translations?.get(lang as any) || question.translations?.get(QuestionLanguage.VI);
+      const trans =
+        question.translations?.get(lang as any) ||
+        question.translations?.get(QuestionLanguage.VI);
       const hasOption = (trans?.answers || []).some((option: any) =>
         [sanitizeId(option?._id), sanitizeId(option?.id)].includes(optionId),
       );

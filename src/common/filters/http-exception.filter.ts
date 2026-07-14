@@ -114,7 +114,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
   private buildDuplicateKeyMessage(error: MongoError): string {
     // keyValue: { email: 'test@ccmg.vn' }
-    const keyValue = error.keyValue as Record<string, unknown> | undefined;
+    const keyValue = error.keyValue;
 
     if (keyValue) {
       const [field] = Object.keys(keyValue);

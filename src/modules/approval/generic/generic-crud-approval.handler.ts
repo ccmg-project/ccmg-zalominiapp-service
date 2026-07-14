@@ -184,7 +184,7 @@ export abstract class GenericCrudApprovalHandler<
       throw new BadRequestException('Thiếu snapshot rollback.');
     }
 
-    return before as Record<string, unknown>;
+    return before;
   }
 
   /**

@@ -100,25 +100,34 @@ export class QuestionImportExportService {
       input.sheetName,
     );
     const existingQuestions =
-      await this.questionRepository.findLeanDuplicateCandidatesByCategory(category);
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(
+        category,
+      );
     const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
-    
+
     const productionQuestions =
-      await this.questionRepository.findLeanDuplicateCandidatesInProductionByCategory(category);
-    const productionIndex = this.buildExistingQuestionIndex(productionQuestions as any);
-    
-    const pendingRequestsRaw = await this.changeRequestRepository.findPendingByModuleAndCategory(
-      ChangeModule.QUESTION,
-      category
+      await this.questionRepository.findLeanDuplicateCandidatesInProductionByCategory(
+        category,
+      );
+    const productionIndex = this.buildExistingQuestionIndex(
+      productionQuestions as any,
     );
+
+    const pendingRequestsRaw =
+      await this.changeRequestRepository.findPendingByModuleAndCategory(
+        ChangeModule.QUESTION,
+        category,
+      );
     const pendingRequests = new Map<string, any>(
-      pendingRequestsRaw.map(req => {
-        const payload = req.payload as any;
-        if (!payload) return ['', req] as [string, any];
-        // Ensure options text is decoded for comparison if needed, but buildDuplicateKey already calls normalize
-        const duplicateKey = this.buildDuplicateKey(payload);
-        return [duplicateKey, req] as [string, any];
-      }).filter(([key]) => Boolean(key))
+      pendingRequestsRaw
+        .map((req) => {
+          const payload = req.payload as any;
+          if (!payload) return ['', req] as [string, any];
+          // Ensure options text is decoded for comparison if needed, but buildDuplicateKey already calls normalize
+          const duplicateKey = this.buildDuplicateKey(payload);
+          return [duplicateKey, req] as [string, any];
+        })
+        .filter(([key]) => Boolean(key)),
     );
 
     const seenInFile = new Set<string>();
@@ -279,7 +288,10 @@ export class QuestionImportExportService {
         (t as any).optionsText,
       );
       if (parsedOptions.error) {
-        return this.buildErrorRow(base, `Lỗi ở bản dịch ${lang}: ${parsedOptions.error}`);
+        return this.buildErrorRow(
+          base,
+          `Lỗi ở bản dịch ${lang}: ${parsedOptions.error}`,
+        );
       }
       parsedTranslations[lang] = {
         content: (t as any).content,
@@ -329,7 +341,6 @@ export class QuestionImportExportService {
 
       // So sánh dữ liệu để quyết định hành động (Field-level diffing)
 
-
       let operation = 'create';
       let message = '';
       const changedFields: string[] = [];
@@ -340,56 +351,93 @@ export class QuestionImportExportService {
         message = 'Đã có request chờ duyệt cho câu hỏi này, tạm thời bỏ qua.';
       }
       // 2. Kiểm tra lệch pha production (có ở production nhưng không có ở test)
-      else if (!existing && input.productionIndex.byExactKey.has(duplicateKey)) {
+      else if (
+        !existing &&
+        input.productionIndex.byExactKey.has(duplicateKey)
+      ) {
         operation = 'skip';
-        message = 'Đã tồn tại trên production nhưng chưa đồng bộ sang server test, tạm thời bỏ qua.';
+        message =
+          'Đã tồn tại trên production nhưng chưa đồng bộ sang server test, tạm thời bỏ qua.';
       }
       // 3. Xử lý update hoặc skip nếu có ở test
       else if (existing) {
         // Kiểm tra xem người dùng có thực sự nhập các trường metadata chung không
         // Dùng !== undefined và !== '' để phân biệt cột bị xóa (undefined) hoặc ô bị bỏ trống ('')
-        const hasLawUpdatingInput = row.isLawUpdating !== undefined && row.isLawUpdating !== '';
-        const hasPriorityInput = row.isPriority !== undefined && row.isPriority !== '';
+        const hasLawUpdatingInput =
+          row.isLawUpdating !== undefined && row.isLawUpdating !== '';
+        const hasPriorityInput =
+          row.isPriority !== undefined && row.isPriority !== '';
         const hasStatusInput = row.status !== undefined && row.status !== '';
 
         // Hàm hỗ trợ chuẩn hóa nội dung văn bản đáp án để so sánh (loại bỏ khoảng trắng thừa, ignore case)
-        const buildTextOnlyKey = (opts: any[]) => opts.map((o) => {
-            const rawText = decodeTextWithAnnotationMarkup(o.text || '').text;
-            return `${o.key || o.id}:${this.questionPayloadNormalizer.normalizeDuplicateText(rawText)}`;
-        }).sort().join('|');
+        const buildTextOnlyKey = (opts: any[]) =>
+          opts
+            .map((o) => {
+              const rawText = decodeTextWithAnnotationMarkup(o.text || '').text;
+              return `${o.key || o.id}:${this.questionPayloadNormalizer.normalizeDuplicateText(rawText)}`;
+            })
+            .sort()
+            .join('|');
 
         // 1. Duyệt qua toàn bộ các ngôn ngữ được import từ file Excel để tự động quét thay đổi
         for (const [lang, tPayload] of Object.entries(parsedTranslations)) {
           const tExisting = this.getTranslation(existing.data, lang);
           // Để thân thiện với người dùng, tiếng Việt không cần gắn suffix (hợp lệ với logic cũ)
-          const langLabel = lang === 'vi' ? '' : ` bản dịch ${lang.toUpperCase()}`;
+          const langLabel =
+            lang === 'vi' ? '' : ` bản dịch ${lang.toUpperCase()}`;
           const isVi = lang === 'vi';
-          
+
           // Lấy object payload đã được chuẩn hóa để an toàn cập nhật lại dữ liệu fallback nếu cần
-          const payloadTranslation = this.getTranslation(payload, lang) || this.getTranslation(payload, lang.toLowerCase());
+          const payloadTranslation =
+            this.getTranslation(payload, lang) ||
+            this.getTranslation(payload, lang.toLowerCase());
 
           // Kiểm tra xem admin có nhập nội dung vào ô giải thích của ngôn ngữ này không
-          const pldAny = tPayload as any;
-          const hasExplanationInput = pldAny?.explanation !== undefined && pldAny?.explanation !== '';
+          const pldAny = tPayload;
+          const hasExplanationInput =
+            pldAny?.explanation !== undefined && pldAny?.explanation !== '';
 
           // 1.1 So sánh nội dung câu hỏi (đối với ngôn ngữ phụ, admin có thể bổ sung nội dung câu hỏi mới)
           if (!isVi) {
-            const decodedExistingContent = decodeTextWithAnnotationMarkup(tExisting?.content || '').text;
-            const decodedPayloadContent = decodeTextWithAnnotationMarkup(pldAny?.content || '').text;
-            const existingContent = this.questionPayloadNormalizer.normalizeDuplicateText(decodedExistingContent);
-            const payloadContent = this.questionPayloadNormalizer.normalizeDuplicateText(decodedPayloadContent);
-            
+            const decodedExistingContent = decodeTextWithAnnotationMarkup(
+              tExisting?.content || '',
+            ).text;
+            const decodedPayloadContent = decodeTextWithAnnotationMarkup(
+              pldAny?.content || '',
+            ).text;
+            const existingContent =
+              this.questionPayloadNormalizer.normalizeDuplicateText(
+                decodedExistingContent,
+              );
+            const payloadContent =
+              this.questionPayloadNormalizer.normalizeDuplicateText(
+                decodedPayloadContent,
+              );
+
             if (payloadContent && payloadContent !== existingContent) {
               changedFields.push(`nội dung${langLabel}`);
             }
           }
 
           // 1.2 So sánh giải thích (hỗ trợ cho tất cả ngôn ngữ)
-          const decodedExistingExp = decodeTextWithAnnotationMarkup(tExisting?.explanation || '').text;
-          const decodedPayloadExp = decodeTextWithAnnotationMarkup(pldAny?.explanation || '').text;
-          const existingExplanation = this.questionPayloadNormalizer.normalizeDuplicateText(decodedExistingExp);
-          const payloadExplanation = this.questionPayloadNormalizer.normalizeDuplicateText(decodedPayloadExp);
-          if (hasExplanationInput && payloadExplanation !== existingExplanation) {
+          const decodedExistingExp = decodeTextWithAnnotationMarkup(
+            tExisting?.explanation || '',
+          ).text;
+          const decodedPayloadExp = decodeTextWithAnnotationMarkup(
+            pldAny?.explanation || '',
+          ).text;
+          const existingExplanation =
+            this.questionPayloadNormalizer.normalizeDuplicateText(
+              decodedExistingExp,
+            );
+          const payloadExplanation =
+            this.questionPayloadNormalizer.normalizeDuplicateText(
+              decodedPayloadExp,
+            );
+          if (
+            hasExplanationInput &&
+            payloadExplanation !== existingExplanation
+          ) {
             changedFields.push(`giải thích${langLabel}`);
           }
 
@@ -398,7 +446,9 @@ export class QuestionImportExportService {
           const payloadOptions = pldAny?.answers || [];
           // Với ngôn ngữ phụ, chỉ báo thay đổi nếu có nội dung đáp án (để tránh trường hợp người dùng không khai báo đáp án trong file)
           if (isVi || payloadOptions.length > 0) {
-            const optionSetChanged = buildTextOnlyKey(existingOptions) !== buildTextOnlyKey(payloadOptions);
+            const optionSetChanged =
+              buildTextOnlyKey(existingOptions) !==
+              buildTextOnlyKey(payloadOptions);
             if (optionSetChanged) {
               changedFields.push(`danh sách đáp án${langLabel}`);
             }
@@ -406,35 +456,59 @@ export class QuestionImportExportService {
 
           // 1.4 Phục hồi dữ liệu cũ an toàn
           // Nếu ô giải thích bị bỏ trống trong file Excel, tự động lấy lại giải thích từ DB để không bị mất
-          if (!hasExplanationInput && payloadTranslation && tExisting?.explanation) {
+          if (
+            !hasExplanationInput &&
+            payloadTranslation &&
+            tExisting?.explanation
+          ) {
             payloadTranslation.explanation = tExisting.explanation;
           }
           // Nếu danh sách đáp án ngôn ngữ phụ bị bỏ trống trong Excel nhưng DB có, tự động giữ lại đáp án cũ
-          if (!isVi && payloadOptions.length === 0 && payloadTranslation && existingOptions.length > 0) {
+          if (
+            !isVi &&
+            payloadOptions.length === 0 &&
+            payloadTranslation &&
+            existingOptions.length > 0
+          ) {
             payloadTranslation.answers = existingOptions;
           }
         }
 
         // 2. So sánh đáp án đúng (metadata dùng chung nên chỉ cần check 1 lần trên root payload)
-        const existingCorrect = String(existing.data.correctAnswerId || '').toUpperCase();
-        const payloadCorrect = String(payload.correctAnswerId || '').toUpperCase();
+        const existingCorrect = String(
+          existing.data.correctAnswerId || '',
+        ).toUpperCase();
+        const payloadCorrect = String(
+          payload.correctAnswerId || '',
+        ).toUpperCase();
         if (existingCorrect !== payloadCorrect) {
           changedFields.push('đáp án đúng');
         }
 
         // 3. So sánh trạng thái sửa đổi văn bản pháp luật
-        if (hasLawUpdatingInput && Boolean(payload.isLawUpdating) !== Boolean(existing.data.isLawUpdating)) {
+        if (
+          hasLawUpdatingInput &&
+          Boolean(payload.isLawUpdating) !==
+            Boolean(existing.data.isLawUpdating)
+        ) {
           changedFields.push('sửa đổi');
         }
 
         // 4. So sánh trạng thái ưu tiên xuất hiện
-        if (hasPriorityInput && Boolean(payload.isPriority) !== Boolean(existing.data.isPriority)) {
+        if (
+          hasPriorityInput &&
+          Boolean(payload.isPriority) !== Boolean(existing.data.isPriority)
+        ) {
           changedFields.push('ưu tiên');
         }
 
         // 5. So sánh trạng thái hoạt động (Active/Inactive)
-        const existingStatus = String(existing.data.status || QuestionStatus.ACTIVE).toLowerCase();
-        const payloadStatus = String(payload.status || QuestionStatus.ACTIVE).toLowerCase();
+        const existingStatus = String(
+          existing.data.status || QuestionStatus.ACTIVE,
+        ).toLowerCase();
+        const payloadStatus = String(
+          payload.status || QuestionStatus.ACTIVE,
+        ).toLowerCase();
         if (hasStatusInput && payloadStatus !== existingStatus) {
           changedFields.push('trạng thái');
         }
@@ -442,13 +516,14 @@ export class QuestionImportExportService {
         // 6. Ra quyết định (Operation) dựa trên tổng hợp các trường đã thay đổi
         if (changedFields.length === 0) {
           operation = 'skip';
-          message = 'Đã tồn tại trong dữ liệu hệ thống đang hiệu lực (trùng theo nội dung và đáp án), không có dữ liệu cần cập nhật nên bỏ qua.';
+          message =
+            'Đã tồn tại trong dữ liệu hệ thống đang hiệu lực (trùng theo nội dung và đáp án), không có dữ liệu cần cập nhật nên bỏ qua.';
         } else {
           operation = 'update';
           // Dùng Set để loại bỏ các nhãn trùng lặp nếu có logic chồng chéo
           const uniqueChangedFields = Array.from(new Set(changedFields));
           message = `Đã tồn tại trong dữ liệu hệ thống đang hiệu lực (trùng theo nội dung và đáp án), sẽ cập nhật ${uniqueChangedFields.join(', ')} khi xác nhận.`;
-          
+
           // Phục hồi lại dữ liệu cũ cho các trường metadata chung nếu file Excel bỏ trống
           if (!hasLawUpdatingInput) {
             payload.isLawUpdating = Boolean(existing.data.isLawUpdating);
@@ -462,7 +537,7 @@ export class QuestionImportExportService {
         }
       } else {
         operation = 'create';
-        message = hasSameContentConflict 
+        message = hasSameContentConflict
           ? 'Nội dung câu hỏi trùng với dữ liệu đang hiệu lực nhưng bộ đáp án khác nhau nên sẽ tạo câu hỏi mới.'
           : 'Câu hỏi hợp lệ và sẽ được tạo mới.';
       }
@@ -517,18 +592,20 @@ export class QuestionImportExportService {
       : [];
     const autoAnnotationDictionaries =
       await this.dictionaryAnnotationService.getAutoAnnotationDictionaries();
-    
+
     // FETCH 1 LẦN DUY NHẤT ĐỂ TRÁNH N+1 QUERY
     const existingQuestions =
-      await this.questionRepository.findLeanDuplicateCandidatesByCategory(category);
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(
+        category,
+      );
     const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
     const existingQuestionsById = new Map(
-      existingQuestions.map((q) => [String(q._id), q])
+      existingQuestions.map((q) => [String(q._id), q]),
     );
 
     const results: any[] = [];
     const CONCURRENCY_LIMIT = 5;
-    
+
     const processItem = async (item: any, index: number) => {
       try {
         const checkedItem = await this.resolveQueueItemBeforePersist(
@@ -550,7 +627,7 @@ export class QuestionImportExportService {
         }
 
         // Tùy theo operation được xác định ở bước preview, gọi hàm tương ứng trong QuestionService.
-        // Ở đây chúng ta truyền undefined cho approvalActor vì nếu luồng đi vào nhánh này, 
+        // Ở đây chúng ta truyền undefined cho approvalActor vì nếu luồng đi vào nhánh này,
         // nghĩa là tính năng duyệt đang bị tắt (hoặc bypass).
         // Biến editorInfo được truyền thẳng vào để lưu vết Audit (lastEditedBy).
         const saved =
@@ -653,10 +730,12 @@ export class QuestionImportExportService {
 
     // FETCH 1 LẦN DUY NHẤT ĐỂ TRÁNH N+1 QUERY
     const existingQuestions =
-      await this.questionRepository.findLeanDuplicateCandidatesByCategory(input.category);
+      await this.questionRepository.findLeanDuplicateCandidatesByCategory(
+        input.category,
+      );
     const existingIndex = this.buildExistingQuestionIndex(existingQuestions);
     const existingQuestionsById = new Map(
-      existingQuestions.map((q) => [String(q._id), q])
+      existingQuestions.map((q) => [String(q._id), q]),
     );
 
     const results: any[] = [];
@@ -756,16 +835,14 @@ export class QuestionImportExportService {
       queued: results.filter((item) => item.status === 'queued').length,
     };
 
-    const refreshedBatch = await this.approvalBatchService.setImportBatchSummary(
-      batch.batchId,
-      {
+    const refreshedBatch =
+      await this.approvalBatchService.setImportBatchSummary(batch.batchId, {
         total: results.length,
         createCount: summary.created,
         updateCount: summary.updated,
         skippedCount: summary.skipped,
         errorCount: summary.errors,
-      },
-    );
+      });
 
     return {
       mode: 'approval',
@@ -845,7 +922,8 @@ export class QuestionImportExportService {
     if ((cleanPayload as any).translations) {
       for (const lang of Object.keys((cleanPayload as any).translations)) {
         if ((cleanPayload as any).translations[lang]) {
-          (cleanPayload as any).translations[lang].annotations = languageAnnotations[lang] || [];
+          (cleanPayload as any).translations[lang].annotations =
+            languageAnnotations[lang] || [];
         }
       }
     }
@@ -859,10 +937,10 @@ export class QuestionImportExportService {
 
     for (const [lang, t] of Object.entries(translations)) {
       decodedTranslations[lang] = {
-        ...(t as any),
-        content: decodeTextWithAnnotationMarkup((t as any)?.content || '').text,
-        explanation: decodeTextWithAnnotationMarkup((t as any)?.explanation || '').text,
-        answers: (Array.isArray((t as any)?.answers) ? (t as any).answers : []).map(
+        ...t,
+        content: decodeTextWithAnnotationMarkup(t?.content || '').text,
+        explanation: decodeTextWithAnnotationMarkup(t?.explanation || '').text,
+        answers: (Array.isArray(t?.answers) ? t.answers : []).map(
           (option: any) => ({
             ...option,
             text: decodeTextWithAnnotationMarkup(option?.text || '').text,
@@ -875,7 +953,8 @@ export class QuestionImportExportService {
       ...payload,
       translations: decodedTranslations,
       content: decodeTextWithAnnotationMarkup(payload?.content || '').text,
-      explanation: decodeTextWithAnnotationMarkup(payload?.explanation || '').text,
+      explanation: decodeTextWithAnnotationMarkup(payload?.explanation || '')
+        .text,
       options: (Array.isArray(payload?.options) ? payload.options : []).map(
         (option: any) => ({
           ...option,
@@ -904,7 +983,10 @@ export class QuestionImportExportService {
     const byContentKey = new Map<string, ExistingQuestionEntry[]>();
 
     for (const question of questions) {
-      const data = typeof question.toObject === 'function' ? question.toObject() : question;
+      const data =
+        typeof question.toObject === 'function'
+          ? question.toObject()
+          : question;
       const decodedQuestion = this.decodeImportPayload(data);
       const exactKey = this.buildDuplicateKey(decodedQuestion);
       const contentKey = this.buildContentKey(decodedQuestion);
@@ -930,24 +1012,31 @@ export class QuestionImportExportService {
   }
 
   private buildDuplicateKey(payload: any): string {
-    const viTranslation = this.getTranslation(payload, QuestionLanguage.VI) || this.getTranslation(payload, 'vi');
+    const viTranslation =
+      this.getTranslation(payload, QuestionLanguage.VI) ||
+      this.getTranslation(payload, 'vi');
     if (!viTranslation) return '';
 
     return [
-      this.questionPayloadNormalizer.normalizeDuplicateText(viTranslation.content),
-      this.questionPayloadNormalizer.buildOptionCompareKey(viTranslation.answers),
+      this.questionPayloadNormalizer.normalizeDuplicateText(
+        viTranslation.content,
+      ),
+      this.questionPayloadNormalizer.buildOptionCompareKey(
+        viTranslation.answers,
+      ),
     ].join('|');
   }
 
   private buildContentKey(payload: any): string {
-    const viTranslation = this.getTranslation(payload, QuestionLanguage.VI) || this.getTranslation(payload, 'vi');
+    const viTranslation =
+      this.getTranslation(payload, QuestionLanguage.VI) ||
+      this.getTranslation(payload, 'vi');
     if (!viTranslation) return '';
 
     return this.questionPayloadNormalizer.normalizeDuplicateText(
       viTranslation.content,
     );
   }
-
 
   private buildPreviewSummary(results: any[]) {
     return {
@@ -959,7 +1048,6 @@ export class QuestionImportExportService {
       updateCount: results.filter((item) => item.operation === 'update').length,
     };
   }
-
 
   private normalizeStatus(value: unknown): QuestionStatus {
     const status = sanitizeId(value) || QuestionStatus.ACTIVE;
@@ -997,9 +1085,7 @@ export class QuestionImportExportService {
 
   private requireApprovalActor(actor?: ApprovalActor): ApprovalActor {
     if (!actor?.id || !actor?.username) {
-      throw new BadRequestException(
-        'Thiếu thông tin người tạo yêu cầu duyệt.',
-      );
+      throw new BadRequestException('Thiếu thông tin người tạo yêu cầu duyệt.');
     }
     return actor;
   }

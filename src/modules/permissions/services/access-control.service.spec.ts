@@ -103,9 +103,9 @@ describe('AccessControlService', () => {
       },
       permissionRepository: {
         findActiveByIds: jest.fn(),
-        findPermissionsByRoleIds: jest.fn().mockResolvedValue([
-          { action: 'update', resource: 'questions' },
-        ]),
+        findPermissionsByRoleIds: jest
+          .fn()
+          .mockResolvedValue([{ action: 'update', resource: 'questions' }]),
       },
     });
 
@@ -120,8 +120,8 @@ describe('AccessControlService', () => {
       },
     });
 
-    await expect(service.getEffectivePermissions(userId)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.getEffectivePermissions(userId),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

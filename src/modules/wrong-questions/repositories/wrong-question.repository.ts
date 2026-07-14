@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { WrongQuestion, WrongQuestionDocument, WrongQuestionStatus } from '../schemas/wrong-question.schema';
+import {
+  WrongQuestion,
+  WrongQuestionDocument,
+  WrongQuestionStatus,
+} from '../schemas/wrong-question.schema';
 import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
 
 @Injectable()
@@ -9,7 +13,7 @@ export class WrongQuestionRepository {
   constructor(
     @InjectModel(WrongQuestion.name)
     private readonly model: Model<WrongQuestionDocument>,
-  ) { }
+  ) {}
 
   async upsertWrongQuestion(
     userId: string,
@@ -19,14 +23,14 @@ export class WrongQuestionRepository {
   ): Promise<void> {
     const snapshot = questionSnapshot
       ? {
-        ...questionSnapshot,
-        options: questionSnapshot.options.map((option) => ({
-          key: option.key,
-          text: option.text,
-          isCorrect: option.isCorrect,
-          audioKey: option.audioKey,
-        })),
-      }
+          ...questionSnapshot,
+          options: questionSnapshot.options.map((option) => ({
+            key: option.key,
+            text: option.text,
+            isCorrect: option.isCorrect,
+            audioKey: option.audioKey,
+          })),
+        }
       : undefined;
 
     await this.model.findOneAndUpdate(
@@ -87,7 +91,9 @@ export class WrongQuestionRepository {
     return this.model.findById(id).populate('questionId').exec();
   }
 
-  async getStatistics(userId: string): Promise<{ total: number; pending: number; solved: number }> {
+  async getStatistics(
+    userId: string,
+  ): Promise<{ total: number; pending: number; solved: number }> {
     const stats = await this.model.aggregate([
       { $match: { userId: new Types.ObjectId(userId) } },
       {
@@ -124,7 +130,7 @@ export class WrongQuestionRepository {
     await this.model.updateMany(
       {
         _id: { $in: ids },
-        userId: new Types.ObjectId(userId)
+        userId: new Types.ObjectId(userId),
       },
       { $set: { status: WrongQuestionStatus.SOLVED } },
     );
@@ -133,8 +139,7 @@ export class WrongQuestionRepository {
   async deleteByIdsBulk(userId: string, ids: string[]): Promise<void> {
     await this.model.deleteMany({
       _id: { $in: ids },
-      userId: new Types.ObjectId(userId)
+      userId: new Types.ObjectId(userId),
     });
   }
 }
-

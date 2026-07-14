@@ -172,7 +172,9 @@ export class DictionaryService {
     if (payload.translations) {
       for (const lang of Object.keys(payload.translations)) {
         const newTerm = (payload.translations as any)[lang]?.term;
-        const oldTerm = existing.translations?.get(lang as QuestionLanguage)?.term;
+        const oldTerm = existing.translations?.get(
+          lang as QuestionLanguage,
+        )?.term;
         if (newTerm && newTerm !== oldTerm) {
           await this.ensureUniqueTerm(newTerm, id);
         }
@@ -198,7 +200,9 @@ export class DictionaryService {
     if (payload.translations) {
       for (const lang of Object.keys(payload.translations)) {
         const newTerm = (payload.translations as any)[lang]?.term;
-        const oldTerm = existing.translations?.get(lang as QuestionLanguage)?.term;
+        const oldTerm = existing.translations?.get(
+          lang as QuestionLanguage,
+        )?.term;
         if (newTerm && newTerm !== oldTerm) {
           termChanged = true;
           break;
@@ -276,11 +280,7 @@ export class DictionaryService {
       },
     });
 
-    void this.runBulkAutoAnnotateJob(
-      job.jobId,
-      dictionaryIds,
-      enabled,
-    );
+    void this.runBulkAutoAnnotateJob(job.jobId, dictionaryIds, enabled);
     return {
       mode: 'async',
       ...this.jobStore.toResponse(job),
@@ -411,7 +411,11 @@ export class DictionaryService {
     });
 
     this.importConfirmJobsByPreviewId.set(normalizedPreviewId, job.jobId);
-    void this.runImportConfirmJob(job.jobId, normalizedPreviewId, approvalActor);
+    void this.runImportConfirmJob(
+      job.jobId,
+      normalizedPreviewId,
+      approvalActor,
+    );
 
     return {
       mode: 'async',
@@ -452,7 +456,8 @@ export class DictionaryService {
     const approvalBatch = this.shouldQueueApproval()
       ? await this.createDictionaryImportBatch(preview, approvalActor)
       : null;
-    const existingMap = await this.importParser.buildExistingDictionaryMapByTerm();
+    const existingMap =
+      await this.importParser.buildExistingDictionaryMapByTerm();
     const seenTerms = new Set<string>();
     let imported = 0;
     let created = 0;
@@ -478,7 +483,9 @@ export class DictionaryService {
         translations: item.payload.translations || {},
       };
       const termVi = normalizeQuestionContent(payload.translations?.vi?.term);
-      const definitionVi = normalizeMultilineContent(payload.translations?.vi?.definition);
+      const definitionVi = normalizeMultilineContent(
+        payload.translations?.vi?.definition,
+      );
       const termKey = this.buildDuplicateKey(termVi);
 
       if (!termVi || !definitionVi) {
@@ -529,11 +536,16 @@ export class DictionaryService {
             continue;
           }
 
-          const updateResult = await this.update(targetId, payload, approvalActor, {
-            batchId: approvalBatch?.batchId,
-            batchOrder: item.rowIndex,
-            batchStt: item.stt,
-          });
+          const updateResult = await this.update(
+            targetId,
+            payload,
+            approvalActor,
+            {
+              batchId: approvalBatch?.batchId,
+              batchOrder: item.rowIndex,
+              batchStt: item.stt,
+            },
+          );
           if (this.isApprovalResult(updateResult)) {
             queued += 1;
           } else {
@@ -843,20 +855,28 @@ export class DictionaryService {
 
         const term = normalizeQuestionContent(trans.term);
         const definition = normalizeMultilineContent(trans.definition);
-        
+
         // Bỏ qua nếu cả term và definition đều rỗng
         if (!term && !definition) continue;
-        
-        if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
-        if (!definition) throw new BadRequestException(`Định nghĩa (${lang}) không được để trống.`);
-        
+
+        if (!term)
+          throw new BadRequestException(
+            `Thuật ngữ (${lang}) không được để trống.`,
+          );
+        if (!definition)
+          throw new BadRequestException(
+            `Định nghĩa (${lang}) không được để trống.`,
+          );
+
         translations[lang] = { term, definition };
         hasTranslations = true;
       }
     }
 
     if (!hasTranslations) {
-      throw new BadRequestException('Thuật ngữ cần có ít nhất một bản dịch hợp lệ.');
+      throw new BadRequestException(
+        'Thuật ngữ cần có ít nhất một bản dịch hợp lệ.',
+      );
     }
 
     return {
@@ -872,7 +892,7 @@ export class DictionaryService {
     dto: UpdateDictionaryRequestDto,
   ): Partial<Dictionary> {
     const payload: Partial<Dictionary> = {};
-    
+
     if (dto.translations) {
       const translations: Record<string, any> = {};
       for (const lang of Object.keys(dto.translations)) {
@@ -881,16 +901,22 @@ export class DictionaryService {
 
         const term = normalizeQuestionContent(trans.term);
         const definition = normalizeMultilineContent(trans.definition);
-        
+
         if (!term && !definition) continue;
-        if (!term) throw new BadRequestException(`Thuật ngữ (${lang}) không được để trống.`);
-        if (!definition) throw new BadRequestException(`Định nghĩa (${lang}) không được để trống.`);
-        
+        if (!term)
+          throw new BadRequestException(
+            `Thuật ngữ (${lang}) không được để trống.`,
+          );
+        if (!definition)
+          throw new BadRequestException(
+            `Định nghĩa (${lang}) không được để trống.`,
+          );
+
         translations[lang] = { term, definition };
       }
       payload.translations = translations as any;
     }
-    
+
     if (Object.prototype.hasOwnProperty.call(dto, 'autoAnnotateEnabled')) {
       payload.autoAnnotateEnabled = Boolean(dto.autoAnnotateEnabled);
     }
@@ -914,7 +940,9 @@ export class DictionaryService {
       excludeId,
     );
     if (exists) {
-      throw new ConflictException(`Thuật ngữ "${term}" đã tồn tại trong từ điển.`);
+      throw new ConflictException(
+        `Thuật ngữ "${term}" đã tồn tại trong từ điển.`,
+      );
     }
   }
 
@@ -1081,7 +1109,10 @@ export class DictionaryService {
    * Chuẩn hóa document MongoDB thành response ổn định cho frontend.
    * Cập nhật trả về translations.
    */
-  private mapToResponse(dictionary: DictionaryDocument, language?: string): DictionaryResponse {
+  private mapToResponse(
+    dictionary: DictionaryDocument,
+    language?: string,
+  ): DictionaryResponse {
     let translations = this.objectFromMap(dictionary.translations);
 
     // Filter theo language nếu có

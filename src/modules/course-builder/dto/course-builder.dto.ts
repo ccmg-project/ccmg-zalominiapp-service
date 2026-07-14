@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsObject, IsEnum, Matches } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsObject,
+  IsEnum,
+  Matches,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateCourseBuilderDto {
@@ -42,7 +48,9 @@ export class UpdateCourseBuilderDto {
 export class PublishCourseBuilderDto {
   @ApiProperty({ description: 'Tên miền phụ để xuất bản (subdomain)' })
   @IsString()
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'Tên miền phụ không hợp lệ' })
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: 'Tên miền phụ không hợp lệ',
+  })
   subdomain: string;
 }
 

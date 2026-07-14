@@ -42,7 +42,8 @@ export class ApprovalRequestService {
       requester,
       payload,
     });
-    const requestPayload = this.normalizePayload(stageResult.payload) || payload;
+    const requestPayload =
+      this.normalizePayload(stageResult.payload) || payload;
 
     const requestData = {
       requestId: randomUUID(),

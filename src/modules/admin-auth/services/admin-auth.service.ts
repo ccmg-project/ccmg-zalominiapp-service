@@ -1,9 +1,11 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
-import { UserRepository } from 'src/modules/users/public-api';
-import { UserDocument } from 'src/modules/users/schemas/user.schema';
-import { UserStatus } from 'src/modules/users/public-api';
+import {
+  UserDocument,
+  UserRepository,
+  UserStatus,
+} from 'src/modules/users/public-api';
 import { TokenPair } from 'src/modules/auth/public-api';
 import { AdminCookieOptions } from '../utils/admin-cookie.util';
 import { AdminLoginRequestDto } from '../dto/admin-login.request.dto';

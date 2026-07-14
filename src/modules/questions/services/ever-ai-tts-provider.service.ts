@@ -135,7 +135,9 @@ export class EverAiTtsProviderService {
         input_text: input.text,
         ...(voiceCode ? { voice_code: voiceCode, voice_id: voiceCode } : {}),
         ...(input.model ? { model_version: input.model } : {}),
-        ...(input.language ? { language: input.language, lang: input.language } : {}),
+        ...(input.language
+          ? { language: input.language, lang: input.language }
+          : {}),
         speed_rate: speedRate,
         pitch_rate: 1.02,
         volume: 93,

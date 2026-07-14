@@ -191,9 +191,9 @@ export class DictionaryImportParserService {
       // Map theo bản dịch tiếng Việt mặc định (hoặc tiếng Anh nếu muốn mở rộng)
       const termVi = doc.translations?.vi?.term;
       const definitionVi = doc.translations?.vi?.definition;
-      
+
       if (!termVi) return;
-      
+
       const duplicateKey = this.buildDuplicateKey(termVi);
       if (!duplicateKey || result.has(duplicateKey)) return;
       result.set(duplicateKey, {
@@ -405,8 +405,7 @@ export class DictionaryImportParserService {
         rowIndex: input.rowIndex,
         stt: input.stt,
         status: 'error',
-        message:
-          'Không xác định được ID thuật ngữ hiện có để cập nhật.',
+        message: 'Không xác định được ID thuật ngữ hiện có để cập nhật.',
       });
       return;
     }
@@ -415,8 +414,7 @@ export class DictionaryImportParserService {
         rowIndex: input.rowIndex,
         stt: input.stt,
         status: 'skip',
-        message:
-          'Thuật ngữ đã tồn tại và nội dung không đổi, bỏ qua.',
+        message: 'Thuật ngữ đã tồn tại và nội dung không đổi, bỏ qua.',
       });
       return;
     }
@@ -426,14 +424,17 @@ export class DictionaryImportParserService {
       stt: input.stt,
       action: 'update',
       targetId: input.existing.id,
-      payload: { translations: { vi: { term: input.term, definition: input.definition } } },
+      payload: {
+        translations: {
+          vi: { term: input.term, definition: input.definition },
+        },
+      },
     });
     input.results.push({
       rowIndex: input.rowIndex,
       stt: input.stt,
       status: 'warning',
-      message:
-        'Thuật ngữ đã tồn tại, sẽ cập nhật nội dung khi xác nhận.',
+      message: 'Thuật ngữ đã tồn tại, sẽ cập nhật nội dung khi xác nhận.',
     });
   }
 

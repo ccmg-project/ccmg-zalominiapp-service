@@ -83,7 +83,11 @@ export class ChangeRequest {
   @Prop({ default: '', trim: true, index: true })
   batchId: string;
 
-  @Prop({ type: String, enum: [...Object.values(ChangeBatchType), ''], default: '' })
+  @Prop({
+    type: String,
+    enum: [...Object.values(ChangeBatchType), ''],
+    default: '',
+  })
   batchType: ChangeBatchType | '';
 
   @Prop({ default: 0, min: 0 })

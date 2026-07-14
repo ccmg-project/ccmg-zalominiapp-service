@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Bookmark, BookmarkDocument } from '../schemas/bookmark.schema';
-import { QuestionDocument } from '../../questions/schemas/question.schema';
+import { QuestionDocument } from 'src/modules/questions/public-api';
 
 export interface PaginatedBookmarks {
   data: QuestionDocument[];
@@ -114,9 +114,7 @@ export class BookmarkRepository {
     ]);
 
     // Filter out bookmarks whose question has been deleted
-    const questions = bookmarks
-      .map((b) => b.questionId as QuestionDocument)
-      .filter(Boolean);
+    const questions = bookmarks.map((b) => b.questionId).filter(Boolean);
 
     return {
       data: questions,

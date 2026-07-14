@@ -6,11 +6,8 @@ import {
 } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { BulkActionJobStoreService } from '../../../common/jobs/bulk-action-job-store.service';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from 'src/modules/approval/public-api';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
+import { ApprovalActor } from 'src/modules/approval/public-api';
 import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
 import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import {
@@ -77,19 +74,26 @@ export class QuestionUsageService {
 
     let answerUsageCount = 0;
     let outdatedAnswerCount = 0;
-    for (const history of histories as any[]) {
+    for (const history of histories) {
       for (const answer of history.answers || []) {
         if (!questionIdSet.has(String(answer.questionId))) continue;
         answerUsageCount += 1;
-        
+
         let isOutdated = true;
         for (const snap of Object.values(snapshots)) {
-          if (!this.isSnapshotOutdated(answer.questionSnapshot, snap, answer.questionStatus, question.status)) {
+          if (
+            !this.isSnapshotOutdated(
+              answer.questionSnapshot,
+              snap,
+              answer.questionStatus,
+              question.status,
+            )
+          ) {
             isOutdated = false;
             break;
           }
         }
-        
+
         if (isOutdated) {
           outdatedAnswerCount += 1;
         }
@@ -244,20 +248,32 @@ export class QuestionUsageService {
     const bulkOps: any[] = [];
     let matchedCount = 0;
 
-    for (const history of histories as any[]) {
+    for (const history of histories) {
       let needsUpdate = false;
       const historyId = history._id;
 
       for (let i = 0; i < (history.answers || []).length; i++) {
         const answer = history.answers[i];
-        if (!questionIdCandidates.map(c => String(c)).includes(String(answer.questionId))) continue;
+        if (
+          !questionIdCandidates
+            .map((c) => String(c))
+            .includes(String(answer.questionId))
+        )
+          continue;
 
         let isOutdated = true;
-        let closestLang = 'vi';
-        
+        const closestLang = 'vi';
+
         // Find if it matches perfectly with any translation
         for (const [lang, snap] of Object.entries(snapshots)) {
-          if (!this.isSnapshotOutdated(answer.questionSnapshot, snap, answer.questionStatus, question.status)) {
+          if (
+            !this.isSnapshotOutdated(
+              answer.questionSnapshot,
+              snap,
+              answer.questionStatus,
+              question.status,
+            )
+          ) {
             isOutdated = false;
             break;
           }
@@ -269,7 +285,10 @@ export class QuestionUsageService {
           const updateSnapshot = snapshots[closestLang] || snapshots['vi'];
           bulkOps.push({
             updateOne: {
-              filter: { _id: historyId, 'answers.questionId': answer.questionId },
+              filter: {
+                _id: historyId,
+                'answers.questionId': answer.questionId,
+              },
               update: {
                 $set: {
                   'answers.$.questionSnapshot': updateSnapshot,
@@ -338,18 +357,24 @@ export class QuestionUsageService {
     const translations = question.translations;
     if (!translations) return snapshots;
 
-    const entries = translations instanceof Map ? Array.from(translations.entries()) : Object.entries(translations);
-    const correctAnswerId = String(question.correctAnswerId || '').toUpperCase();
+    const entries =
+      translations instanceof Map
+        ? Array.from(translations.entries())
+        : Object.entries(translations);
+    const correctAnswerId = String(
+      question.correctAnswerId || '',
+    ).toUpperCase();
 
     for (const [lang, t] of entries) {
-      const trans = t as any;
+      const trans = t;
       snapshots[lang] = {
         content: trans.content || '',
         audioKey: trans.audioKey || '',
         options: (trans.answers || []).map((ans: any) => ({
           key: String(ans.id || ans.key || '').toUpperCase(),
           text: ans.text || '',
-          isCorrect: String(ans.id || ans.key || '').toUpperCase() === correctAnswerId,
+          isCorrect:
+            String(ans.id || ans.key || '').toUpperCase() === correctAnswerId,
           audioKey: ans.audioKey || '',
         })),
         explanation: trans.explanation || '',

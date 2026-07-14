@@ -71,11 +71,7 @@ export function buildStoredQuestionPayloadWithMarkup(input: {
       ...option,
       text: encodeTextWithAnnotationMarkup(
         typeof option?.text === 'string' ? option.text : '',
-        getAnnotationsByField(
-          annotations,
-          AnnotationField.OPTION,
-          optionIndex,
-        ),
+        getAnnotationsByField(annotations, AnnotationField.OPTION, optionIndex),
       ),
     }),
   );

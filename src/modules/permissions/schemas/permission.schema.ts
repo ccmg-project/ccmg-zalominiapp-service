@@ -6,7 +6,13 @@ export type PermissionDocument = Permission & Document;
 
 @Schema({ timestamps: true, collection: 'permissions' })
 export class Permission {
-  @Prop({ required: true, unique: true, sparse: true, trim: true, lowercase: true })
+  @Prop({
+    required: true,
+    unique: true,
+    sparse: true,
+    trim: true,
+    lowercase: true,
+  })
   key: string;
 
   @Prop({ type: String, required: true, trim: true, lowercase: true })

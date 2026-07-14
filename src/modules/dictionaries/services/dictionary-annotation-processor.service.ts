@@ -123,12 +123,13 @@ export class DictionaryAnnotationProcessorService {
     for (const item of Array.isArray(dictionaries) ? dictionaries : []) {
       const dictionaryId = sanitizeId(item?.dictionaryId);
       if (!dictionaryId) continue;
-      
+
       // Đảm bảo translations luôn là object
-      const translations = (item?.translations && typeof item.translations === 'object') 
-        ? item.translations 
-        : {};
-        
+      const translations =
+        item?.translations && typeof item.translations === 'object'
+          ? item.translations
+          : {};
+
       mapById.set(dictionaryId, {
         dictionaryId,
         translations,
@@ -211,7 +212,7 @@ export class DictionaryAnnotationProcessorService {
   }): StoredAnnotation[] {
     const candidates: StoredAnnotation[] = [];
     const seen = new Set<string>();
-    
+
     // pushByField nhận thêm tham số term đã được dịch
     const pushByField = (
       dictionary: DictionaryAnnotationItem,
@@ -251,12 +252,15 @@ export class DictionaryAnnotationProcessorService {
 
     for (const dictionary of input.dictionaries) {
       if (!dictionary.enabled) continue;
-      
+
       // Lấy term dịch tương ứng với language hiện tại
-      const translationObj = dictionary.translations?.[input.language] as any;
-      const translatedTerm = typeof translationObj === 'string' ? translationObj : translationObj?.term;
+      const translationObj = dictionary.translations?.[input.language];
+      const translatedTerm =
+        typeof translationObj === 'string'
+          ? translationObj
+          : translationObj?.term;
       if (!translatedTerm) continue; // Bỏ qua nếu không có bản dịch
-      
+
       pushByField(dictionary, translatedTerm, AnnotationField.CONTENT);
       pushByField(dictionary, translatedTerm, AnnotationField.EXPLANATION);
       input.sources.options.forEach((_, index) =>

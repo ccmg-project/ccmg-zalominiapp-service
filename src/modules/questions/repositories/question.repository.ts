@@ -142,7 +142,14 @@ export class QuestionRepository {
 
     return this.questionModel
       .find(query)
-      .select({ _id: 1, translations: 1, correctAnswerId: 1, isLawUpdating: 1, isPriority: 1, status: 1 })
+      .select({
+        _id: 1,
+        translations: 1,
+        correctAnswerId: 1,
+        isLawUpdating: 1,
+        isPriority: 1,
+        status: 1,
+      })
       .lean()
       .exec();
   }
@@ -247,7 +254,7 @@ export class QuestionRepository {
     category: ExamCategory,
   ): Promise<QuestionDuplicateCandidate[]> {
     if (!this.productionQuestionModel) return [];
-    
+
     const query: Record<string, any> = {
       category,
       status: { $ne: QuestionStatus.INACTIVE },
@@ -255,7 +262,14 @@ export class QuestionRepository {
 
     return this.productionQuestionModel
       .find(query)
-      .select({ _id: 1, translations: 1, correctAnswerId: 1, isLawUpdating: 1, isPriority: 1, status: 1 })
+      .select({
+        _id: 1,
+        translations: 1,
+        correctAnswerId: 1,
+        isLawUpdating: 1,
+        isPriority: 1,
+        status: 1,
+      })
       .lean<QuestionDuplicateCandidate[]>()
       .exec();
   }
@@ -375,9 +389,11 @@ export class QuestionRepository {
       .exec();
 
     for (const question of questions as any[]) {
-      this.questionPayloadNormalizer.collectAudioKeys(question).forEach((key) => {
-        if (candidateKeySet.has(key)) referencedKeys.add(key);
-      });
+      this.questionPayloadNormalizer
+        .collectAudioKeys(question)
+        .forEach((key) => {
+          if (candidateKeySet.has(key)) referencedKeys.add(key);
+        });
     }
 
     return referencedKeys;

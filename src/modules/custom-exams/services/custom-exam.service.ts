@@ -9,7 +9,7 @@ import { Connection, Types } from 'mongoose';
 import { OutboxWriter } from 'src/common/events';
 import { QuestionService } from 'src/modules/questions/public-api';
 import { WrongQuestionsService } from 'src/modules/wrong-questions/public-api';
-import { SubmitExamDto } from '../../exams/dto/submit-exam.dto';
+import { SubmitExamDto } from 'src/modules/exams/public-api';
 import {
   EXAM_COMPLETED_EVENT,
   ExamCompletedEvent,
@@ -552,4 +552,3 @@ export class CustomExamService {
     }
   }
 }
-

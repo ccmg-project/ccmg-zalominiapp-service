@@ -28,7 +28,7 @@ import { ApiResponse } from '../../common/response/api-response';
 @ApiBearerAuth()
 @Controller('v1/bookmarks')
 export class BookmarksController {
-  constructor(private readonly bookmarksService: BookmarksService) { }
+  constructor(private readonly bookmarksService: BookmarksService) {}
 
   @Get()
   @UseInterceptors(CacheInterceptor)
@@ -42,13 +42,17 @@ export class BookmarksController {
   ) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
-    const result = await this.bookmarksService.getBookmarkedQuestions(userId, page, limit);
+    const result = await this.bookmarksService.getBookmarkedQuestions(
+      userId,
+      page,
+      limit,
+    );
     return ApiResponse.success(
       result.data,
       'Lấy danh sách bookmark thành công',
       HttpStatus.OK,
       req.url,
-      result.pagination
+      result.pagination,
     );
   }
 
@@ -66,7 +70,7 @@ export class BookmarksController {
       null,
       `Đã lưu bookmark thành công cho ${body.ids.length} câu hỏi`,
       HttpStatus.OK,
-      req.url
+      req.url,
     );
   }
 
@@ -84,7 +88,7 @@ export class BookmarksController {
       null,
       `Đã bỏ lưu bookmark thành công cho ${body.ids.length} câu hỏi`,
       HttpStatus.OK,
-      req.url
+      req.url,
     );
   }
 
@@ -92,16 +96,13 @@ export class BookmarksController {
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:bookmarks')
   @ApiOperation({ summary: 'Xóa toàn bộ câu hỏi đã bookmark' })
-  async clearAll(
-    @Req() req: Request,
-    @CurrentUser('id') userId: string,
-  ) {
+  async clearAll(@Req() req: Request, @CurrentUser('id') userId: string) {
     await this.bookmarksService.clearMyBookmarks(userId);
     return ApiResponse.success(
       null,
       'Đã xóa toàn bộ câu hỏi đã bookmark thành công',
       HttpStatus.OK,
-      req.url
+      req.url,
     );
   }
 }

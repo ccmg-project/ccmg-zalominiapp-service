@@ -38,7 +38,11 @@ export class CourseBuilder {
   @Prop({ enum: ['draft', 'published', 'archived'], default: 'draft' })
   status: string;
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'CourseBuilder', default: null })
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: 'CourseBuilder',
+    default: null,
+  })
   parentProject?: MongooseSchema.Types.ObjectId;
 
   @Prop({ default: true })

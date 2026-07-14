@@ -60,7 +60,9 @@ export class CreateQuestionVoiceTtsJobRequestDto {
   @IsString()
   optionId?: string;
 
-  @ApiPropertyOptional({ description: 'Mã ngôn ngữ đang thao tác (VD: vi, en).' })
+  @ApiPropertyOptional({
+    description: 'Mã ngôn ngữ đang thao tác (VD: vi, en).',
+  })
   @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()
@@ -88,7 +90,9 @@ export class CommitQuestionVoiceTtsJobRequestDto {
   @IsString()
   optionId?: string;
 
-  @ApiPropertyOptional({ description: 'Mã ngôn ngữ đang thao tác (VD: vi, en).' })
+  @ApiPropertyOptional({
+    description: 'Mã ngôn ngữ đang thao tác (VD: vi, en).',
+  })
   @Transform(({ value }) => String(value ?? '').trim())
   @IsOptional()
   @IsString()

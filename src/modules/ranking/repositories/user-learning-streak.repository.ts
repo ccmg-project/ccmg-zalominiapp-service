@@ -20,7 +20,9 @@ export class UserLearningStreakRepository {
     private readonly streakModel: Model<UserLearningStreakDocument>,
   ) {}
 
-  async findByUserId(userId: Types.ObjectId): Promise<UserLearningStreak | null> {
+  async findByUserId(
+    userId: Types.ObjectId,
+  ): Promise<UserLearningStreak | null> {
     return this.streakModel.findOne({ userId }).lean().exec();
   }
 
@@ -39,7 +41,11 @@ export class UserLearningStreakRepository {
     update: UserLearningStreakUpdate,
   ): Promise<UserLearningStreak> {
     return this.streakModel
-      .findOneAndUpdate({ userId }, { $set: update }, { new: true, upsert: true })
+      .findOneAndUpdate(
+        { userId },
+        { $set: update },
+        { new: true, upsert: true },
+      )
       .orFail()
       .lean()
       .exec();

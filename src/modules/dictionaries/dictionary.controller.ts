@@ -304,7 +304,10 @@ export class DictionaryController {
       dto,
       this.buildOptionalApprovalActor(user),
     );
-    const statusCode = this.resolveMutationStatusCode(result, HttpStatus.CREATED);
+    const statusCode = this.resolveMutationStatusCode(
+      result,
+      HttpStatus.CREATED,
+    );
     res.status(statusCode);
     return ApiResponse.success(
       result,

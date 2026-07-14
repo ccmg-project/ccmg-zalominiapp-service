@@ -90,9 +90,8 @@ export class ApprovalBatchService {
     batchId: string,
     summary: Partial<ImportBatchSummary>,
   ) {
-    const batch = await this.importBatchRepository.findDocumentByBatchId(
-      batchId,
-    );
+    const batch =
+      await this.importBatchRepository.findDocumentByBatchId(batchId);
     const refreshedSummary = {
       ...this.importBatchRepository.normalizeSummary(batch.summary),
       ...this.importBatchRepository.normalizeSummary(summary),
@@ -103,7 +102,9 @@ export class ApprovalBatchService {
   /**
    * Lấy danh sách lô duyệt, tương ứng API import-batches của BE cũ.
    */
-  async listBatches(query: Parameters<ImportBatchRepository['findPaginated']>[0]) {
+  async listBatches(
+    query: Parameters<ImportBatchRepository['findPaginated']>[0],
+  ) {
     return this.importBatchRepository.findPaginated(query);
   }
 
@@ -111,18 +112,18 @@ export class ApprovalBatchService {
    * Lấy chi tiết lô kèm danh sách request con theo đúng thứ tự import.
    */
   async getBatchDetail(batchId: string) {
-    const batch = await this.importBatchRepository.findDocumentByBatchId(
-      batchId,
-    );
+    const batch =
+      await this.importBatchRepository.findDocumentByBatchId(batchId);
     const refreshedBatch = await this.refreshBatchStatus(batch.batchId);
     const requests = await this.changeRequestRepository.findByBatchId(
       batch.batchId,
     );
-    const requestItems = await this.changeRequestRepository.appendDependencyState(
-      requests.map(
-        (request) => request.toObject() as unknown as Record<string, unknown>,
-      ),
-    );
+    const requestItems =
+      await this.changeRequestRepository.appendDependencyState(
+        requests.map(
+          (request) => request.toObject() as unknown as Record<string, unknown>,
+        ),
+      );
 
     return {
       ...refreshedBatch,
@@ -241,7 +242,8 @@ export class ApprovalBatchService {
     // Các nhóm khác nhau sẽ chạy song song với concurrency limit = 5.
     const chains = new Map<string, typeof actionableRequests>();
     for (const request of actionableRequests) {
-      const key = request.targetId || request.staging?.testTargetId || request.requestId;
+      const key =
+        request.targetId || request.staging?.testTargetId || request.requestId;
       if (!chains.has(key)) {
         chains.set(key, []);
       }
@@ -356,9 +358,8 @@ export class ApprovalBatchService {
     batchId: string,
     summaryPatch?: Partial<ImportBatchSummary>,
   ) {
-    const batch = await this.importBatchRepository.findDocumentByBatchId(
-      batchId,
-    );
+    const batch =
+      await this.importBatchRepository.findDocumentByBatchId(batchId);
     const counts = await this.changeRequestRepository.countStatusByBatchId(
       batch.batchId,
     );

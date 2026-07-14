@@ -100,10 +100,7 @@ export class EssayPayloadNormalizerService {
       // Khi đổi nội dung mà client không gửi annotations, cần xóa chú thích cũ để tránh lệch vị trí marker.
       const annotationSource =
         dto.annotations !== undefined ? dto.annotations : [];
-      const annotations = this.normalizeAnnotations(
-        annotationSource,
-        content,
-      );
+      const annotations = this.normalizeAnnotations(annotationSource, content);
       const storedPayload = buildStoredEssayPayloadWithMarkup({
         content,
         annotations,
@@ -191,7 +188,9 @@ export class EssayPayloadNormalizerService {
     const usedRanges = new Set<string>();
 
     return annotations
-      .map((item) => this.normalizeAnnotation(item, source, sourceLower, usedRanges))
+      .map((item) =>
+        this.normalizeAnnotation(item, source, sourceLower, usedRanges),
+      )
       .filter((item): item is StoredAnnotation => Boolean(item))
       .sort((a, b) => a.startIndex - b.startIndex || a.endIndex - b.endIndex);
   }

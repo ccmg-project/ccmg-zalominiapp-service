@@ -10,7 +10,10 @@ jest.mock('src/modules/questions/services/question.service', () => ({
 import { ExamCategory } from 'src/modules/exams/public-api';
 import { ExamScoringService } from 'src/modules/exams/public-api';
 import { EXAM_COMPLETED_EVENT } from '../../exams/public-api';
-import { QuestionLanguage, QuestionService } from 'src/modules/questions/public-api';
+import {
+  QuestionLanguage,
+  QuestionService,
+} from 'src/modules/questions/public-api';
 import { WrongQuestionsService } from 'src/modules/wrong-questions/public-api';
 import { CustomExamRepository } from '../repositories/custom-exam.repository';
 import { CustomExamService } from './custom-exam.service';

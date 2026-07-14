@@ -45,7 +45,9 @@ export class PermissionRepository {
     return this.permissionModel.find().sort({ group: 1, key: 1 }).lean();
   }
 
-  async syncRegistry(definitions: PermissionDefinition[] = PERMISSION_REGISTRY) {
+  async syncRegistry(
+    definitions: PermissionDefinition[] = PERMISSION_REGISTRY,
+  ) {
     if (!definitions.length) return;
 
     await this.permissionModel.bulkWrite(

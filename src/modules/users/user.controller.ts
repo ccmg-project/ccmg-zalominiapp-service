@@ -21,12 +21,15 @@ import { UserService } from './user.service';
 @ApiBearerAuth()
 @Controller('v1/admin/users')
 export class UserController {
-  constructor(private readonly userService: UserService) { }
+  constructor(private readonly userService: UserService) {}
 
   @Get()
   @Permissions('read:users')
   @ApiOperation({ summary: 'Lấy danh sách người dùng cho màn quản trị' })
-  async listUsers(@Req() request: Request, @Query() query: AdminUserQueryRequestDto) {
+  async listUsers(
+    @Req() request: Request,
+    @Query() query: AdminUserQueryRequestDto,
+  ) {
     const result = await this.userService.listAdminUsers(query);
     return ApiResponse.success(
       result.data,

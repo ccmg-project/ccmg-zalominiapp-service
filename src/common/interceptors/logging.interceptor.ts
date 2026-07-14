@@ -6,7 +6,7 @@ import {
   Inject,
   Injectable,
   NestInterceptor,
-} from '@nestjs/common'; 
+} from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
 import { Request, Response } from 'express';
 import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
@@ -26,7 +26,8 @@ export class LoggingInterceptor implements NestInterceptor {
 
     const { method, originalUrl, headers } = request;
     const requestId = headers['x-request-id'] as string;
-    const userId = (request as any).user?.sub || (request as any).user?._id || 'anonymous';
+    const userId =
+      (request as any).user?.sub || (request as any).user?._id || 'anonymous';
     const startTime = Date.now();
 
     this.logger.info('Incoming request', {

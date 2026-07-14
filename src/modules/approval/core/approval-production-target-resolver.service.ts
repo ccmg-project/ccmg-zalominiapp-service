@@ -133,9 +133,11 @@ export class ApprovalProductionTargetResolverService {
     if (!latestCreate) return '';
 
     if (
-      [ChangeStatus.PENDING, ChangeStatus.APPROVED, ChangeStatus.FAILED].includes(
-        latestCreate.status,
-      )
+      [
+        ChangeStatus.PENDING,
+        ChangeStatus.APPROVED,
+        ChangeStatus.FAILED,
+      ].includes(latestCreate.status)
     ) {
       throw new ConflictException(
         `${input.label} production chưa sẵn sàng. Hãy xử lý request CREATE ${latestCreate.requestId} trước.`,

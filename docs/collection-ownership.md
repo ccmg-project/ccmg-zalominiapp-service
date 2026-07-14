@@ -5,7 +5,7 @@ Each MongoDB collection has exactly one owning module; other modules must access
 
 | Collection | Owning module | Notes |
 | --- | --- | --- |
-| `users` | `users` | Auth/admin-auth should read through users public API during burn-down. |
+| `users` | `users` | Auth/admin-auth read through users public API. |
 | `roles` | `roles` | Role metadata. |
 | `permissions`, `role-permissions` | `permissions` | Permission registry and role-permission mapping. |
 | `user-roles` | `user-roles` | User-role assignment join. |
@@ -32,4 +32,7 @@ Each MongoDB collection has exactly one owning module; other modules must access
 | `change-requests`, `change-target-maps`, `import-batches`, `approval-shared` | `approval` | Approval engine state. |
 | `outbox`, `processed-events`, `idempotency-keys` | `common` | Shared platform collections for events and idempotency. |
 
-Current baseline: several modules still import foreign schemas/repositories directly. Those imports are reported by `npm run boundaries` as warnings and must be removed as the public APIs and domain events are adopted.
+**Status (2026-07-14):** `.dependency-cruiser-known-violations.json` is empty and
+`npm run boundaries` is green with `tsPreCompilationDeps: true`, so foreign schema
+imports (including type-only) are blocked. New cross-module data access must go through
+the owner `public-api.ts` or a domain event.

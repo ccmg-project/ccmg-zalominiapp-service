@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import {
   CourseBuilder,
   CourseBuilderDocument,
@@ -10,6 +10,8 @@ export interface CourseBuilderListResult {
   data: CourseBuilderDocument[];
   total: number;
 }
+
+type CourseBuilderFilter = Record<string, unknown>;
 
 @Injectable()
 export class CourseBuilderRepository {
@@ -24,7 +26,7 @@ export class CourseBuilderRepository {
     limit: number,
   ): Promise<CourseBuilderListResult> {
     const skip = (page - 1) * limit;
-    const query: FilterQuery<CourseBuilderDocument> = { createdBy: userId };
+    const query: CourseBuilderFilter = { createdBy: userId };
 
     const [data, total] = await Promise.all([
       this.courseBuilderModel
@@ -40,16 +42,14 @@ export class CourseBuilderRepository {
     return { data, total };
   }
 
-  async findAllForRole(
-    input: {
-      userRole: string;
-      userId: Types.ObjectId;
-      page: number;
-      limit: number;
-    },
-  ): Promise<CourseBuilderListResult> {
+  async findAllForRole(input: {
+    userRole: string;
+    userId: Types.ObjectId;
+    page: number;
+    limit: number;
+  }): Promise<CourseBuilderListResult> {
     const skip = (input.page - 1) * input.limit;
-    const query: FilterQuery<CourseBuilderDocument> =
+    const query: CourseBuilderFilter =
       input.userRole === 'marketing' ? { createdBy: input.userId } : {};
 
     const [data, total] = await Promise.all([
@@ -68,13 +68,16 @@ export class CourseBuilderRepository {
   }
 
   async findDetailById(id: string): Promise<CourseBuilderDocument | null> {
-    return this.courseBuilderModel.findById(id).populate('createdBy', 'name').exec();
+    return this.courseBuilderModel
+      .findById(id)
+      .populate('createdBy', 'name')
+      .exec();
   }
 
   async findPublishedByIdOrSubdomain(
     idOrSubdomain: string,
   ): Promise<CourseBuilderDocument | null> {
-    const query: FilterQuery<CourseBuilderDocument> = { status: 'published' };
+    const query: CourseBuilderFilter = { status: 'published' };
     if (Types.ObjectId.isValid(idOrSubdomain)) {
       query._id = idOrSubdomain;
     } else {
@@ -91,14 +94,16 @@ export class CourseBuilderRepository {
     name: string,
     userId: Types.ObjectId,
   ): Promise<CourseBuilderDocument | null> {
-    return this.courseBuilderModel.findOne({ name, createdBy: userId }).exec();
+    return this.courseBuilderModel
+      .findOne({ name, createdBy: userId } as CourseBuilderFilter)
+      .exec();
   }
 
   async findBySubdomain(
     subdomain: string | undefined,
     excludeId?: string,
   ): Promise<CourseBuilderDocument | null> {
-    const query: FilterQuery<CourseBuilderDocument> = { subdomain };
+    const query: CourseBuilderFilter = { subdomain };
     if (excludeId) {
       query._id = { $ne: excludeId };
     }
@@ -114,7 +119,9 @@ export class CourseBuilderRepository {
     id: string,
     userId: Types.ObjectId,
   ): Promise<CourseBuilderDocument | null> {
-    return this.courseBuilderModel.findOne({ _id: id, createdBy: userId }).exec();
+    return this.courseBuilderModel
+      .findOne({ _id: id, createdBy: userId } as CourseBuilderFilter)
+      .exec();
   }
 
   async deleteEditableByIdAndCreator(
@@ -122,7 +129,7 @@ export class CourseBuilderRepository {
     userId: Types.ObjectId,
   ): Promise<CourseBuilderDocument | null> {
     return this.courseBuilderModel
-      .findOneAndDelete({ _id: id, createdBy: userId })
+      .findOneAndDelete({ _id: id, createdBy: userId } as CourseBuilderFilter)
       .exec();
   }
 
@@ -130,9 +137,7 @@ export class CourseBuilderRepository {
     return this.courseBuilderModel.findById(id).exec();
   }
 
-  async save(
-    project: CourseBuilderDocument,
-  ): Promise<CourseBuilderDocument> {
+  async save(project: CourseBuilderDocument): Promise<CourseBuilderDocument> {
     return project.save();
   }
 

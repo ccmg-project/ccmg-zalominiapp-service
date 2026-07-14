@@ -11,7 +11,7 @@ export class UserRoleRepository {
   constructor(
     @InjectModel(UserRole.name)
     private readonly userRoleModel: Model<UserRoleDocument>,
-  ) { }
+  ) {}
 
   async findRoleIdsByUserId(userId: Types.ObjectId): Promise<Types.ObjectId[]> {
     const userRoles = await this.userRoleModel

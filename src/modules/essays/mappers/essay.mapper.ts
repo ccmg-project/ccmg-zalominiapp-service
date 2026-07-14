@@ -1,5 +1,8 @@
 import { decodeTextWithAnnotationMarkup } from '../../../common/utils/annotation-markup.util';
-import { normalizeQuestionContent, sanitizeId } from '../../../common/utils/text-sanitizer.util';
+import {
+  normalizeQuestionContent,
+  sanitizeId,
+} from '../../../common/utils/text-sanitizer.util';
 import { EssayResponseDto } from '../dto/response/essay.response.dto';
 import { EssayDocument } from '../schemas/essay.schema';
 

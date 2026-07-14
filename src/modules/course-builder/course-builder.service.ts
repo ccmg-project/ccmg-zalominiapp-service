@@ -99,7 +99,7 @@ export class CourseBuilderService {
   }
 
   async getPublicProject(id: string) {
-    let query: any = { status: 'published' };
+    const query: any = { status: 'published' };
 
     if (Types.ObjectId.isValid(id)) {
       query._id = id;

@@ -8,6 +8,7 @@ export * from './interfaces/exam-history.enums';
 export * from './interfaces/exam-model.constants';
 export * from './interfaces/exam.enums';
 export * from './interfaces/exam-scoring.interface';
+export * from './dto/submit-exam.dto';
 export * from './repositories/exam-history.repository';
 export * from './repositories/exam.repository';
 export * from './services/exam-composition-rule.service';

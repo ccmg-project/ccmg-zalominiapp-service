@@ -267,9 +267,9 @@ export class QuestionPayloadNormalizerService {
 
     const translations = this.objectFromTranslations(question?.translations);
     for (const translation of Object.values(translations)) {
-      pushKey((translation as any)?.audioKey);
-      for (const answer of Array.isArray((translation as any)?.answers)
-        ? (translation as any).answers
+      pushKey(translation?.audioKey);
+      for (const answer of Array.isArray(translation?.answers)
+        ? translation.answers
         : []) {
         pushKey(answer?.audioKey);
       }
@@ -487,7 +487,7 @@ export class QuestionPayloadNormalizerService {
     const comparableTranslations: Record<string, any> = {};
 
     for (const [lang, translation] of Object.entries(translations)) {
-      const t = translation as any;
+      const t = translation;
       comparableTranslations[lang] = {
         content: t?.content || '',
         answers: (t?.answers || []).map((answer: any) => ({

@@ -4,7 +4,9 @@ import { ExamRepository } from './repositories/exam.repository';
 import { Exam, ExamSchema } from './schemas/exam.schema';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Exam.name, schema: ExamSchema }])],
+  imports: [
+    MongooseModule.forFeature([{ name: Exam.name, schema: ExamSchema }]),
+  ],
   providers: [ExamRepository],
   exports: [ExamRepository],
 })

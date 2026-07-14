@@ -4,7 +4,9 @@ import { EssayRepository } from './repositories/essay.repository';
 import { Essay, EssaySchema } from './schemas/essay.schema';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Essay.name, schema: EssaySchema }])],
+  imports: [
+    MongooseModule.forFeature([{ name: Essay.name, schema: EssaySchema }]),
+  ],
   providers: [EssayRepository],
   exports: [EssayRepository],
 })

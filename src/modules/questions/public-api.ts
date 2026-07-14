@@ -2,6 +2,7 @@ export * from './approval-models';
 export * from './constants/question-approval-actions.constant';
 export * from './interfaces/question-model.constants';
 export * from './interfaces/question.enums';
+export type { Question, QuestionDocument } from './schemas/question.schema';
 export * from './repositories/question.repository';
 export * from './question-repository.module';
 export * from './services/question-audio-cleanup.service';

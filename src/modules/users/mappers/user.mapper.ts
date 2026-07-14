@@ -2,9 +2,7 @@
 import { UserDocument } from '../schemas/user.schema';
 import { UserDto } from 'src/modules/auth/public-api';
 
-export function mapToUserDto(
-  user: UserDocument,
-): UserDto {
+export function mapToUserDto(user: UserDocument): UserDto {
   return {
     id: user._id.toString(),
     email: user.email,

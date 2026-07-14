@@ -11,7 +11,9 @@ export class DictionaryTranslation {
   definition: string;
 }
 
-const DictionaryTranslationSchema = SchemaFactory.createForClass(DictionaryTranslation);
+const DictionaryTranslationSchema = SchemaFactory.createForClass(
+  DictionaryTranslation,
+);
 
 @Schema({
   timestamps: true,

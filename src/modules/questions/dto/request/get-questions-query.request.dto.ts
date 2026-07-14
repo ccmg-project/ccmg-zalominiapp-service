@@ -9,12 +9,18 @@ import {
 } from '../../schemas/question.schema';
 
 export class GetQuestionsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: ExamCategory, description: 'Lọc theo danh mục câu hỏi.' })
+  @ApiPropertyOptional({
+    enum: ExamCategory,
+    description: 'Lọc theo danh mục câu hỏi.',
+  })
   @IsOptional()
   @IsEnum(ExamCategory)
   category?: ExamCategory;
 
-  @ApiPropertyOptional({ enum: QuestionStatus, description: 'Lọc theo trạng thái câu hỏi.' })
+  @ApiPropertyOptional({
+    enum: QuestionStatus,
+    description: 'Lọc theo trạng thái câu hỏi.',
+  })
   @IsOptional()
   @IsEnum(QuestionStatus)
   status?: QuestionStatus;
@@ -27,7 +33,10 @@ export class GetQuestionsQueryDto extends PaginationQueryDto {
   @Max(14)
   topicNumber?: number;
 
-  @ApiPropertyOptional({ example: 'thủ đô', description: 'Từ khóa tìm trong nội dung câu hỏi.' })
+  @ApiPropertyOptional({
+    example: 'thủ đô',
+    description: 'Từ khóa tìm trong nội dung câu hỏi.',
+  })
   @IsOptional()
   @IsString()
   keyword?: string;

@@ -39,4 +39,3 @@ export const WrongQuestionSchema = SchemaFactory.createForClass(WrongQuestion);
 
 // Đảm bảo mỗi user chỉ lưu 1 bản ghi cho 1 câu hỏi bị sai
 WrongQuestionSchema.index({ userId: 1, questionId: 1 }, { unique: true });
-

@@ -143,7 +143,7 @@ export class ImportBatchRepository {
             summary: normalizedSummary,
           },
         },
-        { new: true, runValidators: true }
+        { new: true, runValidators: true },
       )
       .lean()
       .exec();
@@ -173,9 +173,7 @@ export class ImportBatchRepository {
     };
   }
 
-  private buildFilter(
-    query: ImportBatchListQuery,
-  ): Record<string, unknown> {
+  private buildFilter(query: ImportBatchListQuery): Record<string, unknown> {
     const filter: Record<string, unknown> = {};
     if (query.status) filter.status = query.status;
     if (query.module) filter.module = query.module;

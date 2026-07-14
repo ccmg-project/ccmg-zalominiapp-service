@@ -60,8 +60,6 @@ export class QuestionAdminController {
     private readonly questionUsageService: QuestionUsageService,
   ) {}
 
-
-
   @Post('check-existence')
   @HttpCode(HttpStatus.OK)
   @Permissions('read:question-bank')
@@ -173,7 +171,7 @@ export class QuestionAdminController {
         ? 'Đã nhận yêu cầu xác nhận import. Hệ thống đang xử lý nền.'
         : result.mode === 'approval'
           ? 'Đã gửi các câu hỏi import vào hàng chờ duyệt'
-        : 'Lưu câu hỏi import thành công',
+          : 'Lưu câu hỏi import thành công',
       statusCode,
       req.url,
     );
@@ -195,8 +193,6 @@ export class QuestionAdminController {
       req.url,
     );
   }
-
-
 
   @Get(':questionId/usage')
   @Permissions('read:question-bank')
@@ -257,10 +253,9 @@ export class QuestionAdminController {
       async: dto.async,
       approvalActor: buildApprovalActor(user),
     });
-    const statusCode =
-      ['async', 'approval'].includes(result.mode)
-        ? HttpStatus.ACCEPTED
-        : HttpStatus.OK;
+    const statusCode = ['async', 'approval'].includes(result.mode)
+      ? HttpStatus.ACCEPTED
+      : HttpStatus.OK;
     res.status(statusCode);
     return ApiResponse.success(
       result,

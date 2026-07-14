@@ -4,7 +4,9 @@ import { LessonRepository } from './repositories/lesson.repository';
 import { Lesson, LessonSchema } from './schemas/lesson.schema';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Lesson.name, schema: LessonSchema }])],
+  imports: [
+    MongooseModule.forFeature([{ name: Lesson.name, schema: LessonSchema }]),
+  ],
   providers: [LessonRepository],
   exports: [LessonRepository],
 })

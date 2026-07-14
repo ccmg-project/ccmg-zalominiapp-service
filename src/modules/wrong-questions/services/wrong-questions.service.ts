@@ -2,7 +2,6 @@ import { Types } from 'mongoose';
 import { WrongQuestionRepository } from 'src/modules/wrong-questions/repositories/wrong-question.repository';
 import { QuestionSnapshot } from 'src/common/schemas/question-snapshot.schema';
 import { WrongQuestion } from 'src/modules/wrong-questions/schemas/wrong-question.schema';
-import { Question } from 'src/modules/questions/schemas/question.schema';
 import {
   Injectable,
   BadRequestException,
@@ -85,7 +84,8 @@ export class WrongQuestionsService {
     }
 
     const question =
-      record.questionSnapshot || (record.questionId as unknown as Question);
+      record.questionSnapshot ||
+      (record.questionId as unknown as QuestionSnapshot);
     // Tìm trong mảng options của câu hỏi xem key user chọn có isCorrect = true không
     const normalizedChoice = String(chosenOption || '')
       .trim()
@@ -228,4 +228,3 @@ export class WrongQuestionsService {
     );
   }
 }
-

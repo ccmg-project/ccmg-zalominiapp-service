@@ -12,7 +12,7 @@ import {
 } from '../../../common/storage/storage.interface';
 import { ExamCategory, ExamRepository } from 'src/modules/exams/public-api';
 import { ChangeModule, ChangeOperation } from 'src/modules/approval/public-api';
-import { ApprovalActor } from '../../approval/contracts/approval-handler.interface';
+import { ApprovalActor } from 'src/modules/approval/public-api';
 import { ApprovalModuleToggleService } from 'src/modules/approval/public-api';
 import { ApprovalRequestService } from 'src/modules/approval/public-api';
 import {
@@ -578,7 +578,7 @@ export class QuestionService {
     ];
 
     for (const language of fallbackOrder) {
-      if (translations[language]) return language as QuestionLanguage;
+      if (translations[language]) return language;
     }
     return null;
   }

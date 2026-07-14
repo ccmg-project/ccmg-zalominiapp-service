@@ -4,10 +4,7 @@ import {
   OnApplicationBootstrap,
 } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
-import {
-  ChangeModule,
-  ChangeOperation,
-} from '../constants/approval.constants';
+import { ChangeModule, ChangeOperation } from '../constants/approval.constants';
 import {
   ApprovalApplyResult,
   ApprovalHandler,
@@ -480,7 +477,8 @@ export abstract class ScheduledContentApprovalHandler
       targetId,
       invalidIdMessage: `ID ${this.config.label} không hợp lệ.`,
       findTestById: (id) => this.findDocumentById(this.testModel, id),
-      findProductionById: (id) => this.findDocumentById(this.productionModel, id),
+      findProductionById: (id) =>
+        this.findDocumentById(this.productionModel, id),
       findTestByPayload: () =>
         this.findTestIdByTitle(payload[this.config.titleField]),
       findTestByProduction: (productionDocument) => {
@@ -518,7 +516,8 @@ export abstract class ScheduledContentApprovalHandler
       targetId: directTargetId,
       testTargetId,
       sourceRequestId: changeRequest.requestId,
-      findProductionById: (id) => this.findDocumentById(this.productionModel, id),
+      findProductionById: (id) =>
+        this.findDocumentById(this.productionModel, id),
       findProductionByPayload: () =>
         this.findProductionIdByTitleFallback(changeRequest),
     });

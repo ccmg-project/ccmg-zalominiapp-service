@@ -49,4 +49,4 @@ import { AdminAccessController } from './admin-access.controller';
   ],
   controllers: [AdminAccessController],
 })
-export class PermissionModule { }
+export class PermissionModule {}
