@@ -63,7 +63,7 @@ export class UserService {
    */
   async getAdminUserById(userId: string) {
     this.ensureValidObjectId(userId);
-    const user = await this.userRepository.findById(userId);
+    const user = await this.userRepository.findAdminUserById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng.');
     const data = mapToUserDto(user);
 
@@ -92,7 +92,7 @@ export class UserService {
    */
   async deleteAdminUser(userId: string): Promise<void> {
     this.ensureValidObjectId(userId);
-    const user = await this.userRepository.findById(userId);
+    const user = await this.userRepository.findAdminUserById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng.');
     await this.userRepository.deleteById(userId);
   }

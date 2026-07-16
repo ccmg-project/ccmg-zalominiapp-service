@@ -69,21 +69,7 @@ export class CourseBuilderController {
     return { success: true, ...result };
   }
 
-  @Permissions('read:course-builder')
-  @Get('projects')
-  async getProjects(
-    @CurrentUser() user: UserDto,
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ) {
-    const userId = new Types.ObjectId(user.id);
-    const result = await this.courseBuilderService.getProjects(
-      userId,
-      page,
-      limit,
-    );
-    return { success: true, ...result };
-  }
+
 
   @Permissions('read:course-builder')
   @Get('projects/:id')
@@ -111,7 +97,8 @@ export class CourseBuilderController {
     @CurrentUser() user: UserDto,
   ) {
     const userId = new Types.ObjectId(user.id);
-    const data = await this.courseBuilderService.updateProject(id, dto, userId);
+    const userRole = user.roles?.includes('marketing' as any) ? 'marketing' : 'admin';
+    const data = await this.courseBuilderService.updateProject(id, dto, userId, userRole);
     return { success: true, message: 'Update project successfully', data };
   }
 
@@ -119,7 +106,8 @@ export class CourseBuilderController {
   @Delete('projects/:id')
   async deleteProject(@Param('id') id: string, @CurrentUser() user: UserDto) {
     const userId = new Types.ObjectId(user.id);
-    await this.courseBuilderService.deleteProject(id, userId);
+    const userRole = user.roles?.includes('marketing' as any) ? 'marketing' : 'admin';
+    await this.courseBuilderService.deleteProject(id, userId, userRole);
     return { success: true, message: 'Delete project successfully' };
   }
 
@@ -141,7 +129,8 @@ export class CourseBuilderController {
     @CurrentUser() user: UserDto,
   ) {
     const userId = new Types.ObjectId(user.id);
-    const data = await this.courseBuilderService.cloneProject(id, dto, userId);
+    const userRole = user.roles?.includes('marketing' as any) ? 'marketing' : 'admin';
+    const data = await this.courseBuilderService.cloneProject(id, dto, userId, userRole);
     return { success: true, message: 'Clone project thành công', data };
   }
 

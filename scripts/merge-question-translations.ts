@@ -281,7 +281,7 @@ function buildOutputRows(
       normalizeCorrectAnswer(viRow.correctAnswer || enRow.correctAnswer),
       normalizeYesNo(viRow.isLawUpdating, 'No'),
       'No',
-      4,
+      1,
       'Yes',
       'active',
     ]);

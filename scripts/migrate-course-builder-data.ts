@@ -1,3 +1,13 @@
+/**
+ * migrate-course-builder-data.ts
+ * 
+ * Script này dùng để chuyển đổi kiểu dữ liệu của `draftDesignData` và `publishedDesignData`
+ * từ dạng Object (JSON Object) sang dạng String trong Collection `course_builders`.
+ * 
+ * Cách chạy:
+ * Dùng lệnh npm đã được thiết lập sẵn trong package.json:
+ * npm run db:migrate-course-builder-data
+ */
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { getModelToken } from '@nestjs/mongoose';
@@ -61,6 +71,7 @@ async function bootstrap() {
   } finally {
     // Luôn đảm bảo đóng kết nối ứng dụng để script có thể thoát thành công
     await app.close();
+    process.exit(0);
   }
 }
 

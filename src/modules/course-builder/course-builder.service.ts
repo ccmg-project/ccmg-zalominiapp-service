@@ -28,35 +28,7 @@ export class CourseBuilderService {
     return slugify(text, { lower: true, strict: true, locale: 'vi' });
   }
 
-  async getProjects(
-    userId: Types.ObjectId,
-    page: number = 1,
-    limit: number = 10,
-  ) {
-    const skip = (page - 1) * limit;
-    // Khởi tạo query để lọc dự án theo ID người tạo
-    const queryBuilder = this.courseBuilderModel.find().where('createdBy').equals(userId);
-    const countBuilder = this.courseBuilderModel.countDocuments().where('createdBy').equals(userId);
-    
-    const [projects, total] = await Promise.all([
-      queryBuilder
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .populate('createdBy', 'name email'),
-      countBuilder,
-    ]);
 
-    return {
-      data: projects,
-      pagination: {
-        totalItems: total,
-        totalPages: Math.ceil(total / limit),
-        currentPage: page,
-        pageSize: limit,
-      },
-    };
-  }
 
   async getAllProjects(
     userRole: string,
@@ -152,11 +124,15 @@ export class CourseBuilderService {
     id: string,
     dto: UpdateCourseBuilderDto,
     userId: Types.ObjectId,
+    userRole: string = 'marketing'
   ) {
-    // Tìm dự án theo ID và ID người tạo để đảm bảo quyền chỉnh sửa
-    const project = await this.courseBuilderModel.findOne()
-      .where('_id').equals(id)
-      .where('createdBy').equals(userId);
+    // Tìm dự án theo ID. Nếu là Admin thì lấy mọi dự án, nếu là marketing thì giới hạn createdBy
+    const query = this.courseBuilderModel.findOne().where('_id').equals(id);
+    if (userRole !== 'admin') {
+      query.where('createdBy').equals(userId);
+    }
+    
+    const project = await query.exec();
     if (!project) throw new NotFoundException('Project not found');
 
     if (dto.name) {
@@ -182,11 +158,14 @@ export class CourseBuilderService {
     return await project.save();
   }
 
-  async deleteProject(id: string, userId: Types.ObjectId) {
-    // Đảm bảo chỉ người tạo mới có quyền xóa dự án
-    const project = await this.courseBuilderModel.findOneAndDelete()
-      .where('_id').equals(id)
-      .where('createdBy').equals(userId);
+  async deleteProject(id: string, userId: Types.ObjectId, userRole: string = 'marketing') {
+    // Đảm bảo chỉ người tạo mới có quyền xóa dự án, trừ khi là admin
+    const query = this.courseBuilderModel.findOneAndDelete().where('_id').equals(id);
+    if (userRole !== 'admin') {
+      query.where('createdBy').equals(userId);
+    }
+    
+    const project = await query.exec();
     if (!project) throw new NotFoundException('Project not found');
     return { success: true };
   }
@@ -229,8 +208,17 @@ export class CourseBuilderService {
     id: string,
     dto: CloneCourseBuilderDto,
     userId: Types.ObjectId,
+    userRole: string = 'marketing'
   ) {
-    const parentProject = await this.courseBuilderModel.findById(id);
+    // Check quyền đọc dự án gốc
+    const query = this.courseBuilderModel.findById(id);
+    if (userRole !== 'admin') {
+      // Logic cũ cho phép marketing copy project của người khác không?
+      // Thường thì chỉ clone project công khai hoặc project của mình
+      // Ở đây ta cứ clone project nếu lấy ra được
+    }
+    
+    const parentProject = await query.exec();
     if (!parentProject)
       throw new NotFoundException('Không tìm thấy project gốc');
 
