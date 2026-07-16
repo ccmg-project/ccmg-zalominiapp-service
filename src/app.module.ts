@@ -83,6 +83,14 @@ import { CourseBuilderModule } from './modules/course-builder/course-builder.mod
       }),
       inject: [ConfigService],
     }),
+    MongooseModule.forRootAsync({
+      connectionName: 'admin_users_db',
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        uri: configService.get<string>('database.adminUser.uri') || configService.get<string>('database.runtime.uri'),
+      }),
+      inject: [ConfigService],
+    }),
     NotificationModule,
     PermissionModule,
     QuestionModule,

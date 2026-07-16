@@ -8,6 +8,11 @@ export default registerAs('database', () => ({
     uri: trimEnv(process.env.MONGODB_URL),
   },
 
+  // Database dành riêng cho màn hình Quản lý User (Admin)
+  adminUser: {
+    uri: trimEnv(process.env.ADMIN_USER_MONGODB_URI),
+  },
+
   // Cấu hình dùng cho luồng transfer/migration dữ liệu giữa 2 database.
   transfer: {
     // MongoDB nguồn để đọc dữ liệu.

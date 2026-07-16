@@ -11,6 +11,7 @@ import { RolesModule } from 'src/modules/roles/public-api';
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    MongooseModule.forFeature([{ name: 'AdminUser', schema: UserSchema, collection: 'users' }], 'admin_users_db'),
     UserRoleModule,
     PermissionModule,
     RolesModule,

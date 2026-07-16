@@ -16,6 +16,7 @@ import { UserRoleRepository } from 'src/modules/user-roles/public-api';
 export class UserRepository {
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel('AdminUser', 'admin_users_db') private adminUserModel: Model<UserDocument>,
     private readonly userRoleRepository: UserRoleRepository,
     private readonly roleRepository: RoleRepository,
     private readonly permissionRepository: PermissionRepository,
@@ -24,6 +25,10 @@ export class UserRepository {
 
   async findById(id: string): Promise<UserDocument | null> {
     return this.userModel.findById(id).exec();
+  }
+
+  async findAdminUserById(id: string): Promise<UserDocument | null> {
+    return this.adminUserModel.findById(id).exec();
   }
 
   async findAll(query: UserPaginationRequestDto) {
@@ -293,15 +298,15 @@ export class UserRepository {
     }
 
     const [data, total, inactive] = await Promise.all([
-      this.userModel
+      this.adminUserModel
         .find(filter)
         .skip(skip)
         .limit(limit)
         .sort({ createdAt: -1 })
         .select('-password -refreshTokens')
         .exec(),
-      this.userModel.countDocuments(filter),
-      this.userModel.countDocuments({
+      this.adminUserModel.countDocuments(filter),
+      this.adminUserModel.countDocuments({
         ...filter,
         status: UserStatus.INACTIVE,
       }),
@@ -327,7 +332,7 @@ export class UserRepository {
     id: string,
     updateQuery: Record<string, unknown>,
   ): Promise<UserDocument | null> {
-    return this.userModel
+    return this.adminUserModel
       .findByIdAndUpdate(id, updateQuery, {
         new: true,
         runValidators: true,
@@ -337,7 +342,11 @@ export class UserRepository {
   }
 
   async deleteById(id: string): Promise<void> {
-    await this.userModel.findByIdAndDelete(id).exec();
+    const objectId = new Types.ObjectId(id);
+    await Promise.all([
+      this.adminUserModel.findByIdAndDelete(id).exec(),
+      this.userRoleRepository.replaceUserRoles(objectId, []), // Xóa sạch các phân quyền (user_roles) của user này
+    ]);
   }
 
   private async findMatchingRefreshToken(
